@@ -1,6 +1,6 @@
 <h1 align="center">Dyeluxe</h1>
 
-<p align="center">A mod that enhances your experience with dropping dyes on Hypixel SkyBlock.</p>
+<p align="center">A mod that enhances your experience with dyes on Hypixel SkyBlock.</p>
 
 <p align="center"><img src="docs/pirate-token.png" width="640" alt="Pirate Token drop animation"></p>
 

@@ -3,8 +3,12 @@
   "id": "dyeluxe",
   "version": "${version}",
   "name": "Dyeluxe",
-  "description": "A mod that enhances your experience with dropping dyes on Hypixel SkyBlock.",
-  "authors": [],
+  "description": "A mod that enhances your experience with dyes on Hypixel SkyBlock.",
+  "authors": ["lace"],
+  "contact": {
+    "sources": "https://github.com/laciah/Dyeluxe",
+    "issues": "https://github.com/laciah/Dyeluxe/issues"
+  },
   "license": "GPL-3.0-only",
   "icon": "assets/dyeluxe/icon.png",
   "environment": "client",
@@ -16,6 +20,13 @@
   "mixins": [
     "dyeluxe.mixins.json"
   ],
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.modrinth": "https://modrinth.com/mod/dyeluxe"
+      }
+    }
+  },
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",
