@@ -2,7 +2,7 @@
 
 <p align="center">A mod that enhances your experience with dropping dyes on Hypixel SkyBlock.</p>
 
-<p align="center"><img src="docs/pirate-token.gif" width="640" alt="Pirate Token drop animation"></p>
+<p align="center"><img src="docs/pirate-token.png" width="640" alt="Pirate Token drop animation"></p>
 
 <p align="center">Open the menu with <code>/dyeluxe</code> or <code>/dl</code>.</p>
 
