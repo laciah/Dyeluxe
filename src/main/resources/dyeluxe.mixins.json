@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.dyeluxe.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CameraMixin",
+    "ClientPacketListenerMixin",
+    "GuiGraphicsExtractorAccessor",
+    "LocalPlayerMixin",
+    "PictureInPictureRendererAccessor",
+    "ScreenClickMixin",
+    "ScreenEffectRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

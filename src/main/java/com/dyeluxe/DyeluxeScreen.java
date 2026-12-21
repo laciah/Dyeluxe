@@ -1,0 +1,1725 @@
+package com.dyeluxe;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+
+import com.mojang.blaze3d.platform.NativeImage;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+
+final class DyeluxeScreen extends Screen {
+	private static final int WIN_W = 420, WIN_H = 260;
+
+	private static final int C_OUTER = 0xFF000000, C_BORDER = 0xFF2A2D32, C_BG = 0xFF0E0F11;
+	private static final int C_TAB_TEXT = 0xFF8A8D95, C_TAB_TEXT_HOVER = 0xFFC9CBD1, C_TAB_TEXT_SEL = 0xFFE8E8EA, C_TAB_HOVER = 0xFF141518, C_TAB_SEL = 0xFF1C1E22;
+	private static final int C_HDR = 0xFF0A0B0C, C_RAIL_EDGE = 0xFF1F2125, C_RAIL_SPLIT = 0xFF26282C, C_ICON_DIM = 0xFF808080;
+	private static final int C_SEARCH_BG = 0xFF0B0C0E, C_SEARCH_LINE = 0xFF34373D, C_SEARCH_HOVER = 0xFF4A4E57, C_SEARCH_FOCUS = 0xFF5A5E67;
+	private static final int C_SEARCH_HINT = 0xFF5D6068, C_TYPED = 0xFFE8E8EA, C_CARET = 0xFFB5B7BD, C_COUNT = 0xFF6F727A;
+	private static final int C_SEC_LINE = 0xFF3A3D44, C_NAME = 0xFFE8E8EA, C_HINT = 0xFF6A6D75;
+	private static final int C_SW_OFF = 0xFF2A2D33, C_KNOB_OFF = 0xFF8A8D95, C_KNOB_ON = 0xFFF2F2F4;
+	private static final int C_PILL = 0xFF1C1E22, C_PILL_HOVER = 0xFF24272C, C_ARROW = 0xFF8A8D95, C_ARROW_HOVER = 0xFFE8E8EA;
+	private static final int C_PANEL = 0xFF15171A, C_PANEL_LINE = 0xFF3A3E46, C_ROW_HOVER = 0xFF1F2227, C_ROW_TEXT = 0xFFB5B7BD;
+	private static final int C_PSEARCH_BG = 0xFF0E0F11, C_PSEARCH_LINE = 0xFF26282C, C_SEP = 0xFF23262B;
+	private static final int C_TILE = 0xFF141518, C_TILE_EDGE = 0xFF24272C, C_SLOT_HOVER = 0x17FFFFFF;
+	private static final int C_SCROLL = 0xFF3A3D44, C_CHIP_EDGE = 0x33FFFFFF, C_NEW = 0xFF55FF55;
+
+	private static final Set<String> ANIMATED = Set.of(
+			"Aurora Dye", "Beach Dye", "Black Ice Dye", "Black Opal Dye", "Charcoal Dye", "Dusk Dye", "Forest Dye",
+			"Frog Dye", "Hellebore Dye", "Jerry Dye", "Kingfisher Dye", "Lava Dye", "Lucky Dye", "Marine Dye",
+			"Oasis Dye", "Ocean Dye", "Pastel Sky Dye", "Portal Dye", "Red Tulip Dye", "Rose Dye", "Sludge Dye",
+			"Snowflake Dye", "Spirit Dye", "Spooky Dye", "Sunflower Dye", "Sunset Dye", "Warden Dye");
+	private static final Set<String> NOT_LISTED = Set.of("Pure Blue Dye", "Pure Yellow Dye");
+
+	private static final int TAB_COMPENDIUM = 0, TAB_VISUALS = 1, TAB_EXTRAS = 2, TAB_SETTINGS = 3, TABS = 4;
+	private static final int HH = 30, SW = 105, RH = 24;
+	private static final Identifier BOOK = Identifier.fromNamespaceAndPath("minecraft", "textures/item/book.png");
+	private static final Identifier STAR = Identifier.fromNamespaceAndPath("minecraft", "textures/item/nether_star.png");
+	private static final Identifier TORCH = Identifier.fromNamespaceAndPath("minecraft", "textures/block/redstone_torch.png");
+	private static final Identifier ROCKET = Identifier.fromNamespaceAndPath("minecraft", "textures/item/firework_rocket.png");
+
+	private record Entry(String name, int color, boolean isNew) {}
+
+	private record Choice(String name, int hex) {}
+
+	private static boolean openNext;
+	private static int savedTab = TAB_COMPENDIUM;
+	private static boolean obtainedOnly;
+
+	private final List<Choice> dyes = new ArrayList<>();
+	private int dye, dye2;
+
+	private final List<Entry> listed = new ArrayList<>();
+	private String filteredFor;
+	private List<Entry> filtered = List.of();
+	private final Map<String, List<FormattedCharSequence>> lineCache = new HashMap<>();
+	private int linesWidth = -1;
+
+	private static final class Field {
+		EditBox box;
+		int start;
+		int x1, y1, x2, y2, textX, textY, maxW;
+	}
+
+	private final Field accentField = new Field();
+	private final Field[] fields = {new Field(), new Field(), new Field(), new Field()};
+	private final int[] pageScroll = new int[TABS];
+	private final double[] shownScroll = new double[TABS];
+	private int pageMax, contY1, contY2;
+	private int clearX1, clearY1, clearX2, clearY2;
+
+	private double guiScale = 1;
+	private int screenW, screenH, k = 2;
+	private int px, py, pw, ph;
+
+	private static final long SWITCH_NS = 275_000_000L, OLD_FADE_NS = 125_000_000L;
+	private int tab = savedTab, prevTab = -1;
+	private long switchStart;
+	private double fade = 1;
+	private boolean live = true;
+
+	private final Map<String, Double> anims = new HashMap<>();
+	private double dtNow;
+	private long lastFrameNs;
+
+	private double mouseRX = -1, mouseRY = -1;
+
+	private record Hit(int x1, int y1, int x2, int y2, String key) {}
+
+	private final List<Hit> hits = new ArrayList<>();
+	private int ddX1, ddY1, ddX2, ddY2;
+	private int panX1, panY1, panX2, panY2, rowsY, rowH, visibleRows;
+	private boolean animOpen;
+	private int anX1, anY1, anX2, anY2, apX1, apY1, apX2, apY2, apRowsY;
+
+	private boolean open;
+	private String query = "";
+	private int kb = -1, scroll;
+	private List<Choice> shown = new ArrayList<>();
+
+	DyeluxeScreen() {
+		super(Component.literal("Dyeluxe"));
+		loadDyes();
+		applyAccent();
+	}
+
+	private int builtFrom = -1;
+
+	private void loadDyes() {
+		builtFrom = NeuRepo.dyeNames().size();
+		dataVer = -1;
+		dyes.clear();
+		listed.clear();
+		for (Map.Entry<String, Integer> e : NeuRepo.hexes().entrySet()) {
+			if (!ANIMATED.contains(e.getKey())) dyes.add(new Choice(e.getKey(), e.getValue()));
+		}
+		dyes.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+		buildList();
+		filteredFor = null;
+	}
+
+	static List<String> listedNames() {
+		List<String> names = new ArrayList<>();
+		for (String n : NeuRepo.dyeNames()) if (!ANIMATED.contains(n) && !NOT_LISTED.contains(n)) names.add(n);
+		names.sort(String::compareToIgnoreCase);
+		return names;
+	}
+
+	private static int fontPx(double guiScale) {
+		return Math.max(2, (int) Math.round(guiScale) - 1);
+	}
+
+	static int headSize() {
+		return 40 * fontPx(Math.max(1, Minecraft.getInstance().getWindow().getGuiScale()));
+	}
+
+	static void warmHeads() {
+		Minecraft client = Minecraft.getInstance();
+		client.execute(() -> {
+			if (NeuRepo.dyeNames().isEmpty()) return;
+			int size = headSize();
+			for (String n : listedNames()) DyeHeads.get(n, size);
+		});
+	}
+
+	private void buildList() {
+		List<String> names = listedNames();
+		Map<String, Long> seen = NeuRepo.state() == NeuRepo.State.LOADED ? DyeluxeSettings.firstSeen(names) : Map.of();
+		long today = LocalDate.now().toEpochDay();
+		for (String n : names) {
+			Integer hex = NeuRepo.hexes().get(n);
+			if (hex == null) {
+				Character code = NeuRepo.color(n);
+				ChatFormatting f = code == null ? null : ChatFormatting.getByCode(code);
+				TextColor tc = f == null ? null : TextColor.fromLegacyFormat(f);
+				hex = tc == null ? 0xB5B7BD : tc.getValue();
+			}
+			long day = seen.getOrDefault(n, 0L);
+			listed.add(new Entry(n, 0xFF000000 | hex, day > 0 && today - day < 7));
+		}
+	}
+
+	private void applyAccent() {
+		String want = DyeluxeSettings.accentDye();
+		int rgb = 0x7FFFD4;
+		Choice found = null;
+		for (Choice c : dyes) if (c.name().equals(want)) found = c;
+		if (found == null && !dyes.isEmpty()) found = dyes.get(ThreadLocalRandom.current().nextInt(dyes.size()));
+		if (found != null) rgb = found.hex();
+		int[] t = tones(rgb);
+		dye = t[0];
+		dye2 = t[1];
+	}
+
+	static void openNextTick() {
+		openNext = true;
+	}
+
+	static void register() {
+		ClientPlayConnectionEvents.JOIN.register((h, s, client) -> warmHeads());
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (!openNext) return;
+			openNext = false;
+			client.gui.setScreen(new DyeluxeScreen());
+		});
+	}
+
+	@Override
+	public void removed() {
+		Minecraft.getInstance().textInputManager().stopTextInput(this);
+		super.removed();
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	static int[] tones(int rgb) {
+		double r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+		return new int[] {rgbOf(r, g, b), rgbOf(r + (255 - r) * 0.35, g + (255 - g) * 0.35, b + (255 - b) * 0.35)};
+	}
+
+	private static int rgbOf(double r, double g, double b) {
+		return 0xFF000000 | clamp(r) << 16 | clamp(g) << 8 | clamp(b);
+	}
+
+	private static int clamp(double v) {
+		return (int) Math.round(Math.max(0, Math.min(255, v)));
+	}
+
+	private static int mix(int a, int b, double t) {
+		int r = 0;
+		for (int s = 0; s <= 24; s += 8) {
+			int ca = a >>> s & 255, cb = b >>> s & 255;
+			r |= (int) Math.round(ca + (cb - ca) * t) << s;
+		}
+		return r;
+	}
+
+	private static final double OPEN_LINE_START = 10, OPEN_LINE_MS = 80, OPEN_TABS = 50, OPEN_STEP = 18, OPEN_PART_MS = 130,
+			OPEN_ROW_STEP = 22, OPEN_ALL_MS = 400, OPEN_FADE_MS = 80;
+	private long openStart;
+	private boolean opening = true;
+
+	private double openMs() {
+		return (System.nanoTime() - openStart) / 1e6;
+	}
+
+	private double openPart(double delay, double dur) {
+		if (!opening) return 1;
+		double q = Math.max(0, Math.min(1, (openMs() - delay) / dur));
+		return 1 - Math.pow(1 - q, 3);
+	}
+
+	private double openRows() {
+		return OPEN_TABS + TABS * 12 + 35;
+	}
+
+	private void rise(GuiGraphicsExtractor g, double e, Runnable part) {
+		if (e >= 1) {
+			part.run();
+			return;
+		}
+		if (e <= 0.004) return;
+		double was = fade;
+		fade = was * e;
+		g.pose().pushMatrix();
+		g.pose().translate(0, Math.round(u(4) * (1 - e)));
+		part.run();
+		g.pose().popMatrix();
+		fade = was;
+	}
+
+	private int fa(int argb) {
+		if (fade >= 1) return argb;
+		return (int) Math.round((argb >>> 24) * Math.max(0, fade)) << 24 | argb & 0xFFFFFF;
+	}
+
+	private static MutableComponent dyeWord() {
+		return Component.literal("dye");
+	}
+
+	private static MutableComponent logoWord(String word) {
+		return DyeluxeText.logo(word);
+	}
+
+	private static MutableComponent coloured(String s, int rgb) {
+		return Component.literal(s).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb)));
+	}
+
+	@Override
+	protected void init() {
+		Minecraft.getInstance().textInputManager().startTextInput(this);
+		if (accentField.box == null) {
+			for (int i = 0; i < fields.length; i++) {
+				int t = i;
+				fields[i].box = newBox(v -> pageScroll[t] = 0);
+			}
+			accentField.box = newBox(v -> {
+				query = v;
+				kb = 0;
+				scroll = 0;
+				refilter();
+			});
+		}
+		guiScale = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+		screenW = (int) Math.round(width * guiScale);
+		screenH = (int) Math.round(height * guiScale);
+		k = fontPx(guiScale);
+		int w = Math.min((int) Math.round(WIN_W * guiScale / k), (screenW - 10) / k);
+		int h = Math.min((int) Math.round(WIN_H * guiScale / k), (screenH - 10) / k);
+		pw = Math.max(200, w) * k + 2;
+		ph = Math.max(120, h) * k + 2;
+		px = Math.max(0, (screenW - pw) / 2);
+		py = Math.max(0, (screenH - ph) / 2);
+		lineCache.clear();
+		linesWidth = -1;
+	}
+
+	private EditBox newBox(java.util.function.Consumer<String> onChange) {
+		EditBox b = new EditBox(font, 0, 0, 200, 12, Component.empty());
+		b.setMaxLength(32);
+		b.setBordered(false);
+		b.setFocused(false);
+		b.setResponder(onChange);
+		return b;
+	}
+
+	private int u(double n) {
+		return (int) Math.round(n * k);
+	}
+
+	private int ox() {
+		return px + 1;
+	}
+
+	private int oy() {
+		return py + 1;
+	}
+
+	private int ox2() {
+		return px + pw - 1;
+	}
+
+	private int oy2() {
+		return py + ph - 1;
+	}
+
+	private int railTop() {
+		return oy() + u(HH + 2);
+	}
+
+	private int pageL() {
+		return ox() + u(SW) + u(16);
+	}
+
+	private int pageR() {
+		return ox2() - u(14);
+	}
+
+	private int contentR() {
+		return pageR() - u(6);
+	}
+
+	private int pageTop() {
+		return railTop() + u(12);
+	}
+
+	private int tabY(int i) {
+		return i == TAB_SETTINGS ? oy2() - u(6 + RH) : railTop() + u(6 + i * (RH + 2));
+	}
+
+	private int tabX1() {
+		return ox() + u(5);
+	}
+
+	private int tabX2() {
+		return ox() + u(SW - 5);
+	}
+
+	private static Component tabLabel(int i) {
+		return Component.literal(switch (i) {
+			case TAB_COMPENDIUM -> "Compendium";
+			case TAB_VISUALS -> "Effects";
+			case TAB_EXTRAS -> "Extras";
+			default -> "Settings";
+		});
+	}
+
+	private int tabAt(double mx, double my) {
+		if (mx < tabX1() || mx >= tabX2()) return -1;
+		for (int i = 0; i < TABS; i++) if (my >= tabY(i) && my < tabY(i) + u(RH)) return i;
+		return -1;
+	}
+
+	private int closeX() {
+		return ox2() - u(12) - u(6);
+	}
+
+	private int closeY() {
+		return oy() + u((HH - 8) / 2 - 1);
+	}
+
+	private boolean overClose() {
+		return in(closeX() - u(5), oy() + u(4), closeX() + u(11), oy() + u(HH - 4));
+	}
+
+	private int textW(Component c) {
+		return font.width(c) * k;
+	}
+
+	private int textW(String s) {
+		return font.width(s) * k;
+	}
+
+	private void text(GuiGraphicsExtractor g, Component c, int x, int y, int color, boolean shadow) {
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(x, y);
+		pose.scale(k, k);
+		g.text(font, c, 0, 0, fa(color), shadow);
+		pose.popMatrix();
+	}
+
+	private void textAt(GuiGraphicsExtractor g, Component c, int x, int y, int s, int color, boolean shadow) {
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(x, y);
+		pose.scale(s, s);
+		g.text(font, c, 0, 0, fa(color), shadow);
+		pose.popMatrix();
+	}
+
+	private List<FormattedCharSequence> wrap(Component c, int w) {
+		List<FormattedCharSequence> out = new ArrayList<>();
+		for (FormattedCharSequence line : font.split(c, w)) out.add(out.isEmpty() ? line : noLeadingSpace(line));
+		return out;
+	}
+
+	private static FormattedCharSequence noLeadingSpace(FormattedCharSequence line) {
+		return sink -> {
+			boolean[] lead = {true};
+			return line.accept((i, style, cp) -> {
+				if (lead[0] && cp == ' ') return true;
+				lead[0] = false;
+				return sink.accept(i, style, cp);
+			});
+		};
+	}
+
+	private void text(GuiGraphicsExtractor g, FormattedCharSequence c, int x, int y, int color, boolean shadow) {
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(x, y);
+		pose.scale(k, k);
+		g.text(font, c, 0, 0, fa(color), shadow);
+		pose.popMatrix();
+	}
+
+	private String fitText(String s, int maxW) {
+		if (textW(s) <= maxW) return s;
+		String t = s;
+		while (!t.isEmpty() && textW(t + "...") > maxW) t = t.substring(0, t.length() - 1);
+		return t + "...";
+	}
+
+	private static String shortName(String dyeName) {
+		return dyeName.endsWith(" Dye") ? dyeName.substring(0, dyeName.length() - 4) : dyeName;
+	}
+
+	private static double coverage(int x, int y, double sx1, double sy1, double sx2, double sy2, double r) {
+		if ((x >= sx1 + r && x + 1 <= sx2 - r) || (y >= sy1 + r && y + 1 <= sy2 - r)) return 1;
+		int in = 0;
+		for (int i = 0; i < 4; i++) {
+			double qy = y + (i + 0.5) / 4;
+			for (int j = 0; j < 4; j++) {
+				double qx = x + (j + 0.5) / 4;
+				if (qx < sx1 || qx >= sx2 || qy < sy1 || qy >= sy2) continue;
+				double cx = qx < sx1 + r ? sx1 + r : qx > sx2 - r ? sx2 - r : qx;
+				double cy = qy < sy1 + r ? sy1 + r : qy > sy2 - r ? sy2 - r : qy;
+				double dx = qx - cx, dy = qy - cy;
+				if (dx * dx + dy * dy <= r * r) in++;
+			}
+		}
+		return in / 16.0;
+	}
+
+	private static final Map<Integer, Identifier> CORNERS = new HashMap<>();
+
+	private static Identifier corner(int r) {
+		return CORNERS.computeIfAbsent(r, key -> {
+			int s = 2 * key;
+			NativeImage img = new NativeImage(s, s, true);
+			for (int y = 0; y < s; y++) {
+				for (int x = 0; x < s; x++) img.setPixel(x, y, (int) Math.round(coverage(x, y, 0, 0, s, s, key) * 255) << 24 | 0xFFFFFF);
+			}
+			Identifier id = Identifier.fromNamespaceAndPath("dyeluxe", "menu/corner_" + key);
+			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Dyeluxe corner " + key, img));
+			return id;
+		});
+	}
+
+	private static final int WIN_R = 10;
+
+	private static final Map<Integer, Identifier> FRAME_CORNERS = new HashMap<>();
+
+	private static double squircleDepth(double x, double y, int c) {
+		double s = 2.0 * c;
+		double cx = x < c ? c : x > s - c ? s - c : x;
+		double cy = y < c ? c : y > s - c ? s - c : y;
+		double dx = Math.abs(x - cx), dy = Math.abs(y - cy);
+		if (dx == 0 || dy == 0) return Math.min(Math.min(x, s - x), Math.min(y, s - y));
+		double g4 = dx * dx * dx * dx + dy * dy * dy * dy, g = Math.sqrt(Math.sqrt(g4));
+		double grad = Math.sqrt(dx * dx * dx * dx * dx * dx + dy * dy * dy * dy * dy * dy) / (g * g * g);
+		return (c - g) / grad;
+	}
+
+	private static Identifier frameCorner(int c, int k) {
+		return FRAME_CORNERS.computeIfAbsent(c * 8 + k, key -> {
+			int s = 2 * c, n = 8;
+			NativeImage img = new NativeImage(s, s, true);
+			for (int y = 0; y < s; y++) {
+				for (int x = 0; x < s; x++) {
+					int in = 0;
+					for (int i = 0; i < n; i++)
+						for (int j = 0; j < n; j++) if (squircleDepth(x + (j + 0.5) / n, y + (i + 0.5) / n, c) >= k) in++;
+					img.setPixel(x, y, (int) Math.round(in * 255.0 / (n * n)) << 24 | 0xFFFFFF);
+				}
+			}
+			String name = "frame_corner_" + c + "_" + k;
+			Identifier id = Identifier.fromNamespaceAndPath("dyeluxe", "menu/" + name);
+			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Dyeluxe " + name, img));
+			return id;
+		});
+	}
+
+	private void frameLayer(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int c, int k,
+			int fx1, int fy1, int fx2, int fy2, boolean tl, boolean tr, boolean bl, boolean br, int color) {
+		color = fa(color);
+		Identifier id = frameCorner(c, k);
+		int s = 2 * c;
+		if (tl) g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y1, 0, 0, c, c, c, c, s, s, color);
+		if (tr) g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y1, c, 0, c, c, c, c, s, s, color);
+		if (bl) g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y2 - c, 0, c, c, c, c, c, s, s, color);
+		if (br) g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y2 - c, c, c, c, c, c, c, s, s, color);
+		int top = tl || tr ? y1 + c : fy1, bottom = bl || br ? y2 - c : fy2;
+		if (tl || tr) g.fill(tl ? x1 + c : fx1, fy1, tr ? x2 - c : fx2, top, color);
+		g.fill(fx1, Math.max(fy1, top), fx2, Math.min(fy2, bottom), color);
+		if (bl || br) g.fill(bl ? x1 + c : fx1, bottom, br ? x2 - c : fx2, fy2, color);
+	}
+
+	private void fillRound(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, double r, int color) {
+		int w = x2 - x1, h = y2 - y1;
+		if (w <= 0 || h <= 0) return;
+		color = fa(color);
+		int c = (int) Math.round(Math.max(0, Math.min(r, Math.min(w, h) / 2.0)));
+		if (c == 0) {
+			g.fill(x1, y1, x2, y2, color);
+			return;
+		}
+		Identifier id = corner(c);
+		int s = 2 * c;
+		if (w == s && h == s) {
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y1, 0, 0, s, s, s, s, s, s, color);
+			return;
+		}
+		if (h == s) {
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y1, 0, 0, c, s, c, s, s, s, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y1, c, 0, c, s, c, s, s, s, color);
+			g.fill(x1 + c, y1, x2 - c, y2, color);
+			return;
+		}
+		if (w == s) {
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y1, 0, 0, s, c, s, c, s, s, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y2 - c, 0, c, s, c, s, c, s, s, color);
+			g.fill(x1, y1 + c, x2, y2 - c, color);
+			return;
+		}
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y1, 0, 0, c, c, c, c, s, s, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y1, c, 0, c, c, c, c, s, s, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y2 - c, 0, c, c, c, c, c, s, s, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y2 - c, c, c, c, c, c, c, s, s, color);
+		if (w > s) {
+			g.fill(x1 + c, y1, x2 - c, y1 + c, color);
+			g.fill(x1 + c, y2 - c, x2 - c, y2, color);
+		}
+		if (h > s) g.fill(x1, y1 + c, x2, y2 - c, color);
+	}
+
+	private void fillCorners(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, double r, boolean tl, boolean tr, boolean bl, boolean br, int color) {
+		int w = x2 - x1, h = y2 - y1;
+		if (w <= 0 || h <= 0) return;
+		color = fa(color);
+		int c = (int) Math.round(Math.max(0, Math.min(r, Math.min(w, h) / 2.0)));
+		if (c == 0) {
+			g.fill(x1, y1, x2, y2, color);
+			return;
+		}
+		Identifier id = corner(c);
+		int s = 2 * c;
+		if (tl) g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y1, 0, 0, c, c, c, c, s, s, color);
+		if (tr) g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y1, c, 0, c, c, c, c, s, s, color);
+		if (bl) g.blit(RenderPipelines.GUI_TEXTURED, id, x1, y2 - c, 0, c, c, c, c, c, s, s, color);
+		if (br) g.blit(RenderPipelines.GUI_TEXTURED, id, x2 - c, y2 - c, c, c, c, c, c, c, s, s, color);
+		g.fill(x1 + (tl ? c : 0), y1, x2 - (tr ? c : 0), y1 + c, color);
+		g.fill(x1, y1 + c, x2, y2 - c, color);
+		g.fill(x1 + (bl ? c : 0), y2 - c, x2 - (br ? c : 0), y2, color);
+	}
+
+	private void frame(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, double r, int edge, int fill) {
+		fillRound(g, x1, y1, x2, y2, r, edge);
+		fillRound(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1), fill);
+	}
+
+	private void fill(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color) {
+		g.fill(x1, y1, x2, y2, fa(color));
+	}
+
+	private void arrow(GuiGraphicsExtractor g, int x, int y, boolean up, int color) {
+		for (int r = 0; r < 4; r++) {
+			int row = up ? 3 - r : r;
+			fill(g, x + u(r), y + u(row), x + u(7 - r), y + u(row + 1), color);
+		}
+	}
+
+	private void tick(GuiGraphicsExtractor g, int x, int y, int color) {
+		int[][] px5 = {{6, 0}, {5, 1}, {0, 2}, {4, 2}, {1, 3}, {3, 3}, {2, 4}};
+		for (int[] p : px5) fill(g, x + u(p[0]), y + u(p[1]), x + u(p[0] + 1), y + u(p[1] + 1), color);
+	}
+
+	private void clip(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2) {
+		int s = Math.max(1, (int) Math.round(guiScale));
+		g.enableScissor(Math.floorDiv(x1, s) * s, Math.floorDiv(y1, s) * s, -Math.floorDiv(-x2, s) * s, -Math.floorDiv(-y2, s) * s);
+	}
+
+	private boolean in(int x1, int y1, int x2, int y2) {
+		return mouseRX >= x1 && mouseRX < x2 && mouseRY >= y1 && mouseRY < y2;
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(g, mouseX, mouseY, delta);
+		if (mouseRX < 0) {
+			mouseRX = mouseX * guiScale;
+			mouseRY = mouseY * guiScale;
+		}
+		var pose = g.pose();
+		pose.pushMatrix();
+		float inv = (float) (1 / guiScale);
+		pose.scale(inv, inv);
+
+		long now = System.nanoTime();
+		dtNow = lastFrameNs == 0 ? 0 : Math.min(0.1, (now - lastFrameNs) / 1e9);
+		lastFrameNs = now;
+		if (openStart == 0) openStart = now;
+		if (opening && openMs() > OPEN_ALL_MS) opening = false;
+		if (NeuRepo.dyeNames().size() != builtFrom) {
+			boolean had = !dyes.isEmpty();
+			loadDyes();
+			if (!had) applyAccent();
+		}
+
+		fade = opening ? Math.min(1, openMs() / OPEN_FADE_MS) : 1;
+		int wx1 = px - 1, wy1 = py - 1, wx2 = px + pw + 1, wy2 = py + ph + 1, wc = u(WIN_R) + 1;
+		frameLayer(g, wx1, wy1, wx2, wy2, wc, 0, wx1, wy1, wx2, wy2, true, true, true, true, C_OUTER);
+		frameLayer(g, wx1, wy1, wx2, wy2, wc, 1, px, py, px + pw, py + ph, true, true, true, true, C_BORDER);
+		frameLayer(g, wx1, wy1, wx2, wy2, wc, 2, ox(), oy(), ox2(), oy2(), true, true, true, true, C_BG);
+		frameLayer(g, wx1, wy1, wx2, wy2, wc, 2, ox(), oy(), ox2(), oy() + u(HH), true, true, false, false, C_HDR);
+		frameLayer(g, wx1, wy1, wx2, wy2, wc, 2, ox(), railTop(), ox() + u(SW), oy2(), false, false, true, false, C_HDR);
+		fill(g, ox() + u(SW), railTop(), ox() + u(SW) + 1, oy2(), C_RAIL_EDGE);
+		fade = 1;
+		drawAccentLine(g);
+
+		rise(g, openPart(OPEN_TABS, OPEN_PART_MS), () -> textAt(g, logoWord("DYELUXE"), ox() + u(12), oy() + (u(HH) - 8 * (k + 1)) / 2, k + 1, 0xFFFFFFFF, true));
+		drawTabs(g, now);
+		rise(g, openPart(OPEN_TABS + TABS * OPEN_STEP, OPEN_PART_MS), () -> {
+			drawSearch(g, ox2() - u(30) - u(120), oy() + (u(HH) - u(16) - 2) / 2);
+			boolean over = !open && !animOpen && overClose();
+			text(g, Component.literal("x"), closeX(), closeY(), over ? C_TAB_TEXT_SEL : C_TAB_TEXT, true);
+		});
+
+		long t = prevTab < 0 ? Long.MAX_VALUE : now - switchStart;
+		if (t < OLD_FADE_NS) drawPage(g, prevTab, 1 - t / (double) OLD_FADE_NS, 0, false);
+		double q = Math.max(0, Math.min(1, (t / (double) SWITCH_NS - 0.3) / 0.7));
+		double e = 1 - Math.pow(1 - q, 3);
+		drawPage(g, tab, e, (int) Math.round(u(6) * (1 - e)), true);
+		if (t >= SWITCH_NS) prevTab = -1;
+
+		if (animOpen) drawAnimPanel(g);
+		if (open) drawPanel(g);
+		if (tab == TAB_COMPENDIUM && prevTab < 0 && !opening && !open && !animOpen && hovered != null) {
+			g.nextStratum();
+			drawTooltip(g);
+		}
+		pose.popMatrix();
+	}
+
+	private void drawAccentLine(GuiGraphicsExtractor g) {
+		int x1 = ox(), y1 = oy() + u(HH), x2 = ox2(), y2 = y1 + u(2);
+		if (opening) {
+			double q = Math.max(0, Math.min(1, (openMs() - OPEN_LINE_START) / OPEN_LINE_MS));
+			double e = q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+			int half = (int) Math.round((x2 - x1) / 2.0 * e), mid = (x1 + x2) / 2;
+			if (half <= 0) return;
+			x1 = Math.max(x1, mid - half);
+			x2 = Math.min(x2, mid + half);
+		}
+		g.fill(x1, y1, x2, y2, dye);
+	}
+
+	private void drawTabs(GuiGraphicsExtractor g, long now) {
+		int hover = open || animOpen ? -1 : tabAt(mouseRX, mouseRY);
+		int x1 = tabX1(), x2 = tabX2(), h = u(RH);
+		double[] in = new double[TABS];
+		for (int i = 0; i < TABS; i++) in[i] = openPart(OPEN_TABS + i * OPEN_STEP, OPEN_PART_MS);
+		for (int i = 0; i < TABS; i++) {
+			int y = tabY(i);
+			if (i != tab && i == hover) rise(g, in[i], () -> fillRound(g, x1, y, x2, y + h, u(4), C_TAB_HOVER));
+		}
+		int by = tabY(tab);
+		rise(g, in[tab], () -> {
+			fillRound(g, x1, by, x2, by + h, u(4), C_TAB_SEL);
+			fillRound(g, x1 + u(3), by + u((RH - 10) / 2), x1 + u(5), by + u((RH - 10) / 2 + 10), u(1), dye2);
+		});
+		int sy = tabY(TAB_SETTINGS) - u(4);
+		rise(g, in[TAB_SETTINGS], () -> fill(g, ox() + u(10), sy, ox() + u(SW - 10), sy + u(1), C_RAIL_SPLIT));
+		for (int i = 0; i < TABS; i++) {
+			int j = i, y = tabY(i);
+			boolean lit = i == tab || i == hover;
+			rise(g, in[i], () -> {
+				icon(g, j, x1 + u(8), y + u((RH - 16) / 2), lit);
+				text(g, tabLabel(j), x1 + u(8 + 16 + 6), y + u((RH - 8) / 2), j == tab ? C_TAB_TEXT_SEL : lit ? C_TAB_TEXT_HOVER : C_TAB_TEXT, true);
+			});
+		}
+	}
+
+	private final Map<Identifier, int[]> nudges = new HashMap<>();
+
+	private int[] nudge(Identifier id) {
+		return nudges.computeIfAbsent(id, key -> {
+			try {
+				var res = Minecraft.getInstance().getResourceManager().getResource(key);
+				if (res.isEmpty()) return new int[] {0, 0};
+				try (java.io.InputStream in = res.get().open(); NativeImage img = NativeImage.read(in)) {
+					int w = img.getWidth(), h = Math.min(img.getHeight(), w);
+					int t = h, b = -1, l = w, r = -1, count = 0;
+					int[] cols = new int[w];
+					double sumX = 0;
+					for (int y = 0; y < h; y++) {
+						for (int x = 0; x < w; x++) {
+							if ((img.getPixel(x, y) >>> 24) == 0) continue;
+							t = Math.min(t, y);
+							b = Math.max(b, y);
+							l = Math.min(l, x);
+							r = Math.max(r, x);
+							cols[x]++;
+							sumX += x + .5;
+							count++;
+						}
+					}
+					if (b < 0) return new int[] {0, 0};
+					double scale = 16.0 / w;
+					double boxX = (l + r + 1) / 2.0, massX = sumX / count, midX = boxX;
+					if (Math.abs(boxX - massX) > .75) {
+						for (int x = 0, seen = 0; x < w; x++) {
+							seen += cols[x];
+							if (seen * 2 >= count) {
+								midX = x + .5;
+								break;
+							}
+						}
+					}
+					double cx = midX * scale, cy = (t + b + 1) / 2.0 * scale;
+					return new int[] {(int) Math.round(8 - cx), (int) Math.round(7.5 - cy)};
+				}
+			} catch (Exception e) {
+				return new int[] {0, 0};
+			}
+		});
+	}
+
+	private void icon(GuiGraphicsExtractor g, int i, int x, int y, boolean lit) {
+		int s = u(16), color = fa(lit ? 0xFFFFFFFF : C_ICON_DIM);
+		Identifier tex = i == TAB_COMPENDIUM ? BOOK : i == TAB_VISUALS ? STAR : i == TAB_EXTRAS ? ROCKET : TORCH;
+		int[] n = nudge(tex);
+		g.blit(RenderPipelines.GUI_TEXTURED, tex, x + u(n[0]), y + u(n[1]), 0f, 0f, s, s, 16, 16, 16, 16, color);
+	}
+
+	private void startSwitch(int to) {
+		fields[tab].box.setFocused(false);
+		prevTab = tab;
+		tab = to;
+		savedTab = to;
+		switchStart = System.nanoTime();
+	}
+
+	private void drawPage(GuiGraphicsExtractor g, int t, double alpha, int dy, boolean isLive) {
+		if (alpha <= 0.004) {
+			if (isLive) {
+				hits.clear();
+				ddX1 = ddY1 = ddX2 = ddY2 = 0;
+				anX1 = anY1 = anX2 = anY2 = 0;
+			}
+			return;
+		}
+		int saved = tab;
+		tab = t;
+		fade = alpha;
+		live = isLive;
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(0, dy);
+		if (t == TAB_COMPENDIUM) drawDyes(g);
+		else drawOptions(g);
+		pose.popMatrix();
+		tab = saved;
+		fade = 1;
+		live = true;
+	}
+
+	private static MutableComponent searchHint() {
+		return Component.literal("Search dyes...");
+	}
+
+	private void drawSearch(GuiGraphicsExtractor g, int x, int y) {
+		Field f = fields[tab];
+		Component hint = tab == TAB_COMPENDIUM ? searchHint() : Component.literal("Search options...");
+		int x2 = x + u(120), y2 = y + u(16) + 2;
+		boolean focused = f.box.isFocused();
+		boolean over = !open && !animOpen && in(x, y, x2, y2);
+		frame(g, x, y, x2, y2, u(3), focused ? C_SEARCH_FOCUS : over ? C_SEARCH_HOVER : C_SEARCH_LINE, C_SEARCH_BG);
+		boolean has = !f.box.getValue().isEmpty();
+		int xW = textW("x");
+		f.x1 = x;
+		f.y1 = y;
+		f.x2 = x2;
+		f.y2 = y2;
+		f.textX = x + 1 + u(6);
+		f.textY = y + 1 + u(4);
+		f.maxW = x2 - 1 - u(6) - f.textX - (has ? xW + u(4) : 0);
+		drawField(g, f, hint);
+		if (has) {
+			int xx = x2 - 1 - u(5) - xW;
+			clearX1 = xx - u(3);
+			clearY1 = y;
+			clearX2 = x2;
+			clearY2 = y2;
+			boolean xHover = !open && !animOpen && in(clearX1, clearY1, clearX2, clearY2);
+			text(g, Component.literal("x"), xx, f.textY, xHover ? C_TYPED : C_COUNT, false);
+		} else {
+			clearX1 = clearY1 = clearX2 = clearY2 = 0;
+		}
+	}
+
+	private void drawField(GuiGraphicsExtractor g, Field f, Component hint) {
+		int ty = f.textY;
+		String v = f.box.getValue();
+		int cur = Math.min(f.box.getCursorPosition(), v.length());
+		boolean caretOn = f.box.isFocused() && (System.currentTimeMillis() / 500) % 2 == 0;
+		int cw = Math.max(1, k / 2);
+		if (v.isEmpty()) {
+			f.start = 0;
+			text(g, hint, f.textX, ty, C_SEARCH_HINT, false);
+			if (caretOn) fill(g, f.textX - k, ty - k, f.textX - k + cw, ty + u(8), C_CARET);
+			return;
+		}
+		f.start = Math.min(f.start, cur);
+		while (f.start < cur && textW(v.substring(f.start, cur)) > f.maxW - k * 2) f.start++;
+		int end = f.start;
+		while (end < v.length() && textW(v.substring(f.start, end + 1)) <= f.maxW) end++;
+		String hl = f.box.getHighlighted();
+		if (!hl.isEmpty()) {
+			int other = v.startsWith(hl, cur) ? cur + hl.length() : cur - hl.length();
+			int a = Math.max(Math.min(cur, other), f.start), b = Math.min(Math.max(cur, other), end);
+			if (b > a) fill(g, f.textX + textW(v.substring(f.start, a)), ty - k, f.textX + textW(v.substring(f.start, b)), ty + u(8), dye2 & 0xFFFFFF | 0x66000000);
+		}
+		text(g, Component.literal(v.substring(f.start, end)), f.textX, ty, C_TYPED, false);
+		if (caretOn) {
+			int cx = f.textX + textW(v.substring(f.start, cur)) - (cur == f.start ? k : 0);
+			fill(g, cx, ty - k, cx + cw, ty + u(8), C_CARET);
+		}
+	}
+
+	private boolean clickField(Field f, double mx, double my, boolean shift) {
+		if (f.box == null) return false;
+		if (mx < f.x1 || mx >= f.x2 || my < f.y1 || my >= f.y2) {
+			f.box.setFocused(false);
+			return false;
+		}
+		f.box.setFocused(true);
+		String v = f.box.getValue();
+		int i = f.start;
+		while (i < v.length() && f.textX + textW(v.substring(f.start, i + 1)) - textW(v.substring(i, i + 1)) / 2 < mx) i++;
+		f.box.moveCursorTo(i, shift);
+		return true;
+	}
+
+	private void drawStrip(GuiGraphicsExtractor g) {
+		int y = pageTop();
+		if (tab == TAB_COMPENDIUM) {
+			rise(g, openPart(openRows() - 20, OPEN_PART_MS), () -> drawStripParts(g, y));
+			contY1 = y + u(16) + u(12);
+		} else {
+			contY1 = y;
+		}
+		contY2 = oy2() - u(12);
+	}
+
+	private int obX1, obY1, obX2, obY2;
+
+	private void drawStripParts(GuiGraphicsExtractor g, int y) {
+		String count;
+		if (!query(TAB_COMPENDIUM).isBlank() || obtainedOnly) count = shownDyes().size() + " of " + listed.size();
+		else if (DyeCollection.menuRead()) count = have() + "/" + listed.size();
+		else count = String.valueOf(listed.size());
+		MutableComponent title = logoWord("DYES");
+		int ty = y + u(4);
+		text(g, title, pageL(), ty, 0xFFFFFFFF, true);
+		text(g, Component.literal(count), pageL() + textW(title) + u(4), ty, C_COUNT, true);
+		Component label = Component.literal("Obtained");
+		int right = contentR() - u(4);
+		int sx = right - u(26), lx = sx - u(7) - textW(label);
+		if (live) {
+			obX1 = lx - u(3);
+			obY1 = y;
+			obX2 = right;
+			obY2 = y + u(16);
+		}
+		boolean over = live && !open && !animOpen && in(obX1, obY1, obX2, obY2);
+		text(g, label, lx, ty, over ? 0xFFFFFFFF : C_TAB_TEXT_SEL, true);
+		toggle(g, sx, y + u(1), anim("obtained"));
+	}
+
+	private String query(int t) {
+		return fields[t].box == null ? "" : fields[t].box.getValue();
+	}
+
+	private void scrollbar(GuiGraphicsExtractor g, int contentH) {
+		if (pageMax <= 0) return;
+		int trackH = contY2 - contY1, w = u(2);
+		int thumbH = Math.max(u(12), trackH * trackH / contentH);
+		int thumbY = contY1 + (int) Math.round((trackH - thumbH) * Math.min(1, shownScroll[tab] / pageMax));
+		fillRound(g, pageR() - w, thumbY, pageR(), thumbY + thumbH, u(1), C_SCROLL);
+	}
+
+	private int scrollFor(int contentH) {
+		int max = Math.max(0, contentH - (contY2 - contY1));
+		pageScroll[tab] = Math.max(0, Math.min(pageScroll[tab], max));
+		double s = Math.max(0, Math.min(shownScroll[tab], max));
+		if (live) {
+			pageMax = max;
+			s += (pageScroll[tab] - s) * (1 - Math.exp(-dtNow * 16));
+			if (Math.abs(pageScroll[tab] - s) < 0.5) s = pageScroll[tab];
+		}
+		shownScroll[tab] = s;
+		return (int) Math.round(s);
+	}
+
+	private enum Kind { SWITCH, ANIMATION, ACCENT }
+
+	private record Opt(String key, String name, Kind kind, Component hint) {}
+
+	private record Group(String title, int col, List<Opt> opts) {}
+
+	private static Component animHint(DyeluxeSettings.Animation a) {
+		return switch (a) {
+			case TOTEM -> Component.literal("Pops the totem of undying animation for the ").append(dyeWord()).append(" on screen.");
+			case PIRATE -> Component.literal("Yes, the pirate token animation plays for the ").append(dyeWord()).append(".");
+			case NONE -> Component.literal("No animation gets played on ").append(dyeWord()).append(" drop.");
+		};
+	}
+
+	private static Component boughtHint() {
+		return Component.literal("Animates purchases of the ")
+				.append(coloured("Pure Black", DyeluxeText.textColor(0x000000))).append(", ")
+				.append(coloured("Pure White", 0xFFFFFF)).append(", ")
+				.append(coloured("Bingo Blue", 0x002FA7)).append(", ")
+				.append(coloured("Chocolate", 0x7B3F00)).append(" and ")
+				.append(Component.literal("Dark Purple").withStyle(DyePurchase.dyeColor("Dark Purple Dye"))).append(" dyes.");
+	}
+
+	private List<Group> groups(int t) {
+		List<Group> all = new ArrayList<>();
+		if (t == TAB_VISUALS) {
+			List<Opt> anim = new ArrayList<>();
+			anim.add(new Opt("anim", "Drop Animation", Kind.ANIMATION, animHint(DyeluxeSettings.animation())));
+			if (DyeluxeSettings.animation() == DyeluxeSettings.Animation.PIRATE) {
+				anim.add(new Opt("hide", "Hide Drop Message", Kind.SWITCH, Component.literal("Holds your ").append(dyeWord())
+						.append(" drop message until the pirate token shows the ").append(dyeWord()).append(", then puts it in chat.")));
+			}
+			all.add(new Group("Animation", 0, anim));
+			all.add(new Group("Aura", 0, List.of(
+					new Opt("aura", "Custom Aura Particles", Kind.SWITCH,
+							Component.literal("Aura particles play around you when you drop a ").append(dyeWord()).append(".")),
+					new Opt("others", "Aura on Other Players", Kind.SWITCH,
+							Component.literal("Plays the aura around other players when they drop a ").append(dyeWord()).append(" near you.")))));
+			all.add(new Group("Purchases", 1, List.of(
+					new Opt("msg", "Custom Dye Message", Kind.SWITCH, Component.literal("Puts the ").append(dyeWord())
+							.append(" drop message for purchasable dyes in chat.")),
+					new Opt("bought", "Animate Bought Dyes", Kind.SWITCH, boughtHint()))));
+		} else if (t == TAB_EXTRAS) {
+			all.add(new Group("Screenshot", 0, List.of(new Opt("shot", "Auto Screenshot", Kind.SWITCH,
+					Component.literal("Takes a screenshot of your ").append(dyeWord()).append(" drop automatically.")))));
+		} else {
+			all.add(new Group("Menu", 0, List.of(new Opt("accent", "Accent Colour", Kind.ACCENT,
+					Component.literal("Choose a ").append(dyeWord()).append(" colour for the menu's accent colour.")))));
+			List<Opt> dev = new ArrayList<>();
+			dev.add(new Opt("dev", "Debug Options", Kind.SWITCH,
+					Component.literal("For debugging and lets you test ").append(dyeWord()).append(" drop effects.")));
+			if (DyeluxeSettings.devMode()) {
+				dev.add(new Opt("others_tests", "Tests to Other Mods", Kind.SWITCH,
+						Component.literal("Lets other mods see /dyeluxe test drops. They count them as real drops.")));
+			}
+			all.add(new Group("Developer", 1, dev));
+		}
+		String q = query(t).trim().toLowerCase(Locale.ROOT);
+		if (q.isEmpty()) return all;
+		List<Group> out = new ArrayList<>();
+		for (Group grp : all) {
+			boolean title = grp.title().toLowerCase(Locale.ROOT).contains(q);
+			List<Opt> keep = new ArrayList<>();
+			for (Opt o : grp.opts()) {
+				if (title || o.name().toLowerCase(Locale.ROOT).contains(q) || o.hint().getString().toLowerCase(Locale.ROOT).contains(q)) keep.add(o);
+			}
+			if (!keep.isEmpty()) out.add(new Group(grp.title(), grp.col(), keep));
+		}
+		return out;
+	}
+
+	private static boolean isOn(String key) {
+		return switch (key) {
+			case "hide" -> DyeluxeSettings.hideDropMessage();
+			case "aura" -> DyeluxeSettings.auraParticles();
+			case "others" -> DyeluxeSettings.auraOthers();
+			case "msg" -> DyeluxeSettings.purchaseMessage();
+			case "bought" -> DyeluxeSettings.animateBought();
+			case "dev" -> DyeluxeSettings.devMode();
+			case "others_tests" -> DyeluxeSettings.testsToOthersSwitch();
+			case "shot" -> DyeluxeSettings.autoScreenshot();
+			case "obtained" -> obtainedOnly;
+			default -> false;
+		};
+	}
+
+	private static void flip(String key) {
+		switch (key) {
+			case "hide" -> DyeluxeSettings.setHideDropMessage(!DyeluxeSettings.hideDropMessage());
+			case "aura" -> DyeluxeSettings.setAuraParticles(!DyeluxeSettings.auraParticles());
+			case "others" -> DyeluxeSettings.setAuraOthers(!DyeluxeSettings.auraOthers());
+			case "msg" -> DyeluxeSettings.setPurchaseMessage(!DyeluxeSettings.purchaseMessage());
+			case "bought" -> DyeluxeSettings.setAnimateBought(!DyeluxeSettings.animateBought());
+			case "dev" -> DyeluxeSettings.setDevMode(!DyeluxeSettings.devMode());
+			case "others_tests" -> DyeluxeSettings.setTestsToOthers(!DyeluxeSettings.testsToOthersSwitch());
+			case "shot" -> DyeluxeSettings.setAutoScreenshot(!DyeluxeSettings.autoScreenshot());
+			case "obtained" -> obtainedOnly = !obtainedOnly;
+			default -> { }
+		}
+	}
+
+	private double anim(String key) {
+		boolean on = isOn(key);
+		double cur = anims.getOrDefault(key, on ? 1.0 : 0.0), target = on ? 1 : 0;
+		if (live) {
+			cur += (target - cur) * (1 - Math.exp(-dtNow * 14));
+			if (Math.abs(target - cur) < 0.002) cur = target;
+			anims.put(key, cur);
+		}
+		return cur;
+	}
+
+	private void toggle(GuiGraphicsExtractor g, int x, int y, double t) {
+		double e = t * t * (3 - 2 * t);
+		int w = u(26), h = u(14), pad = u(2), knob = u(10);
+		fillRound(g, x, y, x + w, y + h, h / 2.0, mix(C_SW_OFF, dye2, e));
+		int kx = (int) Math.round(x + pad + u(12) * e);
+		fillRound(g, kx, y + pad, kx + knob, y + pad + knob, knob / 2.0, mix(C_KNOB_OFF, C_KNOB_ON, e));
+	}
+
+	private String ddLabel(Opt o) {
+		if (o.kind() == Kind.ANIMATION) return DyeluxeSettings.animation().label;
+		Choice cur = current();
+		return cur.name() == null ? "Random" : shortName(cur.name());
+	}
+
+	private static final int ACCENT_W = 104;
+
+	private int pillW(Opt o) {
+		if (o.kind() == Kind.ACCENT) return u(ACCENT_W) + 2;
+		boolean chip = o.kind() == Kind.ACCENT && current().name() != null;
+		return Math.max(u(96), u(10) + (chip ? u(14) : 0) + textW(ddLabel(o)) + u(6 + 7 + 2 + 7)) + 2;
+	}
+
+	private int rowHeight(Opt o, int colW) {
+		return u(8 + 18 + 3 + 4) + wrap(o.hint(), Math.max(40, colW / k)).size() * u(11);
+	}
+
+	private int groupHeight(Group grp, int colW) {
+		int h = u(15);
+		for (Opt o : grp.opts()) h += rowHeight(o, colW);
+		return h;
+	}
+
+	private void drawOptions(GuiGraphicsExtractor g) {
+		drawStrip(g);
+		if (live) {
+			hits.clear();
+			ddX1 = ddY1 = ddX2 = ddY2 = 0;
+			anX1 = anY1 = anX2 = anY2 = 0;
+		}
+		int x1 = pageL(), x2 = contentR();
+		int colGap = u(24), colW = (x2 - x1 - colGap) / 2;
+		List<Group> gs = groups(tab);
+		if (gs.isEmpty()) {
+			if (live) pageMax = 0;
+			text(g, Component.literal("No options match"), x1, contY1 + u(4), C_COUNT, false);
+			return;
+		}
+		int[] colH = new int[2];
+		int[] count = new int[2];
+		for (Group grp : gs) {
+			colH[grp.col()] += groupHeight(grp, colW) + (count[grp.col()]++ > 0 ? u(14) : 0);
+		}
+		int contentH = Math.max(colH[0], colH[1]);
+		int sc = scrollFor(contentH);
+
+		clip(g, x1 - u(2), contY1, pageR(), contY2);
+		int[] y = {contY1 - sc, contY1 - sc};
+		for (Group grp : gs) {
+			int c = grp.col(), cx = c == 0 ? x1 : x2 - colW, at = y[c];
+			y[c] += groupHeight(grp, colW) + u(14);
+			rise(g, openPart(openRows() + c * OPEN_ROW_STEP, OPEN_PART_MS + 20), () -> drawGroup(g, grp, cx, cx + colW, at));
+		}
+		g.disableScissor();
+		rise(g, openPart(openRows(), OPEN_PART_MS), () -> scrollbar(g, contentH));
+	}
+
+	private int drawGroup(GuiGraphicsExtractor g, Group grp, int x1, int x2, int y) {
+		text(g, Component.literal(grp.title().toUpperCase(Locale.ROOT)), x1, y, dye2, false);
+		fill(g, x1, y + u(13), x2, y + u(14), C_SEC_LINE);
+		y += u(15);
+		int wrap = Math.max(40, (x2 - x1) / k);
+		boolean pageHover = !open && !animOpen && live && in(x1 - u(2), contY1, x2 + u(2), contY2);
+		for (Opt o : grp.opts()) {
+			int top = y + u(8);
+			text(g, Component.literal(o.name()), x1, top + u(5), C_NAME, true);
+			if (o.kind() == Kind.SWITCH) {
+				toggle(g, x2 - u(26), top + u(2), anim(o.key()));
+				if (live) hits.add(new Hit(x1 - u(2), top - u(4), x2 + u(2), top + u(22), o.key()));
+			} else {
+				int w = pillW(o), dx1 = x2 - w, dy1 = top + (u(18) - u(16) - 2) / 2, dy2 = dy1 + u(16) + 2;
+				boolean isOpen = o.kind() == Kind.ANIMATION ? animOpen : open;
+				boolean hover = pageHover && in(dx1, dy1, x2, dy2);
+				pill(g, o, dx1, dy1, x2, dy2, hover, isOpen);
+				if (live && o.kind() == Kind.ANIMATION) {
+					anX1 = dx1;
+					anY1 = dy1;
+					anX2 = x2;
+					anY2 = dy2;
+				} else if (live) {
+					ddX1 = dx1;
+					ddY1 = dy1;
+					ddX2 = x2;
+					ddY2 = dy2;
+				}
+			}
+			int hy = top + u(18) + u(3);
+			List<FormattedCharSequence> lines = wrap(o.hint(), wrap);
+			for (int l = 0; l < lines.size(); l++) text(g, lines.get(l), x1, hy + l * u(11) + u(1), C_HINT, false);
+			y = hy + lines.size() * u(11) + u(4);
+		}
+		return y;
+	}
+
+	private void pill(GuiGraphicsExtractor g, Opt o, int x1, int y1, int x2, int y2, boolean hover, boolean isOpen) {
+		fillRound(g, x1, y1, x2, y2, (y2 - y1) / 2.0, hover || isOpen ? C_PILL_HOVER : C_PILL);
+		int tx = x1 + 1 + u(10), ty = y1 + 1 + u(4);
+		if (o.kind() == Kind.ACCENT && current().name() != null) {
+			chip(g, tx, ty, current().hex());
+			tx += u(14);
+		}
+		String label = ddLabel(o);
+		if (o.kind() == Kind.ACCENT) label = fitText(label, x2 - 1 - u(6 + 7 + 2 + 7) - tx);
+		text(g, Component.literal(label), tx, ty, C_NAME, true);
+		arrow(g, x2 - 1 - u(7 + 2 + 7), y1 + 1 + u(6), isOpen, hover || isOpen ? C_ARROW_HOVER : C_ARROW);
+	}
+
+	private void chip(GuiGraphicsExtractor g, int x, int y, int rgb) {
+		frame(g, x, y, x + u(8), y + u(8), u(1), C_CHIP_EDGE, 0xFF000000 | rgb);
+	}
+
+	private void drawAnimPanel(GuiGraphicsExtractor g) {
+		DyeluxeSettings.Animation[] all = DyeluxeSettings.Animation.values();
+		int pad = u(3), rh = u(14);
+		apX1 = anX1;
+		apX2 = anX2;
+		apY1 = anY2 + u(2);
+		apRowsY = apY1 + 1 + pad;
+		apY2 = apRowsY + all.length * rh + pad + 1;
+		frame(g, apX1, apY1, apX2, apY2, u(3), C_PANEL_LINE, C_PANEL);
+		int rx1 = apX1 + 1 + pad, rx2 = apX2 - 1 - pad;
+		int hover = in(rx1, apRowsY, rx2, apRowsY + all.length * rh) ? (int) ((mouseRY - apRowsY) / rh) : -1;
+		for (int i = 0; i < all.length; i++) {
+			int y = apRowsY + i * rh;
+			if (i == hover) fillRound(g, rx1, y, rx2, y + rh, u(2), C_ROW_HOVER);
+			boolean sel = all[i] == DyeluxeSettings.animation();
+			text(g, Component.literal(all[i].label), rx1 + u(5), y + u(3), sel ? dye2 : i == hover ? 0xFFFFFFFF : C_ROW_TEXT, false);
+		}
+	}
+
+	private void pickAnimation(DyeluxeSettings.Animation a) {
+		DyeluxeSettings.setAnimation(a);
+		animOpen = false;
+		if (a == DyeluxeSettings.Animation.PIRATE) PiratePopup.preload();
+	}
+
+	private static MutableComponent noMatch() {
+		return Component.literal("No ").append(dyeWord()).append(" matches");
+	}
+
+	private List<Entry> filteredList() {
+		String dq = query(TAB_COMPENDIUM);
+		if (dq.equals(filteredFor)) return filtered;
+		filteredFor = dq;
+		String q = dq.trim().toLowerCase(Locale.ROOT);
+		if (q.isEmpty()) return filtered = listed;
+		List<Entry> out = new ArrayList<>();
+		for (Entry e : listed) if (shortName(e.name()).toLowerCase(Locale.ROOT).contains(q)) out.add(e);
+		return filtered = out;
+	}
+
+	private List<FormattedCharSequence> nameLines(String name, int maxFontW) {
+		if (maxFontW != linesWidth) {
+			lineCache.clear();
+			linesWidth = maxFontW;
+		}
+		return lineCache.computeIfAbsent(name, n -> wrap(Component.literal(shortName(n)), maxFontW));
+	}
+
+	private static final int COLS = 4, TILE_GAP = 8, HEAD = 40, ART = 58, FOOT = 18;
+	private static final int C_HEAD_GONE = 0xFF595959, C_STRIP = 0xFF0F1012, C_STRIP_LINE = 0xFF24272C, C_LINE_GONE = 0xFF2A2D32;
+	private static final int C_NUM = 0xFFE8E8EA, C_NUM_GONE = 0xFF4A4D55, C_ART_HOVER = 0x12FFFFFF;
+	private static final int C_WARN_BG = 0xFF17150B, C_WARN_EDGE = 0xFF4A4118, C_WARN_BAR = 0xFFFFDE2F, C_WARN_CMD = 0xFFFFFF55;
+
+	private Entry hovered;
+
+	private int dataVer = -1;
+	private final Map<String, Integer> gotCache = new HashMap<>();
+	private int haveCache, mostCache;
+	private List<Entry> shownCache, shownFrom;
+	private int shownVer = -1;
+
+	private void syncData() {
+		int v = DyeCollection.version();
+		if (v == dataVer) return;
+		dataVer = v;
+		gotCache.clear();
+		haveCache = 0;
+		mostCache = 0;
+		for (Entry e : listed) {
+			int n = DyeCollection.dropped(e.name());
+			gotCache.put(e.name(), n);
+			if (n > 0) haveCache++;
+			mostCache = Math.max(mostCache, n);
+		}
+		tipEntry = null;
+	}
+
+	private int got(Entry e) {
+		syncData();
+		return gotCache.getOrDefault(e.name(), -1);
+	}
+
+	private int have() {
+		syncData();
+		return haveCache;
+	}
+
+	private List<Entry> shownDyes() {
+		syncData();
+		List<Entry> list = filteredList();
+		if (!obtainedOnly) return list;
+		if (shownCache != null && shownFrom == list && shownVer == dataVer) return shownCache;
+		List<Entry> out = new ArrayList<>();
+		for (Entry e : list) if (got(e) > 0) out.add(e);
+		shownFrom = list;
+		shownVer = dataVer;
+		return shownCache = out;
+	}
+
+	private int stripLine() {
+		return k + 1;
+	}
+
+	private static Component warning() {
+		return Component.literal("Do ").append(coloured("/dyes", C_WARN_CMD & 0xFFFFFF))
+				.append(" on SkyBlock and click the orange dye to open the dye list. Dyeluxe reads it to see which dyes you've dropped.");
+	}
+
+	private int warnWidth = -1;
+	private List<FormattedCharSequence> warnCache = List.of();
+
+	private List<FormattedCharSequence> warnLines(int fontW) {
+		if (fontW != warnWidth) {
+			warnWidth = fontW;
+			warnCache = wrap(warning(), fontW);
+		}
+		return warnCache;
+	}
+
+	private void drawDyes(GuiGraphicsExtractor g) {
+		drawStrip(g);
+		if (live) {
+			hits.clear();
+			hovered = null;
+		}
+		List<Entry> list = shownDyes();
+		int x1 = pageL(), x2 = contentR();
+		int gap = u(TILE_GAP), head = u(HEAD), line = stripLine();
+		int tw = (x2 - x1 - gap * (COLS - 1)) / COLS;
+		boolean warn = !DyeCollection.menuRead();
+		int wx2 = x2 - u(4), warnTextX = u(2) + u(9) + textW("!") + u(7);
+		List<FormattedCharSequence> wl = warn ? warnLines(Math.max(40, (wx2 - x1 - warnTextX - u(9)) / k)) : List.of();
+		int warnH = warn ? u(7 + 7 - 3) + wl.size() * u(11) : 0;
+		int top = warn ? warnH + u(10) : 0;
+		int nameW = Math.max(10, (tw - 2 - u(12) - (dataVer >= 0 && mostCache >= 0 ? textW(String.valueOf(Math.max(0, mostCache))) : 0) - u(6)) / k);
+		int rows = (list.size() + COLS - 1) / COLS;
+		int[] rowY = new int[rows + 1], rowLines = new int[rows];
+		for (int rIdx = 0; rIdx < rows; rIdx++) {
+			int most = 1;
+			for (int c = 0; c < COLS && rIdx * COLS + c < list.size(); c++) most = Math.max(most, Math.min(2, nameLines(list.get(rIdx * COLS + c).name(), nameW).size()));
+			rowLines[rIdx] = most;
+			rowY[rIdx + 1] = rowY[rIdx] + tileH(most) + gap;
+		}
+		int contentH = top + (list.isEmpty() ? u(12) : rowY[rows] - gap);
+		int sc = scrollFor(contentH);
+		clip(g, x1 - u(2), contY1, pageR(), contY2);
+		int y0 = contY1 - sc;
+		if (warn) {
+			int wy = y0;
+			rise(g, openPart(openRows(), OPEN_PART_MS), () -> {
+				fillRound(g, x1, wy, wx2, wy + warnH, u(3), C_WARN_BAR);
+				fillCorners(g, x1 + u(2), wy, wx2, wy + warnH, u(3), false, true, false, true, C_WARN_EDGE);
+				fillCorners(g, x1 + u(2), wy + 1, wx2 - 1, wy + warnH - 1, u(3) - 1, false, true, false, true, C_WARN_BG);
+				text(g, Component.literal("!"), x1 + u(2) + u(9), wy + u(7), C_WARN_BAR, true);
+				for (int l = 0; l < wl.size(); l++) text(g, wl.get(l), x1 + warnTextX, wy + u(7) + l * u(11), C_NAME, true);
+			});
+		}
+		if (list.isEmpty()) {
+			Component none = obtainedOnly && query(TAB_COMPENDIUM).isBlank() ? Component.literal("You haven't dropped any dyes yet") : noMatch();
+			text(g, none, x1, y0 + top + u(4), C_COUNT, false);
+			g.disableScissor();
+			return;
+		}
+		boolean mouseIn = live && !open && !animOpen && prevTab < 0 && !opening && in(x1, contY1, x2, contY2);
+		int r = u(3);
+		Component newTag = Component.literal("NEW!");
+		int firstRow = 0;
+		while (firstRow < rows - 1 && y0 + top + rowY[firstRow + 1] < contY1) firstRow++;
+		for (int i = 0; i < list.size(); i++) {
+			int rIdx = i / COLS, th = tileH(rowLines[rIdx]);
+			int x = x1 + (i % COLS) * (tw + gap), y = y0 + top + rowY[rIdx];
+			if (y + th < contY1 || y > contY2) continue;
+			Entry e = list.get(i);
+			int got = got(e);
+			boolean gone = got == 0;
+			int row = Math.min(4, Math.max(0, rIdx - firstRow));
+			boolean over = mouseIn && in(x, y, x + tw, y + th);
+			if (over) hovered = e;
+			rise(g, openPart(openRows() + row * OPEN_ROW_STEP, OPEN_PART_MS + 20), () -> {
+				int c = DyeluxeText.textColor(e.color()) | 0xFF000000;
+				List<FormattedCharSequence> nl = nameLines(e.name(), nameW);
+				int own = Math.max(1, Math.min(2, nl.size()));
+				int inner = u(FOOT + 10 * (own - 1)), art = th - 2 - line - inner, fy = y + 1 + art;
+				frame(g, x, y, x + tw, y + th, r, C_TILE_EDGE, C_TILE);
+				if (over) fillCorners(g, x + 1, y + 1, x + tw - 1, fy, r - 1, true, true, false, false, C_ART_HOVER);
+				Identifier id = DyeHeads.get(e.name(), head);
+				if (id != null) g.blit(RenderPipelines.GUI_TEXTURED, id, x + (tw - head) / 2, y + 1 + (art - head) / 2, 0f, 0f, head, head, head, head, head, head, fa(gone ? C_HEAD_GONE : 0xFFFFFFFF));
+				fillCorners(g, x + 1, fy, x + tw - 1, y + th - 1, r - 1, false, false, true, true, gone ? C_STRIP : mix(C_STRIP, c, 0.16));
+				fill(g, x + 1, fy, x + tw - 1, fy + line, gone ? C_LINE_GONE : mix(C_STRIP_LINE, c, 0.60));
+				int ny = fy + line + (inner - u(8 + 10 * (own - 1))) / 2;
+				int nameColor = gone ? (0x73 << 24 | c & 0xFFFFFF) : c;
+				for (int l = 0; l < Math.min(2, nl.size()); l++) text(g, nl.get(l), x + 1 + u(6), ny + l * u(10), nameColor, true);
+				if (got >= 0) {
+					Component n = Component.literal(String.valueOf(got));
+					text(g, n, x + tw - 1 - u(6) - textW(n), fy + line + (inner - u(8)) / 2, gone ? C_NUM_GONE : C_NUM, true);
+				}
+				if (e.isNew()) text(g, newTag, x + tw - u(4) - textW(newTag), y + 1 + u(3), C_NEW, true);
+			});
+		}
+		g.disableScissor();
+		rise(g, openPart(openRows(), OPEN_PART_MS), () -> scrollbar(g, contentH));
+	}
+
+	private int tileH(int lines) {
+		return 2 + u(ART) + stripLine() + u(FOOT + 10 * (lines - 1));
+	}
+
+	private Entry tipEntry;
+	private int tipS;
+	private Component tipName, tipHex, tipDropped;
+	private List<Component> tipInfo = List.of();
+	private int tipW, tipH;
+
+	private void buildTip(Entry e, int s) {
+		if (e == tipEntry && s == tipS) return;
+		tipEntry = e;
+		tipS = s;
+		int c = DyeluxeText.textColor(e.color()) & 0xFFFFFF;
+		tipName = coloured(shortName(e.name()) + " Dye", c);
+		tipHex = coloured(String.format("Hex #%06X", e.color() & 0xFFFFFF), c);
+		tipInfo = DyeSources.get(e.name());
+		int got = got(e);
+		boolean bought = DyeSources.bought(e.name());
+		tipDropped = got < 0 ? null : Component.literal(bought ? "You've bought: " : "You've dropped: ").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x8A8D95)))
+				.append(coloured(String.valueOf(got), got > 0 ? dye2 & 0xFFFFFF : 0xE8E8EA));
+		int w = 24 + 7 + Math.max(font.width(tipName), font.width(tipHex));
+		for (Component l : tipInfo) w = Math.max(w, font.width(l));
+		if (tipDropped != null) w = Math.max(w, font.width(tipDropped));
+		int h = 24 + 11;
+		boolean prevBlank = true;
+		for (Component l : tipInfo) {
+			boolean blank = l.getString().isBlank();
+			h += blank ? 7 : (prevBlank ? 0 : 2) + 10;
+			prevBlank = blank;
+		}
+		if (tipDropped != null) h += (tipInfo.isEmpty() ? 0 : 11) + 10;
+		tipW = w;
+		tipH = h;
+	}
+
+	private void drawTooltip(GuiGraphicsExtractor g) {
+		Entry e = hovered;
+		if (e == null) return;
+		int s = Math.max(1, (int) Math.round(guiScale));
+		syncData();
+		buildTip(e, s);
+		int c = DyeluxeText.textColor(e.color()) | 0xFF000000;
+		int bw = 3, W = (12 + tipW + 12) * s + 2 * bw, H = (10 + tipH + 11) * s + 2 * bw;
+		int mx = (int) Math.floor(mouseRX / s) * s, my = (int) Math.floor(mouseRY / s) * s;
+		int cw = W - 6 * s, ch = H - 6 * s;
+		int ax = mx + 12 * s, ay = my - 12 * s;
+		if (ax + cw > screenW) ax = Math.max(ax - 24 * s - cw, 4 * s);
+		if (ay + ch + 3 * s > screenH) ay = screenH - ch - 3 * s;
+		int x = ax - 3 * s, y = Math.max(0, ay - 3 * s);
+		double was = fade;
+		fade = 1;
+		fillRound(g, x, y, x + W, y + H, 3 * s + 1, 0xFF000000);
+		fillRound(g, x + 1, y + 1, x + W - 1, y + H - 1, 3 * s, mix(C_BORDER, c, 0.45));
+		fillRound(g, x + bw, y + bw, x + W - bw, y + H - bw, Math.max(0, 3 * s - 2), mix(C_BG, c, 0.08));
+		int cx = x + bw + 12 * s, cy = y + bw + 10 * s;
+		int big = u(HEAD);
+		Identifier id = DyeHeads.get(e.name(), big);
+		if (id != null) g.blit(RenderPipelines.GUI_TEXTURED, id, cx, cy, 0f, 0f, 24 * s, 24 * s, big, big, big, big, 0xFFFFFFFF);
+		textAt(g, tipName, cx + 31 * s, cy + s, s, 0xFFFFFFFF, true);
+		textAt(g, tipHex, cx + 31 * s, cy + 13 * s, s, 0xFFFFFFFF, true);
+		int ly = cy + 35 * s;
+		boolean prevBlank = true;
+		for (Component l : tipInfo) {
+			if (l.getString().isBlank()) {
+				ly += 7 * s;
+				prevBlank = true;
+				continue;
+			}
+			if (!prevBlank) ly += 2 * s;
+			textAt(g, l, cx, ly, s, 0xFFFFFFFF, true);
+			ly += 10 * s;
+			prevBlank = false;
+		}
+		if (tipDropped != null) textAt(g, tipDropped, cx, ly + (tipInfo.isEmpty() ? 0 : 11 * s), s, 0xFFFFFFFF, true);
+		fade = was;
+	}
+
+	private Choice current() {
+		String want = DyeluxeSettings.accentDye();
+		for (Choice c : dyes) if (c.name().equals(want)) return c;
+		return new Choice(null, 0);
+	}
+
+	private void refilter() {
+		String q = query.trim().toLowerCase(Locale.ROOT);
+		shown = new ArrayList<>();
+		if (q.isEmpty() || "random".contains(q)) shown.add(new Choice(null, 0));
+		for (Choice c : dyes) if (shortName(c.name()).toLowerCase(Locale.ROOT).contains(q)) shown.add(c);
+		kb = shown.isEmpty() ? -1 : Math.max(-1, Math.min(kb, shown.size() - 1));
+		scroll = Math.max(0, Math.min(scroll, Math.max(0, shown.size() - 8)));
+	}
+
+	private void openDropdown() {
+		open = true;
+		accentField.box.setValue("");
+		accentField.box.setFocused(false);
+		accentField.start = 0;
+		query = "";
+		kb = -1;
+		scroll = 0;
+		refilter();
+		Choice cur = current();
+		for (int i = 0; i < shown.size(); i++) {
+			if (Objects.equals(shown.get(i).name(), cur.name())) {
+				kb = i;
+				scroll = Math.max(0, Math.min(i - 3, shown.size() - 8));
+			}
+		}
+	}
+
+	private void pick(Choice c) {
+		DyeluxeSettings.setAccentDye(c.name() == null ? "" : c.name());
+		applyAccent();
+		open = false;
+	}
+
+	private void drawPanel(GuiGraphicsExtractor g) {
+		int pad = u(3);
+		rowH = u(14);
+		visibleRows = Math.min(8, Math.max(1, shown.size()));
+		int searchH = u(16) + 2;
+		panX2 = ddX2;
+		panX1 = panX2 - u(118);
+		panY1 = ddY2 + u(2);
+		int sy1 = panY1 + 1 + pad, sy2 = sy1 + searchH;
+		rowsY = sy2 + pad;
+		panY2 = rowsY + visibleRows * rowH + pad + 1;
+		frame(g, panX1, panY1, panX2, panY2, u(3), C_PANEL_LINE, C_PANEL);
+
+		int sx1 = panX1 + 1 + pad, sx2 = panX2 - 1 - pad;
+		boolean typing = accentField.box.isFocused() || !accentField.box.getValue().isEmpty();
+		frame(g, sx1, sy1, sx2, sy2, u(2), typing ? dye2 : C_PSEARCH_LINE, C_PSEARCH_BG);
+		accentField.x1 = sx1;
+		accentField.y1 = sy1;
+		accentField.x2 = sx2;
+		accentField.y2 = sy2;
+		accentField.textX = sx1 + 1 + u(5);
+		accentField.textY = sy1 + 1 + u(4);
+		accentField.maxW = sx2 - 1 - u(5) - accentField.textX;
+		drawField(g, accentField, searchHint());
+
+		if (shown.isEmpty()) {
+			text(g, noMatch(), sx1 + u(5), rowsY + u(3), C_COUNT, false);
+			return;
+		}
+		boolean scrollable = shown.size() > visibleRows;
+		int rowX1 = sx1, rowX2 = sx2 - (scrollable ? u(4) : 0);
+		int hoverRow = in(rowX1, rowsY, rowX2, rowsY + visibleRows * rowH) ? (int) ((mouseRY - rowsY) / rowH) : -1;
+		Choice cur = current();
+		for (int v = 0; v < visibleRows; v++) {
+			int i = scroll + v;
+			if (i >= shown.size()) break;
+			Choice c = shown.get(i);
+			int y = rowsY + v * rowH;
+			if (v == hoverRow || i == kb) fillRound(g, rowX1, y, rowX2, y + rowH, u(2), C_ROW_HOVER);
+			boolean sel = Objects.equals(c.name(), cur.name());
+			int tx = rowX1 + u(5);
+			if (c.name() != null) {
+				chip(g, tx, y + u(3), c.hex());
+				tx += u(13);
+			}
+			String label = c.name() == null ? "Random" : shortName(c.name());
+			int color = sel || v == hoverRow || i == kb ? 0xFFFFFFFF : C_ROW_TEXT;
+			text(g, Component.literal(fitText(label, rowX2 - u(19) - tx)), tx, y + u(3), color, false);
+			if (sel) tick(g, rowX2 - u(12) - u(7), y + u(4), dye2);
+			if (c.name() == null && i == 0 && shown.size() > 1) g.fill(rowX1 + u(2), y + rowH - 1, rowX2 - u(2), y + rowH, C_SEP);
+		}
+		if (scrollable) {
+			int trackY1 = rowsY, trackY2 = rowsY + visibleRows * rowH;
+			int thumbH = Math.max(u(8), (trackY2 - trackY1) * visibleRows / shown.size());
+			int maxScroll = shown.size() - visibleRows;
+			int thumbY = trackY1 + (int) Math.round((trackY2 - trackY1 - thumbH) * (scroll / (double) maxScroll));
+			fillRound(g, sx2 - u(2), thumbY, sx2, thumbY + thumbH, u(1), C_SCROLL);
+		}
+	}
+
+	private void ensureVisible() {
+		if (kb < 0) return;
+		if (kb < scroll) scroll = kb;
+		if (kb >= scroll + 8) scroll = kb - 7;
+		scroll = Math.max(0, Math.min(scroll, Math.max(0, shown.size() - 8)));
+	}
+
+	@Override
+	public void mouseMoved(double x, double y) {
+		mouseRX = x * guiScale;
+		mouseRY = y * guiScale;
+		super.mouseMoved(x, y);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		mouseRX = event.x() * guiScale;
+		mouseRY = event.y() * guiScale;
+		if (event.button() == 0 || event.button() == 1) {
+			double mx = mouseRX, my = mouseRY;
+			if (animOpen) {
+				if (in(apX1, apY1, apX2, apY2)) {
+					DyeluxeSettings.Animation[] all = DyeluxeSettings.Animation.values();
+					int rh = u(14);
+					if (my >= apRowsY && my < apRowsY + all.length * rh) pickAnimation(all[(int) ((my - apRowsY) / rh)]);
+				} else {
+					animOpen = false;
+				}
+				return true;
+			}
+			if (open) {
+				if (in(panX1, panY1, panX2, panY2)) {
+					if (clickField(accentField, mx, my, event.hasShiftDown())) return true;
+					if (my >= rowsY && my < rowsY + visibleRows * rowH && !shown.isEmpty()) {
+						int i = scroll + (int) ((my - rowsY) / rowH);
+						if (i < shown.size()) pick(shown.get(i));
+					}
+				} else {
+					open = false;
+				}
+				return true;
+			}
+			if (overClose()) {
+				onClose();
+				return true;
+			}
+			Field f = fields[tab];
+			if (in(clearX1, clearY1, clearX2, clearY2)) {
+				f.box.setValue("");
+				f.box.setFocused(true);
+				return true;
+			}
+			if (clickField(f, mx, my, event.hasShiftDown())) return true;
+			int t = tabAt(mx, my);
+			if (t >= 0) {
+				if (t != tab) startSwitch(t);
+				return true;
+			}
+			if (tab == TAB_COMPENDIUM && prevTab < 0 && !opening && in(obX1, obY1, obX2, obY2)) {
+				flip("obtained");
+				pageScroll[TAB_COMPENDIUM] = 0;
+				return true;
+			}
+			if (my >= contY1 && my < contY2 && prevTab < 0 && !opening) {
+				if (tab == TAB_SETTINGS && in(ddX1, ddY1, ddX2, ddY2)) {
+					openDropdown();
+					return true;
+				}
+				if (tab == TAB_VISUALS && in(anX1, anY1, anX2, anY2)) {
+					animOpen = true;
+					return true;
+				}
+				for (Hit h : hits) {
+					if (in(h.x1(), h.y1(), h.x2(), h.y2())) {
+						flip(h.key());
+						return true;
+					}
+				}
+			}
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (open && scrollY != 0) {
+			scroll -= (int) Math.signum(scrollY);
+			scroll = Math.max(0, Math.min(scroll, Math.max(0, shown.size() - 8)));
+			return true;
+		}
+		if (animOpen) return true;
+		if (scrollY != 0) {
+			int step = tab == TAB_COMPENDIUM ? (tileH(1) + u(TILE_GAP)) / 2 : u(20);
+			pageScroll[tab] -= (int) Math.round(scrollY * step);
+			pageScroll[tab] = Math.max(0, Math.min(pageScroll[tab], pageMax));
+			return true;
+		}
+		return super.mouseScrolled(x, y, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (animOpen) {
+			if (event.isEscape()) animOpen = false;
+			return true;
+		}
+		if (open) {
+			if (event.isEscape()) {
+				if (accentField.box.isFocused()) accentField.box.setFocused(false);
+				else open = false;
+				return true;
+			}
+			if (event.isDown()) {
+				kb = Math.min(shown.size() - 1, kb + 1);
+				ensureVisible();
+				return true;
+			}
+			if (event.isUp()) {
+				kb = Math.max(0, kb - 1);
+				ensureVisible();
+				return true;
+			}
+			if (event.isConfirmation()) {
+				if (!shown.isEmpty()) pick(shown.get(Math.max(0, kb)));
+				return true;
+			}
+			accentField.box.keyPressed(event);
+			return true;
+		}
+		Field f = fields[tab];
+		if (f.box != null) {
+			if (event.isEscape() && f.box.isFocused()) {
+				f.box.setFocused(false);
+				return true;
+			}
+			if (!event.isEscape() && f.box.keyPressed(event)) return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean charTyped(CharacterEvent event) {
+		if (open) {
+			if (!accentField.box.isFocused()) accentField.box.setFocused(true);
+			accentField.box.charTyped(event);
+			return true;
+		}
+		if (fields[tab].box != null && fields[tab].box.charTyped(event)) return true;
+		return super.charTyped(event);
+	}
+}
