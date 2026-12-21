@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/pirate-token.png" width="640" alt="Pirate Token drop animation"></p>
 
-<p align="center">Open the menu with <code>/dyeluxe</code> or <code>/dl</code>.</p>
+<p align="center">When you finally get the dye drop, it should feel rewarding.<br>Open the menu with <code>/dyeluxe</code> or <code>/dl</code>.</p>
 
 ---
 
@@ -12,38 +12,40 @@
 <summary><b>Compendium</b></summary>
 <br>
 
-Every dye, with how many you've dropped.
+Every dye, how many you've dropped, and where to get them.
 
 <p align="center"><img src="docs/compendium.png" width="720" alt="Compendium"></p>
 
 </details>
 
-<details>
+<details open>
 <summary><b>Effects</b></summary>
 <br>
 
-- **Drop Animation**: Totem Pop, Pirate Token or None.
-- **Hide Drop Message**: holds your dye drop message until the pirate token shows the dye, then puts it in chat.
-- **Custom Aura Particles**: aura particles play around you when you drop a dye.
-- **Aura on Other Players**: plays the aura around other players when they drop a dye near you.
-- **Custom Dye Message**: puts the dye drop message for purchasable dyes in chat.
-- **Animate Bought Dyes**: animates purchases of the Pure Black, Pure White, Bingo Blue, Chocolate and Dark Purple dyes.
+- **Drop Animation**: the Totem of Undying animation or the Pirate Token animation when your dye drops. Or None, if you're boring.
+  - **Hide Drop Message**: keeps the drop message out of chat until the pirate token card reveals which dye it was, so it's not spoiled.
+
+- **Custom Aura Particles**: create an aura around you when you drop a dye.
+  - **Aura on Other Players**: same thing when someone near you drops a dye.
+
+- **Custom Dye Message**: bought dyes get a proper drop message in chat too.
+  - **Animate Bought Dyes**: buying Pure Black, Pure White, Bingo Blue, Chocolate or Dark Purple gets animations too.
 
 </details>
 
-<details>
+<details open>
 <summary><b>Extras</b></summary>
 <br>
 
-- **Auto Screenshot**: takes a screenshot of your dye drop automatically.
+- **Auto Screenshot**: takes a screenshot of your dye drop at the perfect moment.
 
 </details>
 
-<details>
+<details open>
 <summary><b>Settings</b></summary>
 <br>
 
-- **Accent Colour**: choose a dye colour for the menu's accent colour.
+- **Accent Colour**: pick your favourite dye's colour for the menu.
 
 </details>
 
