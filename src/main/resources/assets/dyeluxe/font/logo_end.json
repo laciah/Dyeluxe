@@ -1,0 +1,5 @@
+{
+  "providers": [
+    { "type": "bitmap", "file": "dyeluxe:font/logo_end.png", "ascent": 7, "height": 8, "chars": ["e"] }
+  ]
+}
