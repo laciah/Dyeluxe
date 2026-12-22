@@ -2,6 +2,7 @@ package com.dyeluxe;
 
 import static com.dyeluxe.Auras.ParticleFx.*;
 import static com.dyeluxe.Auras.RingFx.*;
+import static com.dyeluxe.Auras.SketchAura.*;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -69,7 +70,10 @@ final class Auras {
 			case "Iceberg Dye" -> IcebergAura::start;
 			case "Aquamarine Dye" -> AquamarineAura::start;
 			case "Periwinkle Dye" -> PeriwinkleAura::start;
-			default -> null;
+			default -> {
+				SketchAura s = Sketches.BY_DYE.get(dye);
+				yield s == null ? null : s::start;
+			}
 		};
 	}
 
@@ -80,6 +84,7 @@ final class Auras {
 			IcebergAura.tick();
 			AquamarineAura.tick();
 			PeriwinkleAura.tick();
+			for (DyeFx fx : Sketches.ALL) fx.tick();
 		} catch (RuntimeException e) {
 			org.slf4j.LoggerFactory.getLogger("Dyeluxe").warn("[Dyeluxe] Aura stopped after an error", e);
 			stop();
@@ -96,6 +101,7 @@ final class Auras {
 		IcebergAura.stop();
 		AquamarineAura.stop();
 		PeriwinkleAura.stop();
+		for (DyeFx fx : Sketches.ALL) fx.stop();
 	}
 
 	static final class PureBlackAura extends DyeFx {
@@ -828,6 +834,563 @@ final class Auras {
 		}
 	}
 
+	static final class SketchAura extends DyeFx {
+		static final int RING = 0, ARMS = 1, TILT = 2, RISE = 3, RAIN = 4, HALO = 5;
+
+		static final Look GENERIC = Look.seq("generic", 8, true, false), GLITTER = Look.seq("glitter", 8, true, true),
+				SPARK = Look.seq("spark", 8, true, true), SPELL = Look.seq("spell", 8, true, false), EFFECT = Look.seq("effect", 8, true, false),
+				SWEEP = Look.seq("sweep", 8, false, false), EXPLODE = Look.seq("explosion", 16, false, true),
+				DETECT = Look.seq("trial_spawner_detection", 5, false, true), SPLASH = Look.seq("splash", 4, false, false),
+				GOLDHEART = Look.seq("goldheart", 3, false, true), LEAF = Look.vary("dyeluxe", "leaf_bright", 12, false),
+				CHERRY = Look.vary("minecraft", "cherry", 12, false), SGA = Look.glyphs(), GLINT = Look.one("glint", false),
+				GLOW = Look.one("glow", true), COPPER_FIRE = Look.one("copper_fire_flame", true), FIRE = Look.one("flame", true),
+				LAVA = Look.one("lava", true), VAULT = Look.one("vault_connection", true), ENCH = Look.one("enchanted_hit", false),
+				CRIT = Look.one("critical_hit", false), OMINOUS = Look.one("ominous_spawning", true), DRIP_FALL = Look.one("drip_fall", false),
+				DRIP_LAND = Look.one("drip_land", false), FLASH = Look.one("flash", true);
+
+		private final List<L> layers;
+		private final Fling fling;
+		private final List<Sh> sheds;
+		private final List<Fin> finale;
+
+		SketchAura(List<L> layers, Fling fling, List<Sh> sheds, List<Fin> finale) {
+			super(1.4);
+			this.layers = layers;
+			this.fling = fling;
+			this.sheds = sheds;
+			this.finale = finale;
+		}
+
+		@Override
+		void prepare(Minecraft client, Vec3 at) {
+			for (L l : layers) l.look.resolve(client);
+			for (Sh s : sheds) s.look.resolve(client);
+			for (Fin f : finale) f.look.resolve(client);
+		}
+
+		@Override
+		void spawn(Minecraft client, Vec3 center, double e) {
+			if (tick == BURST_AT)
+				for (Fin f : finale)
+					for (int i = 0; i < f.n; i++) {
+						Vec3 at = ringPoint(center, angle(), between(f.r0, f.r1), between(f.y0, f.y1));
+						Particle p = particle(client, f.look, at, between(f.size0, f.size1), f.life, pick(f.cols));
+						if (p != null) fade(fx.free(p, f.life, at, 0, f.vy, 0, 0.9), f.alpha);
+					}
+			if (tick >= BURST_AT || e <= 0.02) return;
+			double boost = 1 + Math.max(0, tick - 25) * 0.09;
+			for (L l : layers) layer(client, center, e, l, boost);
+		}
+
+		private void layer(Minecraft client, Vec3 center, double e, L l, double boost) {
+			if (l.kind == HALO) {
+				if (tick % l.every != 0) return;
+				for (int j = 0; j < l.count; j++) {
+					double a = j * Math.PI * 2 / l.count + tick * 0.13, r = between(l.r0, l.r1), h = l.y0;
+					int life = until(tick, between(l.life0, l.life1));
+					fade(swirl(particle(client, l.look, ringPoint(center, a, r, h), between(l.size0, l.size1), life, pick(l.cols)), life, a, r, h, l.spin, l.climb), l.alpha);
+				}
+				return;
+			}
+			for (int i = n(l.n * e); i > 0; i--) {
+				int life = until(tick, between(l.life0, l.life1)), c = pick(l.cols);
+				double size = between(l.size0, l.size1);
+				switch (l.kind) {
+					case RING, ARMS -> {
+						double a = l.kind == RING ? angle()
+								: RANDOM.nextInt(l.count) * Math.PI * 2 / l.count + l.phase + tick * l.spin * boost + between(-l.jit, l.jit);
+						double r = between(l.r0, l.r1), h = between(l.y0, l.y1);
+						Bit b = swirl(particle(client, l.look, ringPoint(center, a, r, h), size, life, c), life, a, r, h, l.kind == RING ? l.spin : l.own, l.climb);
+						if (b != null) {
+							b.shrink = l.shrink;
+							b.tang = l.tang;
+							fade(b, l.alpha);
+						}
+					}
+					case TILT -> {
+						double a = angle(), r = between(l.r0, l.r1), yaw = l.yaws[RANDOM.nextInt(l.yaws.length)];
+						Bit b = swirl(particle(client, l.look, tiltPoint(center, a, r, l.cy, l.tilt, yaw), size, life, c), life, a, r, l.cy, l.spin, 0);
+						if (b != null) {
+							b.tilted = true;
+							b.tilt = l.tilt;
+							b.yaw = yaw;
+							b.tang = l.tang;
+							fade(b, l.alpha);
+						}
+					}
+					default -> {
+						double a = angle();
+						Vec3 at = ringPoint(center, a, between(l.r0, l.r1), between(l.y0, l.y1));
+						Particle p = particle(client, l.look, at, size, life, c);
+						if (p == null) continue;
+						Bit b = fx.free(p, life, at, Math.cos(a) * l.out, l.kind == RAIN ? -l.v : l.v, Math.sin(a) * l.out, l.friction);
+						b.gravity = l.gravity;
+						fade(b, l.alpha);
+					}
+				}
+			}
+		}
+
+		@Override
+		void fling(Vec3 center) {
+			Fling f = fling;
+			fx.fling(center, f.out0(), f.out1(), f.tang(), f.up0(), f.up1(), f.friction(), f.life0(), f.life1(), f.gravity());
+		}
+
+		@Override
+		void shed(Minecraft client) {
+			for (Sh s : sheds)
+				fx.shed(n(s.n), s.carry, (at, vx, vy, vz) -> {
+					int life = (int) between(s.life0, s.life1);
+					Particle p = particle(client, s.look, at, between(s.size0, s.size1), life, pick(s.cols));
+					if (p == null) return;
+					Bit b = fx.free(p, life, at, vx, Double.isNaN(s.vy) ? vy : s.vy, vz, 0.93);
+					b.gravity = s.gravity;
+					fade(b, s.alpha);
+				});
+		}
+
+		private static Bit fade(Bit b, double alpha) {
+			if (b != null && alpha > 0) b.alpha = (float) alpha;
+			return b;
+		}
+
+		static Particle particle(Minecraft client, Look look, Vec3 at, double size, int life, int rgb) {
+			if (client.level == null || look.frames.length == 0) return null;
+			TextureAtlasSprite[] f = look.vary ? new TextureAtlasSprite[] {look.frames[RANDOM.nextInt(look.frames.length)]} : look.frames;
+			SketchParticle p = new SketchParticle(client.level, at, f, look.bright);
+			client.particleEngine.add(p);
+			p.setParticleSpeed(0, 0, 0);
+			p.setLifetime(life + 2);
+			setQuadSize(p, (float) size);
+			p.setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+			return p;
+		}
+
+		static L lay(int kind, Look look, int... cols) {
+			return new L(kind, look, cols);
+		}
+
+		static Sh sh(double n, Look look, int... cols) {
+			return new Sh(n, look, cols);
+		}
+
+		static Fin fin(int n, Look look, int... cols) {
+			return new Fin(n, look, cols);
+		}
+
+		record Fling(double out0, double out1, double tang, double up0, double up1, double friction, int life0, int life1, double gravity) {}
+
+		static final class Look {
+			final String ns;
+			final String[] names;
+			final boolean vary, bright;
+			TextureAtlasSprite[] frames = new TextureAtlasSprite[0];
+
+			private Look(String ns, boolean vary, boolean bright, String... names) {
+				this.ns = ns;
+				this.vary = vary;
+				this.bright = bright;
+				this.names = names;
+			}
+
+			static Look seq(String base, int k, boolean reverse, boolean bright) {
+				String[] n = new String[k];
+				for (int i = 0; i < k; i++) n[i] = base + "_" + (reverse ? k - 1 - i : i);
+				return new Look("minecraft", false, bright, n);
+			}
+
+			static Look vary(String ns, String base, int k, boolean bright) {
+				String[] n = new String[k];
+				for (int i = 0; i < k; i++) n[i] = base + "_" + i;
+				return new Look(ns, true, bright, n);
+			}
+
+			static Look glyphs() {
+				String[] n = new String[26];
+				for (int i = 0; i < 26; i++) n[i] = "sga_" + (char) ('a' + i);
+				return new Look("minecraft", true, true, n);
+			}
+
+			static Look one(String name, boolean bright) {
+				return new Look("minecraft", false, bright, name);
+			}
+
+			void resolve(Minecraft client) {
+				try {
+					var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
+					List<TextureAtlasSprite> out = new ArrayList<>();
+					for (String n : names) {
+						TextureAtlasSprite s = atlas.getSprite(Identifier.fromNamespaceAndPath(ns, n));
+						if (s != atlas.missingSprite()) out.add(s);
+					}
+					frames = out.toArray(new TextureAtlasSprite[0]);
+				} catch (RuntimeException e) {
+					frames = new TextureAtlasSprite[0];
+				}
+			}
+		}
+
+		static final class L {
+			final int kind;
+			final Look look;
+			final int[] cols;
+			double n, r0, r1, y0, y1, spin, climb, shrink = 1, tang, alpha = -1, own = 0.03, phase, jit, cy, tilt, v = 0.03, out, gravity, friction = 0.98;
+			double life0 = 18, life1 = 26, size0 = 0.08, size1 = 0.11;
+			double[] yaws = {0, 2.09, 4.19};
+			int count = 1, every = 1;
+
+			L(int kind, Look look, int[] cols) {
+				this.kind = kind;
+				this.look = look;
+				this.cols = cols;
+			}
+
+			L n(double x) { n = x; return this; }
+			L r(double a, double b) { r0 = a; r1 = b; return this; }
+			L y(double a, double b) { y0 = a; y1 = b; return this; }
+			L spin(double x) { spin = x; return this; }
+			L climb(double x) { climb = x; return this; }
+			L shrink(double x) { shrink = x; return this; }
+			L tang(double x) { tang = x; return this; }
+			L alpha(double x) { alpha = x; return this; }
+			L own(double x) { own = x; return this; }
+			L phase(double x) { phase = x; return this; }
+			L jit(double x) { jit = x; return this; }
+			L cy(double x) { cy = x; return this; }
+			L tilt(double x) { tilt = x; return this; }
+			L v(double x) { v = x; return this; }
+			L out(double x) { out = x; return this; }
+			L gravity(double x) { gravity = x; return this; }
+			L friction(double x) { friction = x; return this; }
+			L yaws(double... x) { yaws = x; return this; }
+			L count(int x) { count = x; return this; }
+			L every(int x) { every = x; return this; }
+			L life(double a, double b) { life0 = a; life1 = b; return this; }
+			L size(double a, double b) { size0 = a; size1 = b; return this; }
+		}
+
+		static final class Sh {
+			final double n;
+			final Look look;
+			final int[] cols;
+			double carry = 1.4, size0 = 0.06, size1 = 0.09, life0 = 6, life1 = 11, gravity, vy = Double.NaN, alpha = -1;
+
+			Sh(double n, Look look, int[] cols) {
+				this.n = n;
+				this.look = look;
+				this.cols = cols;
+			}
+
+			Sh carry(double x) { carry = x; return this; }
+			Sh size(double a, double b) { size0 = a; size1 = b; return this; }
+			Sh life(double a, double b) { life0 = a; life1 = b; return this; }
+			Sh gravity(double x) { gravity = x; return this; }
+			Sh vy(double x) { vy = x; return this; }
+			Sh alpha(double x) { alpha = x; return this; }
+		}
+
+		static final class Fin {
+			final int n;
+			final Look look;
+			final int[] cols;
+			double size0, size1, r0 = 1.1, r1 = 1.5, y0 = 0.3, y1 = 1.6, alpha = -1, vy = 0.01;
+			int life = 10;
+
+			Fin(int n, Look look, int[] cols) {
+				this.n = n;
+				this.look = look;
+				this.cols = cols;
+			}
+
+			Fin size(double a, double b) { size0 = a; size1 = b; return this; }
+			Fin r(double a, double b) { r0 = a; r1 = b; return this; }
+			Fin y(double a, double b) { y0 = a; y1 = b; return this; }
+			Fin life(int x) { life = x; return this; }
+			Fin alpha(double x) { alpha = x; return this; }
+			Fin vy(double x) { vy = x; return this; }
+		}
+
+		static final class SketchParticle extends SingleQuadParticle {
+			private final TextureAtlasSprite[] frames;
+			private final boolean bright;
+
+			SketchParticle(net.minecraft.client.multiplayer.ClientLevel level, Vec3 at, TextureAtlasSprite[] frames, boolean bright) {
+				super(level, at.x, at.y, at.z, frames[0]);
+				this.frames = frames;
+				this.bright = bright;
+				this.gravity = 0;
+				this.hasPhysics = false;
+			}
+
+			void frame(int age, int life) {
+				if (frames.length > 1) setSprite(frames[Math.min(frames.length - 1, age * frames.length / Math.max(1, life))]);
+			}
+
+			@Override
+			protected Layer getLayer() {
+				return Layer.TRANSLUCENT;
+			}
+
+			@Override
+			protected int getLightCoords(float partial) {
+				return bright ? 0xF000F0 : super.getLightCoords(partial);
+			}
+		}
+	}
+
+	static final class Sketches {
+		private Sketches() {}
+
+		static final SketchAura BONE = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xE8E0D0, 0xF8F4E8, 0xD2C8B4).n(9).r(1.25, 1.5).y(0.05, 0.8).spin(0.07).climb(0.06).life(18, 26).size(0.09, 0.12),
+						lay(RING, CRIT, 0xFFFCF0).n(2.5).r(1.55, 1.7).y(0.05, 1.7).spin(-0.05).life(10, 14).size(0.07, 0.08)),
+				new Fling(0.04, 0.07, 1.8, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0xFFFAEE, 0xE3DAC9).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura BRASS = new SketchAura(
+				List.of(lay(RING, GLITTER, 0xCD873C, 0xEBB464, 0xAF6E2D).n(9).r(1.25, 1.5).y(0.05, 0.8).spin(0.08).climb(0.06).life(18, 26).size(0.08, 0.1),
+						lay(RING, VAULT, 0xFFFFFF).n(1.6).r(1.25, 1.5).y(0.05, 0.8).spin(0.08).climb(0.06).life(18, 26).size(0.08, 0.1)),
+				new Fling(0.04, 0.07, 2, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0xFFC878, 0xD69650).carry(1.7).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura BRICK_RED = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xCB4154, 0xAA2D3C, 0xE16469).n(7).r(1.3, 1.6).y(0.05, 0.8).spin(0.06).climb(0.06).life(18, 26).size(0.09, 0.12),
+						lay(RISE, FIRE, 0xFFFFFF).n(1.1).r(1.2, 1.6).y(0.1, 0.9).v(0.05).life(10, 14).size(0.07, 0.09),
+						lay(RISE, LAVA, 0xFFFFFF).n(0.4).r(1.1, 1.5).y(0.1, 0.6).v(0.12).gravity(0.012).life(14, 18).size(0.07, 0.09)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(6, FIRE, 0xFFFFFF).carry(1.4).size(0.06, 0.08).life(6, 11)),
+				List.of());
+
+		static final SketchAura BYZANTIUM = new SketchAura(
+				List.of(lay(RING, SGA, 0x964687, 0xBE78AF, 0x702963).n(6).r(1.35, 1.6).y(0.05, 0.8).spin(0.06).climb(0.06).life(18, 26).size(0.08, 0.09),
+						lay(RING, ENCH, 0xFFD764, 0xFFF0AA).n(1.6).r(1.35, 1.6).y(0.05, 1.7).spin(0.06).climb(0.01).life(8, 12).size(0.08, 0.1)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(8, SPARK, 0xFFD764, 0xBE78AF).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of(fin(4, FLASH, 0xC88CD2).size(0.3, 0.38).r(1.1, 1.5).y(0.3, 1.6).life(6).alpha(0.8)));
+
+		static final SketchAura CARMINE = new SketchAura(
+				List.of(lay(ARMS, GENERIC, 0x960018, 0xB90F28, 0x780012).n(8).r(1.3, 1.4).y(0, 0.08).spin(0.2).climb(0.088).count(3).jit(0.06).own(0.03).life(20, 24).size(0.09, 0.11),
+						lay(ARMS, GLITTER, 0xFF5A64, 0xFF9696).n(2).r(1.3, 1.4).y(0, 0.08).spin(0.2).climb(0.088).count(3).jit(0.06).own(0.03).life(20, 24).size(0.06, 0.07),
+						lay(ARMS, GLITTER, 0xFF5A64, 0xFF9696).n(2.2).r(0.9, 0.98).y(0, 0.08).spin(-0.24).climb(0.088).count(3).jit(0.06).own(0.03).phase(1.047198).life(20, 24).size(0.05, 0.06),
+						lay(RING, GENERIC, 0x960018, 0xB90F28, 0x780012).n(2).r(1.3, 1.42).y(0.03, 0.08).spin(0.05).alpha(0.8).life(10, 14).size(0.07, 0.09),
+						lay(RISE, DRIP_FALL, 0xAF0A23).n(0.7).r(1.25, 1.45).y(1.4, 1.65).v(0.03).gravity(0.03).life(18, 22).size(0.07, 0.09)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, GLITTER, 0xFF5A64, 0xB90F28).carry(1.6).size(0.06, 0.09).life(6, 11),
+						sh(4, DRIP_LAND, 0xAF0A23).carry(1.4).size(0.08, 0.1).life(9, 13).gravity(0.04)),
+				List.of());
+
+		static final SketchAura CELESTE = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xB2FFFF, 0xE1FFFF, 0x96E1F0).n(7).r(1.3, 2.2).y(0.05, 1.7).spin(0.05).climb(0.005).alpha(0.45).life(18, 26).size(0.18, 0.3),
+						lay(RISE, GLOW, 0xC8FFFF, 0xFFFFFF).n(2.2).r(1, 1.9).y(0.05, 0.8).v(0.035).life(18, 26).size(0.06, 0.08)),
+				new Fling(0.04, 0.07, 1.6, 0.03, 0.06, 0.92, 8, 12, 0),
+				List.of(sh(3, GENERIC, 0xE6FFFF).carry(1).size(0.22, 0.3).life(6, 11).vy(0.03).alpha(0.4),
+						sh(5, GLOW, 0xC8FFFF).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura CYCLAMEN = new SketchAura(
+				List.of(lay(RING, SPELL, 0xF56FA1, 0xFFA0C8, 0xD2467D).n(5).r(0.95, 1.2).y(0.05, 0.7).spin(0.08).climb(0.068).shrink(1.012).life(18, 26).size(0.09, 0.11),
+						lay(RING, CHERRY, 0xFFFFFF).n(1.2).r(1, 1.3).y(0.05, 0.7).spin(0.08).climb(0.068).shrink(1.012).life(18, 26).size(0.08, 0.1)),
+				new Fling(0.04, 0.07, 1.8, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(8, EFFECT, 0xFFAACD, 0xF56FA1).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of(fin(3, FLASH, 0xFF96C8).size(0.3, 0.36).r(1.1, 1.5).y(0.3, 1.6).life(6).alpha(0.7)));
+
+		static final SketchAura DARK_PURPLE = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x301934, 0x462850).n(4).r(1.25, 1.55).y(0.05, 0.8).spin(0.08).climb(0.06).life(18, 26).size(0.1, 0.13),
+						lay(RING, OMINOUS, 0x965ABE, 0x6E3C96).n(1.4).r(1.2, 1.55).y(0.05, 1.7).spin(0.08).climb(0.01).life(10, 14).size(0.16, 0.2),
+						lay(RISE, SPELL, 0x965ABE).n(0.9).r(1.1, 1.6).y(0.2, 1).v(0.035).life(14, 22).size(0.07, 0.09)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(6, SPARK, 0x965ABE, 0xC896E6).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of(fin(5, EXPLODE, 0x5A326E).size(0.26, 0.34).r(1.1, 1.5).y(0.3, 1.6).life(12)));
+
+		static final SketchAura DUNG = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x4F2A2A, 0x6E4632, 0x8C6446).n(10).r(0.4, 0.55).y(0, 0.1).spin(0.18).climb(0.088).shrink(1.04).life(20, 24).size(0.09, 0.12),
+						lay(RING, GENERIC, 0x281612).n(3).r(0.4, 0.55).y(0, 0.1).spin(0.2).climb(0.088).shrink(1.04).life(20, 24).size(0.05, 0.06)),
+				new Fling(0.04, 0.07, 2.2, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(8, GENERIC, 0x6E4632, 0x4F2A2A).carry(1.4).size(0.08, 0.1).life(6, 11)),
+				List.of());
+
+		static final SketchAura EMERALD = new SketchAura(
+				List.of(lay(RING, GLINT, 0xFFFFFF).n(7).r(1.4, 1.6).y(0.05, 0.8).spin(0.07).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(HALO, GLITTER, 0x96F0B4, 0xDCFFE6, 0x50C878).r(1.15, 1.2).y(0.05, 0.05).every(5).count(12).spin(0.02).climb(0.085).life(22, 24).size(0.06, 0.07),
+						lay(RING, SPARK, 0x78E6A0).n(1.2).r(1.2, 1.6).y(0.05, 1.7).spin(0.07).life(6, 9).size(0.07, 0.08)),
+				new Fling(0.04, 0.07, 2, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0x78E6A0, 0xDCFFE6).carry(1.7).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura FLAME = new SketchAura(
+				List.of(lay(RING, FIRE, 0xFFFFFF).n(8).r(1.2, 1.5).y(0.05, 0.8).spin(0.1).climb(0.068).life(18, 24).size(0.07, 0.1),
+						lay(RING, GENERIC, 0xE25822, 0xFF8C32, 0xB43214).n(5).r(1.3, 1.6).y(0.05, 0.8).spin(0.1).climb(0.06).life(18, 26).size(0.08, 0.12),
+						lay(RISE, LAVA, 0xFFFFFF).n(1.4).r(1, 1.6).y(0.1, 0.6).v(0.09).gravity(0.008).life(12, 18).size(0.06, 0.08)),
+				new Fling(0.04, 0.07, 1.8, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(6, FIRE, 0xFFFFFF).carry(1.4).size(0.06, 0.08).life(6, 11),
+						sh(5, SPARK, 0xFFA03C, 0xFFDC78).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura FOSSIL = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x866F12, 0xAF9641).n(6).r(1.2, 1.4).y(0.05, 0.8).spin(0.07).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, GENERIC, 0xCDB46E, 0xE1C88C).n(6).r(1.45, 1.65).y(0.05, 0.8).spin(-0.06).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, GLOW, 0xFFAA28, 0xF08C14).n(1.5).r(1.3, 1.55).y(0.05, 1.7).spin(0.04).life(12, 16).size(0.07, 0.08)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0xFFB43C, 0xCDB46E).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura FROSTBITTEN = new SketchAura(
+				List.of(lay(RING, CRIT, 0x09D8EB, 0x96F5FF, 0x00A0C8).n(8).r(1, 1.3).y(0.05, 1.7).spin(0.14).climb(0.005).life(18, 26).size(0.07, 0.09),
+						lay(RING, GENERIC, 0x78E6F5, 0xC8FAFF).n(4).r(1.3, 2.2).y(0.05, 0.9).spin(0.05).climb(0.005).alpha(0.45).life(18, 26).size(0.18, 0.3)),
+				new Fling(0.04, 0.07, 2.4, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0x96F5FF, 0xFFFFFF).carry(1.8).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura HOLLY = new SketchAura(
+				List.of(lay(RING, LEAF, 0x467850, 0x325F3C).n(5).r(1.3, 1.5).y(0.05, 0.8).spin(0.05).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, GLOW, 0xE61E28).n(1.6).r(1.32, 1.48).y(0.05, 0.8).spin(0.05).climb(0.06).life(18, 26).size(0.07, 0.08),
+						lay(RAIN, GENERIC, 0xF0F8FF).n(1.2).r(0.7, 1.8).y(1.7, 1.9).v(0.035).life(24, 32).size(0.05, 0.06)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(8, SPARK, 0x50A05A, 0xE62832).carry(1.6).size(0.06, 0.09).life(6, 11),
+						sh(4, LEAF, 0x467850).carry(1.4).size(0.09, 0.1).life(6, 11).gravity(0.005)),
+				List.of());
+
+		static final SketchAura JADE = new SketchAura(
+				List.of(lay(RING, GLOW, 0x00A86B, 0x50D79B, 0xAAFFD2).n(6).r(1.45, 1.65).y(0.05, 0.8).spin(0.04).climb(0.06).life(18, 26).size(0.08, 0.1),
+						lay(RING, GLOW, 0x4B9682, 0x5FB9A0, 0x78D2B9).n(5).r(1, 1.25).y(0.05, 0.8).spin(0.07).climb(0.065).life(14, 20).size(0.06, 0.08),
+						lay(RISE, GLOW, 0x5FB9A0, 0x8CE1C8).n(1.6).r(1, 1.3).y(0.1, 1.5).v(0.015).out(0.01).life(10, 14).size(0.05, 0.06),
+						lay(RING, COPPER_FIRE, 0xFFFFFF).n(0.6).r(1, 1.2).y(0.05, 0.8).spin(0.1).climb(0.065).life(14, 18).size(0.06, 0.07)),
+				new Fling(0.04, 0.07, 1.8, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0x50DC96, 0x78D2B9).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura LIVID = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xCEB7AA, 0xE6D7CD, 0xB4A096).n(9).r(0.4, 0.55).y(0, 0.1).spin(0.17).climb(0.088).shrink(1.04).life(20, 24).size(0.09, 0.12),
+						lay(RING, OMINOUS, 0xEBDCD2).n(1.8).r(0.4, 0.55).y(0, 0.1).spin(0.17).climb(0.088).shrink(1.04).life(10, 14).size(0.14, 0.17)),
+				new Fling(0.04, 0.07, 2.2, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, EFFECT, 0xEBDCD2).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura MANGO = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xFDBE02, 0xFF961E, 0xFFDC5A).n(9).r(1.2, 1.5).y(0.05, 0.8).spin(0.09).climb(0.06).life(18, 26).size(0.08, 0.12),
+						lay(RISE, GLOW, 0xFFDC64, 0xFFAA28).n(2).r(1.1, 1.6).y(0.1, 0.9).v(0.045).life(12, 18).size(0.06, 0.08)),
+				new Fling(0.04, 0.07, 1.6, 0.02, 0.07, 0.92, 8, 12, 0.025),
+				List.of(sh(7, SPLASH, 0xFFB41E, 0xFFD250).carry(1.4).size(0.08, 0.1).life(9, 13).gravity(0.04)),
+				List.of());
+
+		static final SketchAura MATCHA = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x74A12E, 0x5F8723, 0x8CB946).n(7).r(1.1, 1.3).y(0.05, 0.8).spin(0.09).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, GENERIC, 0xE1F0BE, 0xCDE4A5).n(5).r(1.45, 1.65).y(0.9, 1.7).spin(-0.07).climb(-0.06).life(18, 26).size(0.1, 0.12),
+						lay(RING, GLITTER, 0xEBFAD2).n(1.5).r(1.1, 1.65).y(0.05, 1.7).spin(0.08).life(8, 12).size(0.06, 0.07)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, GLITTER, 0xA0C85A, 0xE1F0BE).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura MIDNIGHT = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x50216C, 0x371450, 0x6E3791).n(8).r(1.2, 1.45).y(0.05, 0.8).spin(0.07).climb(0.06).life(18, 26).size(0.09, 0.12),
+						lay(RING, ENCH, 0xD7BEFF).n(1.8).r(1.55, 1.75).y(0.05, 1.7).spin(-0.05).life(10, 14).size(0.08, 0.09),
+						lay(RING, GLITTER, 0xFFFFFF).n(1.8).r(1.55, 1.75).y(0.05, 1.7).spin(-0.05).life(8, 12).size(0.06, 0.07)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, GLITTER, 0xFFFFFF, 0xC8B4FF).carry(1.7).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura MOCHA = new SketchAura(
+				List.of(lay(ARMS, GENERIC, 0x967969, 0x785C4E).n(5).r(1.3, 1.4).y(0, 0.08).spin(0.22).climb(0.088).count(2).jit(0.06).own(0.03).life(20, 24).size(0.09, 0.11),
+						lay(ARMS, GENERIC, 0xF0E1CD, 0xE1CDB4).n(5).r(1.3, 1.4).y(0, 0.08).spin(0.22).climb(0.088).count(2).jit(0.06).own(0.03).phase(1.570796).life(20, 24).size(0.09, 0.11),
+						lay(ARMS, GLITTER, 0xFFF5E1).n(1.4).r(1.3, 1.4).y(0, 0.08).spin(0.22).climb(0.088).count(2).jit(0.06).own(0.03).life(20, 24).size(0.06, 0.07)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0xF0E1CD, 0x967969).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura MYTHOLOGICAL = new SketchAura(
+				List.of(lay(RING, SGA, 0xD7C846, 0xF5E682, 0xAAA528).n(7).r(1.4, 1.6).y(0.05, 0.8).spin(0.06).climb(0.06).life(18, 26).size(0.08, 0.09),
+						lay(RING, GLINT, 0xFFFFFF).n(3.5).r(0.95, 1.15).y(0.05, 0.8).spin(-0.08).climb(0.065).life(18, 26).size(0.08, 0.1)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0xF0DC6E, 0x78E65A).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura NADESHIKO = new SketchAura(
+				List.of(lay(RING, CHERRY, 0xFFFFFF).n(7).r(1.45, 1.7).y(0.05, 0.8).spin(0.04).climb(0.06).life(18, 26).size(0.1, 0.12),
+						lay(RING, GLITTER, 0xFFF5FA).n(2.5).r(1.4, 1.7).y(0.05, 1.7).spin(0.04).climb(0.005).life(8, 12).size(0.06, 0.07)),
+				new Fling(0.04, 0.07, 2, 0.02, 0.05, 0.92, 8, 12, 0),
+				List.of(sh(9, CHERRY, 0xFFFFFF).carry(1.6).size(0.09, 0.11).life(6, 11).gravity(0.005)),
+				List.of());
+
+		static final SketchAura NECRON = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xE7413C, 0xFF6E5A, 0xBE2323).n(6).r(1.15, 1.35).y(0.05, 0.8).spin(0.11).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, GENERIC, 0xE7413C, 0xFF8C78).n(6).r(1.5, 1.7).y(0.05, 0.8).spin(-0.1).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, ENCH, 0xFF7864).n(1.8).r(1.3, 1.6).y(0.05, 1.7).spin(0.1).life(8, 12).size(0.08, 0.09),
+						lay(RING, DETECT, 0xFFFFFF).n(1.2).r(1.3, 1.6).y(0.05, 1.7).spin(0.1).life(10, 10).size(0.08, 0.09)),
+				new Fling(0.04, 0.07, 2, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0xFF6E5A, 0xFFC8B4).carry(1.7).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura NYANZA = new SketchAura(
+				List.of(lay(RING, GLOW, 0xE9FFDB, 0xD2F5BE, 0xF5FFF0).n(7).r(1.3, 1.55).y(0.05, 0.8).spin(0.05).climb(0.06).life(18, 26).size(0.08, 0.1),
+						lay(RING, GLITTER, 0xFFFFFA, 0xE6FFD7).n(3).r(1.2, 1.7).y(0.05, 1.7).spin(0.05).climb(0.01).life(8, 12).size(0.05, 0.06)),
+				new Fling(0.04, 0.07, 1.6, 0.02, 0.05, 0.92, 8, 12, 0),
+				List.of(sh(9, GLITTER, 0xE9FFDB, 0xFFFFFF).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura PEARLESCENT = new SketchAura(
+				List.of(lay(HALO, GLITTER, 0xAAFFD7, 0x6EDCAA, 0xFFD7EB, 0xFFFAE1).r(1.3, 1.35).y(0.05, 0.05).every(3).count(14).spin(0.03).climb(0.085).life(22, 24).size(0.07, 0.08),
+						lay(RING, GLOW, 0x1E7D6E, 0x115555).n(4).r(1.2, 1.5).y(0.05, 1.7).spin(0.04).climb(0.01).life(18, 26).size(0.08, 0.1)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0xAAFFD7, 0xFFE1F0).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura PELT = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x50414C, 0x6E5546, 0x8C6E5A, 0x5F4637).n(11).r(1.15, 1.5).y(0.05, 0.8).spin(0.09).climb(0.06).life(18, 26).size(0.1, 0.14),
+						lay(RING, SWEEP, 0xD7CDCD).n(0.8).r(1.25, 1.5).y(0.3, 1.7).spin(0.09).life(8, 8).size(0.36, 0.44)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, GENERIC, 0x6E5546, 0x8C6E5A).carry(1.4).size(0.09, 0.12).life(6, 11)),
+				List.of());
+
+		static final SketchAura SECRET = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x7D7D7D, 0xA5A5AA, 0x5F5F64).n(8).r(1.2, 1.45).y(0.05, 0.8).spin(0.07).climb(0.06).life(18, 26).size(0.09, 0.11),
+						lay(RING, GLITTER, 0xE6E8F0).n(2.5).r(1.5, 1.7).y(0.05, 1.7).spin(-0.05).life(8, 12).size(0.06, 0.07),
+						lay(RING, CRIT, 0xFFFFFF).n(1.2).r(1.5, 1.7).y(0.05, 1.7).spin(-0.05).life(10, 14).size(0.07, 0.08)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0xE6E8F0, 0xFFFFFF).carry(1.7).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura TENTACLE = new SketchAura(
+				List.of(lay(RING, GENERIC, 0x324D6C, 0x233755, 0x465A8C).n(9).r(1.25, 1.5).y(0.05, 0.8).spin(0.08).climb(0.06).life(18, 26).size(0.09, 0.12),
+						lay(RING, GLOW, 0x96BEF0).n(1.5).r(1.25, 1.5).y(0.05, 1.7).spin(0.08).life(10, 14).size(0.07, 0.08)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0x96B4E6, 0x5A78AA).carry(1.4).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura TREASURE = new SketchAura(
+				List.of(lay(RAIN, GLOW, 0xFCD12A, 0xFFEB8C).n(1.6).r(0.8, 1.8).y(1.75, 1.95).v(0.04).gravity(0.006).life(22, 30).size(0.07, 0.09),
+						lay(RAIN, GOLDHEART, 0xFFFFFF).n(0.4).r(0.8, 1.6).y(1.75, 1.95).v(0.035).life(22, 30).size(0.09, 0.1),
+						lay(RING, GLITTER, 0xFCD12A, 0xFFE678).n(4).r(1.3, 1.6).y(0.05, 0.8).spin(0.09).climb(0.06).life(18, 26).size(0.06, 0.07)),
+				new Fling(0.04, 0.07, 1.8, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(9, SPARK, 0xFFDC5A, 0xFFF5B4).carry(1.8).size(0.06, 0.09).life(6, 11)),
+				List.of(fin(4, FLASH, 0xFFD750).size(0.3, 0.36).r(1.1, 1.5).y(0.3, 1.6).life(6).alpha(0.8)));
+
+		static final SketchAura WILD_STRAWBERRY = new SketchAura(
+				List.of(lay(RING, GENERIC, 0xFF43A4, 0xEB1E5A, 0xFF78B9).n(9).r(1.25, 1.5).y(0.05, 0.8).spin(0.08).climb(0.06).life(18, 26).size(0.09, 0.12),
+						lay(RING, GENERIC, 0xFFE650).n(2).r(1.25, 1.5).y(0.05, 0.8).spin(0.08).climb(0.06).life(18, 26).size(0.04, 0.05)),
+				new Fling(0.04, 0.07, 1.6, 0.01, 0.04, 0.92, 8, 12, 0),
+				List.of(sh(10, SPARK, 0xFF6EB9, 0xFFC8E6).carry(1.6).size(0.06, 0.09).life(6, 11)),
+				List.of());
+
+		static final SketchAura[] ALL = {BONE, BRASS, BRICK_RED, BYZANTIUM, CARMINE, CELESTE, CYCLAMEN, DARK_PURPLE, DUNG, EMERALD, FLAME, FOSSIL,
+				FROSTBITTEN, HOLLY, JADE, LIVID, MANGO, MATCHA, MIDNIGHT, MOCHA, MYTHOLOGICAL, NADESHIKO, NECRON, NYANZA, PEARLESCENT, PELT, SECRET,
+				TENTACLE, TREASURE, WILD_STRAWBERRY};
+
+		static final java.util.Map<String, SketchAura> BY_DYE = java.util.Map.ofEntries(java.util.Map.entry("Bone Dye", BONE),
+				java.util.Map.entry("Brass Dye", BRASS), java.util.Map.entry("Brick Red Dye", BRICK_RED), java.util.Map.entry("Byzantium Dye", BYZANTIUM),
+				java.util.Map.entry("Carmine Dye", CARMINE), java.util.Map.entry("Celeste Dye", CELESTE), java.util.Map.entry("Cyclamen Dye", CYCLAMEN),
+				java.util.Map.entry("Dark Purple Dye", DARK_PURPLE), java.util.Map.entry("Dung Dye", DUNG), java.util.Map.entry("Emerald Dye", EMERALD),
+				java.util.Map.entry("Flame Dye", FLAME), java.util.Map.entry("Fossil Dye", FOSSIL), java.util.Map.entry("Frostbitten Dye", FROSTBITTEN),
+				java.util.Map.entry("Holly Dye", HOLLY), java.util.Map.entry("Jade Dye", JADE), java.util.Map.entry("Livid Dye", LIVID),
+				java.util.Map.entry("Mango Dye", MANGO), java.util.Map.entry("Matcha Dye", MATCHA), java.util.Map.entry("Midnight Dye", MIDNIGHT),
+				java.util.Map.entry("Mocha Dye", MOCHA), java.util.Map.entry("Mythological Dye", MYTHOLOGICAL), java.util.Map.entry("Nadeshiko Dye", NADESHIKO),
+				java.util.Map.entry("Necron Dye", NECRON), java.util.Map.entry("Nyanza Dye", NYANZA), java.util.Map.entry("Pearlescent Dye", PEARLESCENT),
+				java.util.Map.entry("Pelt Dye", PELT), java.util.Map.entry("Secret Dye", SECRET), java.util.Map.entry("Tentacle Dye", TENTACLE),
+				java.util.Map.entry("Treasure Dye", TREASURE), java.util.Map.entry("Wild Strawberry Dye", WILD_STRAWBERRY));
+	}
+
 	abstract static class DyeFx {
 		static final int BURST_AT = 33, LAST_TICK = 50;
 
@@ -944,7 +1507,8 @@ final class Auras {
 			double a, r, h, spin;
 			double climb, shrink = 1;
 			double x, y, z, vx, vy, vz, friction = 1, gravity;
-			boolean flung;
+			boolean flung, tilted;
+			double tilt, yaw;
 			double tang;
 			float alpha = -1;
 
@@ -959,6 +1523,11 @@ final class Auras {
 
 		static Vec3 ringPoint(Vec3 center, double a, double r, double h) {
 			return new Vec3(center.x + Math.cos(a) * r, center.y + h, center.z + Math.sin(a) * r);
+		}
+
+		static Vec3 tiltPoint(Vec3 center, double a, double r, double h, double tilt, double yaw) {
+			double x = Math.cos(a) * r, s = Math.sin(a) * r, py = s * Math.sin(tilt), pz = s * Math.cos(tilt);
+			return new Vec3(center.x + x * Math.cos(yaw) - pz * Math.sin(yaw), center.y + h + py, center.z + x * Math.sin(yaw) + pz * Math.cos(yaw));
 		}
 
 		static Particle make(Minecraft client, ParticleOptions type, Vec3 at, double size, int life, int rgb) {
@@ -991,7 +1560,7 @@ final class Auras {
 
 		static void release(Bit b, Vec3 center, double vx, double vy, double vz, double friction) {
 			if (b.mode != Mode.FREE) {
-				Vec3 at = ringPoint(center, b.a, b.r, b.h);
+				Vec3 at = b.tilted ? tiltPoint(center, b.a, b.r, b.h, b.tilt, b.yaw) : ringPoint(center, b.a, b.r, b.h);
 				b.x = at.x; b.y = at.y; b.z = at.z;
 				b.mode = Mode.FREE;
 			}
@@ -1089,9 +1658,10 @@ final class Auras {
 				if (b.mode == Mode.FREE) {
 					x = b.x; y = b.y; z = b.z;
 				} else {
-					Vec3 at = ringPoint(center, b.a, b.r, b.h);
+					Vec3 at = b.tilted ? tiltPoint(center, b.a, b.r, b.h, b.tilt, b.yaw) : ringPoint(center, b.a, b.r, b.h);
 					x = at.x; y = at.y; z = at.z;
 				}
+				if (b.particle instanceof SketchAura.SketchParticle sp) sp.frame(b.age, b.life);
 				b.particle.setPos(x, Math.max(floor, y), z);
 				if (b.alpha >= 0 && b.particle instanceof SingleQuadParticle quad) {
 					double k = (b.age + 1) / (double) b.life;
