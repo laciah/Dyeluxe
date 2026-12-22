@@ -32,7 +32,7 @@ import net.minecraft.util.Unit;
 public final class HeadPip {
 	private HeadPip() {}
 
-	public record State(Identifier skin, float yaw, float pitch, float roll, float px, float dx, float dy, int alpha,
+	public record State(Identifier skin, float yaw, float pitch, float roll, float px, float dx, float dy, int alpha, int rgb,
 			int x0, int y0, int x1, int y1, ScreenRectangle scissorArea, ScreenRectangle bounds) implements PictureInPictureRenderState {
 		@Override
 		public float scale() {
@@ -40,11 +40,19 @@ public final class HeadPip {
 		}
 	}
 
+	static int tint(int a, int rgb) {
+		return a << 24 | a * (rgb >> 16 & 255) / 255 << 16 | a * (rgb >> 8 & 255) / 255 << 8 | a * (rgb & 255) / 255;
+	}
+
 	static void init() {
 		PictureInPictureRendererRegistry.register(ctx -> new Renderer(ctx.minecraft()));
 	}
 
 	static void draw(GuiGraphicsExtractor g, Identifier skin, float size, float box, float yaw, float pitch, float roll, double alpha) {
+		draw(g, skin, size, box, yaw, pitch, roll, alpha, 0xFFFFFF, null);
+	}
+
+	static void draw(GuiGraphicsExtractor g, Identifier skin, float size, float box, float yaw, float pitch, float roll, double alpha, int rgb, ScreenRectangle clip) {
 		int a = (int) Math.round(Math.max(0, Math.min(1, alpha)) * 255);
 		if (a == 0 || size <= 0) return;
 		Matrix3x2fStack pose = g.pose();
@@ -55,11 +63,20 @@ public final class HeadPip {
 		float dx = c.x - (x0 + half), dy = c.y - (y0 + half);
 		float px = size * k / (0.5f * (float) Math.sqrt(2));
 		ScreenRectangle rect = new ScreenRectangle(x0, y0, 2 * half, 2 * half);
+		if (clip != null) rect = rect.intersection(clip);
+		if (rect == null) return;
 		((GuiGraphicsExtractorAccessor) g).dyeluxe$guiRenderState().addPicturesInPictureState(
-				new State(skin, yaw, pitch, roll, px, dx, dy, a, x0, y0, x0 + 2 * half, y0 + 2 * half, null, rect));
+				new State(skin, yaw, pitch, roll, px, dx, dy, a, rgb, x0, y0, x0 + 2 * half, y0 + 2 * half, clip, rect));
+	}
+
+	private record Drawn(Identifier skin, float yaw, float pitch, float roll, float px, float dx, float dy) {
+		static Drawn of(State s) {
+			return new Drawn(s.skin(), s.yaw(), s.pitch(), s.roll(), s.px(), s.dx(), s.dy());
+		}
 	}
 
 	static final class Renderer extends PictureInPictureRenderer<State> {
+		private Drawn drawn;
 		private Model.Simple model;
 
 		Renderer(Minecraft mc) {}
@@ -80,7 +97,13 @@ public final class HeadPip {
 		}
 
 		@Override
+		protected boolean textureIsReadyToBlit(State s) {
+			return Drawn.of(s).equals(drawn);
+		}
+
+		@Override
 		protected void renderToTexture(State s, PoseStack pose, SubmitNodeCollector out) {
+			drawn = Drawn.of(s);
 			if (model == null) model = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_HEAD), RenderTypes::entityTranslucent);
 			Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
 			pose.translate(s.dx(), s.dy(), 0);
@@ -97,7 +120,7 @@ public final class HeadPip {
 			int a = s.alpha();
 			gui.addBlitToCurrentLayer(new BlitRenderState(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
 					TextureSetup.singleTexture(((PictureInPictureRendererAccessor) (Object) this).dyeluxe$textureView(), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)),
-					s.pose(), s.x0(), s.y0(), s.x1(), s.y1(), 0f, 1f, 1f, 0f, a << 24 | a << 16 | a << 8 | a, s.scissorArea(), null));
+					s.pose(), s.x0(), s.y0(), s.x1(), s.y1(), 0f, 1f, 1f, 0f, tint(a, s.rgb()), s.scissorArea(), null));
 		}
 	}
 }

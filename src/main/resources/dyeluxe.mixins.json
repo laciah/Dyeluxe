@@ -7,9 +7,12 @@
     "ClientPacketListenerMixin",
     "GuiGraphicsExtractorAccessor",
     "LocalPlayerMixin",
+    "ParticleAccessor",
+    "ParticleEngineInvoker",
     "PictureInPictureRendererAccessor",
     "ScreenClickMixin",
-    "ScreenEffectRendererMixin"
+    "ScreenEffectRendererMixin",
+    "SingleQuadParticleAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

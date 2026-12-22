@@ -5,12 +5,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Properties;
-import java.util.TreeMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,23 +37,8 @@ final class DyeluxeSettings {
 	private static boolean testsToOthers = false;
 	private static String accentDye = "";
 
-	private static final Map<String, Long> seenDyes = new HashMap<>();
 
 	private DyeluxeSettings() {}
-
-	static synchronized Map<String, Long> firstSeen(Collection<String> names) {
-		boolean firstTime = seenDyes.isEmpty();
-		long today = LocalDate.now().toEpochDay();
-		boolean changed = false;
-		for (String n : names) {
-			if (!seenDyes.containsKey(n)) {
-				seenDyes.put(n, firstTime ? 0L : today);
-				changed = true;
-			}
-		}
-		if (changed) save();
-		return Map.copyOf(seenDyes);
-	}
 
 	static boolean devMode() {
 		return devMode;
@@ -178,15 +158,6 @@ final class DyeluxeSettings {
 			auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
 			autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
 			testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
-			seenDyes.clear();
-			for (String part : p.getProperty("seenDyes", "").split(";")) {
-				int eq = part.lastIndexOf('=');
-				if (eq <= 0) continue;
-				try {
-					seenDyes.put(part.substring(0, eq), Long.parseLong(part.substring(eq + 1)));
-				} catch (NumberFormatException ignored) {
-				}
-			}
 		} catch (IOException | IllegalArgumentException e) {
 			LOGGER.warn("[Dyeluxe] Ignoring unreadable {}", file, e);
 		}
@@ -204,12 +175,6 @@ final class DyeluxeSettings {
 		p.setProperty("auraOthers", String.valueOf(auraOthers));
 		p.setProperty("autoScreenshot", String.valueOf(autoScreenshot));
 		p.setProperty("testsToOthers", String.valueOf(testsToOthers));
-		StringBuilder seen = new StringBuilder();
-		for (Map.Entry<String, Long> e : new TreeMap<>(seenDyes).entrySet()) {
-			if (seen.length() > 0) seen.append(';');
-			seen.append(e.getKey()).append('=').append(e.getValue());
-		}
-		p.setProperty("seenDyes", seen.toString());
 		try {
 			Files.createDirectories(file().getParent());
 			java.nio.file.Path tmp = file().resolveSibling(file().getFileName() + ".tmp");

@@ -8,6 +8,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		moveOldConfig();
 		DyeluxeSettings.load();
 		DyeCollection.load();
+		DyeSources.load();
 		NeuRepo.load(false);
 		PlayerRank.init();
 		DyeDropAnimation.init();
@@ -17,6 +18,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		PiratePopup.init();
 		TotemDice.init();
 		HeadPip.init();
+		ModelPip.init();
 		DyeluxeScreen.register();
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			if (NeuRepo.state() == NeuRepo.State.FAILED && !NeuRepo.isLoading()) NeuRepo.load(false);

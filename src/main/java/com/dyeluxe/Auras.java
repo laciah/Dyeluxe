@@ -77,9 +77,75 @@ final class Auras {
 		};
 	}
 
+	record Dot(double x, double y, double z, double size, TextureAtlasSprite sprite, int argb) {}
+
+	private static final List<Particle> PREVIEW = new ArrayList<>();
+	private static boolean previewing;
+	private static Vec3 origin = Vec3.ZERO;
+
+	static void preview(String dye) {
+		Runnable go = aura(dye);
+		var player = Minecraft.getInstance().player;
+		if (go == null || player == null) return;
+		stop();
+		other = null;
+		ownUntil = 0;
+		origin = player.position();
+		previewing = true;
+		go.run();
+	}
+
+	static void stopPreview() {
+		if (previewing) stop();
+	}
+
+	static Vec3 center(net.minecraft.world.entity.Entity player) {
+		return previewing ? origin : player.position();
+	}
+
+	static Particle create(Minecraft client, ParticleOptions type, double x, double y, double z, double vx, double vy, double vz) {
+		if (!previewing) return client.particleEngine.createParticle(type, x, y, z, vx, vy, vz);
+		Particle p = ((com.dyeluxe.mixin.ParticleEngineInvoker) client.particleEngine).dyeluxe$make(type, x, y, z, vx, vy, vz);
+		if (p != null) PREVIEW.add(p);
+		return p;
+	}
+
+	static void add(Minecraft client, Particle p) {
+		if (previewing) PREVIEW.add(p);
+		else client.particleEngine.add(p);
+	}
+
+	private static void tickPreview() {
+		for (Particle p : PREVIEW) if (p.isAlive()) p.tick();
+		PREVIEW.removeIf(p -> !p.isAlive());
+	}
+
+	static List<Dot> previewDots(float partial) {
+		List<Dot> out = new ArrayList<>();
+		if (!previewing) return out;
+		for (Particle p : PREVIEW) {
+			if (!p.isAlive() || !(p instanceof SingleQuadParticle quad)) continue;
+			var at = (com.dyeluxe.mixin.ParticleAccessor) p;
+			var look = (com.dyeluxe.mixin.SingleQuadParticleAccessor) quad;
+			int a = channel(look.dyeluxe$alpha());
+			if (a == 0 || look.dyeluxe$sprite() == null) continue;
+			out.add(new Dot(at.dyeluxe$oldX() + (at.dyeluxe$x() - at.dyeluxe$oldX()) * partial - origin.x,
+					at.dyeluxe$oldY() + (at.dyeluxe$y() - at.dyeluxe$oldY()) * partial - origin.y,
+					at.dyeluxe$oldZ() + (at.dyeluxe$z() - at.dyeluxe$oldZ()) * partial - origin.z,
+					quad.getQuadSize(partial), look.dyeluxe$sprite(),
+					a << 24 | channel(look.dyeluxe$red()) << 16 | channel(look.dyeluxe$green()) << 8 | channel(look.dyeluxe$blue())));
+		}
+		return out;
+	}
+
+	private static int channel(float v) {
+		return Math.round(Math.max(0, Math.min(1, v)) * 255);
+	}
+
 	static void tick() {
 		if (other != null && System.nanoTime() > runningUntil) other = null;
 		try {
+			if (previewing) tickPreview();
 			for (DyeFx fx : VEILS) fx.tick();
 			IcebergAura.tick();
 			AquamarineAura.tick();
@@ -102,6 +168,8 @@ final class Auras {
 		AquamarineAura.stop();
 		PeriwinkleAura.stop();
 		for (DyeFx fx : Sketches.ALL) fx.stop();
+		previewing = false;
+		PREVIEW.clear();
 	}
 
 	static final class PureBlackAura extends DyeFx {
@@ -613,8 +681,8 @@ final class Auras {
 				stop();
 				return;
 			}
-			Vec3 center = player.position();
-			double floor = player.getY() + 0.1;
+			Vec3 center = Auras.center(player);
+			double floor = center.y + 0.1;
 			double e = totemCurve(tick);
 
 			if (tick < BLOW_AT && e > 0.02) {
@@ -705,8 +773,8 @@ final class Auras {
 				stop();
 				return;
 			}
-			Vec3 center = player.position();
-			double floor = player.getY() + 0.1;
+			Vec3 center = Auras.center(player);
+			double floor = center.y + 0.1;
 			double e = totemCurve(tick);
 
 			if (tick < BURST_AT && e > 0.02) {
@@ -796,8 +864,8 @@ final class Auras {
 				stop();
 				return;
 			}
-			Vec3 center = player.position();
-			double floor = player.getY() + 0.1;
+			Vec3 center = Auras.center(player);
+			double floor = center.y + 0.1;
 			double e = totemCurve(tick);
 
 			if (tick < BURST_AT && e > 0.02) {
@@ -959,7 +1027,7 @@ final class Auras {
 			if (client.level == null || look.frames.length == 0) return null;
 			TextureAtlasSprite[] f = look.vary ? new TextureAtlasSprite[] {look.frames[RANDOM.nextInt(look.frames.length)]} : look.frames;
 			SketchParticle p = new SketchParticle(client.level, at, f, look.bright);
-			client.particleEngine.add(p);
+			Auras.add(client, p);
 			p.setParticleSpeed(0, 0, 0);
 			p.setLifetime(life + 2);
 			setQuadSize(p, (float) size);
@@ -1443,8 +1511,8 @@ final class Auras {
 				stop();
 				return;
 			}
-			Vec3 center = player.position();
-			double floor = player.getY() + 0.1;
+			Vec3 center = Auras.center(player);
+			double floor = center.y + 0.1;
 			spawn(client, center, totemCurve(tick));
 			fx.windUp(tick);
 			if (tick == BURST_AT) fling(center);
@@ -1594,7 +1662,7 @@ final class Auras {
 		static Particle makeHeld(Minecraft client, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, Vec3 at, double size, int life, int rgb) {
 			if (sprite == null || client.level == null) return null;
 			HeldParticle p = new HeldParticle(client.level, at, sprite);
-			client.particleEngine.add(p);
+			Auras.add(client, p);
 			p.setParticleSpeed(0, 0, 0);
 			p.setLifetime(life + 2);
 			setQuadSize(p, (float) size);
@@ -1737,7 +1805,7 @@ final class Auras {
 		}
 
 		static Particle create(Minecraft client, ParticleOptions type, double x, double y, double z, double vx, double vy, double vz) {
-			return client.particleEngine.createParticle(type, x, y, z, vx, vy, vz);
+			return Auras.create(client, type, x, y, z, vx, vy, vz);
 		}
 
 		static Vec3 unit() {

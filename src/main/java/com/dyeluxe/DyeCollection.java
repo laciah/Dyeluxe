@@ -116,7 +116,8 @@ public final class DyeCollection {
 			Integer old = dropped.put(name, n);
 			boolean first = !menuRead;
 			menuRead = true;
-			return first || old == null || old != n;
+			boolean learned = DyeSources.learn(name, lore);
+			return learned || first || old == null || old != n;
 		}
 		return false;
 	}

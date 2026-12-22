@@ -1,0 +1,338 @@
+=== Aquamarine Dye
+{AAAAAA}Dropped from {AAAAAA}killing {5555FF} Aquatic Sea
+{5555FF}Creatures{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}10M {AAAAAA}from {FFFFFF}Common
+{55FF55}1{AAAAAA}/{55FF55}5M {AAAAAA}from {55FF55}Uncommon
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {5555FF}Rare
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {AA00AA}Epic
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FFAA00}Legendary
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FF55FF}Mythic
+=== Archfiend Dye
+{AAAAAA}Dropped from {AAAAAA}rolling a fancy dice{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}6.7k {AAAAAA}from {AA00AA}Archfiend Dice
+{55FF55}1{AAAAAA}/{55FF55}666 {AAAAAA}from {FFAA00}High Class Archfiend Dice
+=== Bingo Blue Dye
+{AAAAAA}Can be purchased from the Bingo
+{AAAAAA}Shop.
+=== Bone Dye
+{55FF55}1{AAAAAA}/{55FF55}3M {AAAAAA}drop from {AAAAAA}killing {FFFFFF}Skeletons{AAAAAA}.
+{555555}0.0000333% chance
+=== Brass Dye
+{AAAAAA}Dropped from {AAAAAA}trading with visitors in
+{AAAAAA} {55FF55}The Garden{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {55FF55}Uncommon
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {5555FF}Rare
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Legendary
+{55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {FF55FF}Mythic
+{55FF55}1{AAAAAA}/{55FF55}500 {AAAAAA}from {FF5555}Special
+=== Brick Red Dye
+{AAAAAA}Dropped from {AAAAAA}killing a {FF5555}Tarantula
+{FF5555}Broodfather{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {55FF55}Tier I
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Tier V
+=== Byzantium Dye
+{AAAAAA}Dropped from {AAAAAA}killing a {AA00AA}Voidgloom
+{AA00AA}Seraph{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {55FF55}Tier I
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
+=== Carmine Dye
+{AAAAAA}Dropped from {AAAAAA}killing {FF5555} Magmatic Sea
+{FF5555}Creatures{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}10M {AAAAAA}from {FFFFFF}Common
+{55FF55}1{AAAAAA}/{55FF55}5M {AAAAAA}from {55FF55}Uncommon
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {5555FF}Rare
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {AA00AA}Epic
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FFAA00}Legendary
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FF55FF}Mythic
+=== Celadon Dye
+{AAAAAA}Dropped from {AAAAAA}killing specific mobs in
+{FF55FF}The Rift{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {AAAAAA}killing {55FF55}Leech
+{55FF55}Swarms{AAAAAA} in the {55FF55}Leech Supreme{AAAAAA} fight
+
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {AAAAAA}killing
+{55FF55}Blobbercysts{AAAAAA} in the {55FF55}Bacte{AAAAAA} fight
+
+{55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {AAAAAA}killing {55FF55}Leech Alphas
+{AAAAAA}in the {55FF55}Leech Supreme{AAAAAA} fight
+
+{55FF55}1{AAAAAA}/{55FF55}2.5k {AAAAAA}from {AAAAAA}killing {55FF55}Leech
+{55FF55}Supreme{AAAAAA} in {FF55FF}The Rift
+
+{55FF55}1{AAAAAA}/{55FF55}1k {AAAAAA}from {AAAAAA}killing {55FF55}Bacte{AAAAAA} in {FF55FF}The
+{FF55FF}Rift
+=== Celeste Dye
+{AAAAAA}Dropped from {AAAAAA}killing a {FFFFFF}Sven
+{FFFFFF}Packmaster{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {55FF55}Tier I
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Tier V
+=== Chocolate Dye
+{AAAAAA}Can be purchased from the
+{AAAAAA}Chocolate Shop.
+=== Cyclamen Dye
+{AAAAAA}Dropped from {AAAAAA}killing mobs in the {AAAAAA}
+{FF5555}Crimson Isle{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}5M {AAAAAA}from {FF5555}Blaze{AAAAAA}, {FF5555}Magma Cube{AAAAAA},
+{FF5555}Flaming Spider{AAAAAA}, {FF5555}Kada Knight{AAAAAA}, {FF5555}Magma
+{FF5555}Cube Rider{AAAAAA}, {FF5555}Mushroom Bull{AAAAAA}, {FF5555}Wither
+{FF5555}Skeleton{AAAAAA}, {FF5555}Wither Spectre{AAAAAA}, {FF5555}Flare
+
+{55FF55}1{AAAAAA}/{55FF55}1.2M {AAAAAA}from {FF5555}Ghast{AAAAAA}, {FFAA00}Unstable
+{FFAA00}Magma{AAAAAA}, {FF5555}Magma Glare{AAAAAA}, {AA0000}Millennia-Aged
+{AA0000}Blaze{AAAAAA}, {FF5555}Smoldering Blaze{AAAAAA}, {FF5555}Wither
+{FF5555}Guard{AAAAAA}, {555555}Ashfang Follower{AAAAAA}, {FF5555}Ashfang
+{FF5555}Underling{AAAAAA}, {5555FF}Ashfang Acolyte
+
+{55FF55}1{AAAAAA}/{55FF55}125k {AAAAAA}from {FF5555}Cinderbat{AAAAAA},
+{FF5555}Matcho{AAAAAA}, {FF5555}Hellwisp{AAAAAA}, {AA00AA}Vanquisher{AAAAAA},
+{FF5555}Ashfang{AAAAAA}, {FF5555}Bladesoul{AAAAAA}, {FF5555}Mage Outlaw{AAAAAA},
+{FF5555}Barbarian Duke X{AAAAAA}, {FF5555}Magma Boss
+=== Dark Purple Dye
+{55FF55}1{AAAAAA}/{55FF55}400{AAAAAA} chance to appear in the {AA00AA}Dark
+{AA00AA}Auction{AAAAAA}.
+=== Dung Dye
+{AAAAAA}Dropped from {AAAAAA}vacuuming {00AA00} Pests{AAAAAA} in
+{AAAAAA}the {AAAAAA} {55FF55}The Garden{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AAAAAA}vacuuming {00AA00} Pests{AAAAAA} in
+{AAAAAA}the {AAAAAA} {55FF55}The Garden
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {AAAAAA}vacuuming a {00AA00}Field Mouse
+{AAAAAA}or {00AA00}Lunar Moth {AAAAAA}in the {AAAAAA} {55FF55}The Garden
+=== Emerald Dye
+{AAAAAA}Dropped from {AAAAAA}capturing critters in
+{AAAAAA}the {00AA00}Critter Safari{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FFFFFF}Common{AAAAAA} Safari Critters
+
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {55FF55}Uncommon{AAAAAA} Safari
+{AAAAAA}Critters
+
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {5555FF}Rare{AAAAAA} Safari Critters
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {AA00AA}Epic{AAAAAA} Safari Critters
+
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Legendary{AAAAAA} Safari
+{AAAAAA}Critters
+
+{FFFF55}This dye is {55FF55}100x{FFFF55} more common from
+{FFAA00*}SPARKLING {55FF55} Critters{FFFF55}!
+=== Flame Dye
+{AAAAAA}Dropped from {AAAAAA}killing an {FFAA00}Inferno
+{FFAA00}Demonlord{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {55FF55}Tier I
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
+=== Fossil Dye
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}drop from {AAAAAA}the {FFAA00}Fossil
+{FFAA00}Excavator{AAAAAA} in the {AAAAAA} {55FFFF}Glacite Tunnels{AAAAAA}.
+{555555}0.0004% chance
+=== Frostbitten Dye
+{AAAAAA}Dropped from {AAAAAA}looting {55FFFF}Frozen
+{55FFFF}Corpses{AAAAAA} in the {AAAAAA} {55FFFF}Glacite Mineshafts{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {5555FF}Lapis
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Umber{AAAAAA}, {AAAAAA}Tungsten
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FFFFFF}Vanguard
+=== Holly Dye
+{55FF55}1{AAAAAA}/{55FF55}8k {AAAAAA}drop from {AAAAAA}opening {FF5555}Red Gifts{AAAAAA}.
+{555555}0.0125% chance
+=== Iceberg Dye
+{AAAAAA}Dropped from {AAAAAA}killing {FFFFFF} Frozen Sea
+{FFFFFF}Creatures{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {FFFFFF}Common
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {55FF55}Uncommon
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {5555FF}Rare
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Epic
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Legendary
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF}Mythic
+=== Jade Dye
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}drop from {AAAAAA}completing {FF55FF}Crystal
+{FF55FF}Nucleus{AAAAAA} runs in the {AAAAAA} {AA00AA}Crystal
+{AA00AA}Hollows{AAAAAA}.
+{555555}0.001% chance
+=== Livid Dye
+{55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}drop from {555555}Bedrock Chests{AAAAAA} for
+{AAAAAA}completing {FF5555}Master Mode The
+{FF5555}Catacombs Floor V{AAAAAA}.
+{555555}0.02% chance
+=== Mango Dye
+{AAAAAA}Dropped from {00AA00}Tree Gifts{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {55FF55}Fig Tree Gifts
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {00AA00}Mangrove Tree Gifts
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFAA00}Helix Tree Gifts
+=== Matcha Dye
+{AAAAAA}Dropped from {AAAAAA}killing a {00AA00}Revenant
+{00AA00}Horror{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {55FF55}Tier I
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Tier V
+=== Midnight Dye
+{AAAAAA}Dropped from {AAAAAA}killing {FFAA00} Spooky Mobs
+{AAAAAA}and {FFAA00}Sea Creatures{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFFFF}Jumpin' Jack{AAAAAA},
+{55FF55}Scarecrow{AAAAAA}, {5555FF}Nightmare
+
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFFF55}Trick or Treater{AAAAAA},
+{FFAA00}Wither Gourd{AAAAAA}, {FF5555}Phantom Spirit{AAAAAA}, {FFAA00}Scary
+{FFAA00}Jerry{AAAAAA}, {555555}Wraith{AAAAAA}, {555555}Crazy Witch{AAAAAA}, {AA00AA}Werewolf
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FFAA00}Phantom Fisher
+
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF}Grim Reaper{AAAAAA},
+{FFAA00}Headless Horseman{AAAAAA}, {FFAA00}Mega Bat{AAAAAA}, {FFAA00}Bat
+{FFAA00}Piñata
+=== Mocha Dye
+{AAAAAA}Dropped from {AAAAAA}brewing potions{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}100M {AAAAAA}from {FFFFFF}Tier I
+{55FF55}1{AAAAAA}/{55FF55}5M {AAAAAA}from {FFFFFF}Tier II
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {FFFFFF}Tier III
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFFFF}Tier IV
+{55FF55}1{AAAAAA}/{55FF55}750k {AAAAAA}from {FFFFFF}Tier V
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FFFFFF}Tier VI
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {FFFFFF}Tier VII
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFFFFF}Tier VIII
+=== Mythological Dye
+{AAAAAA}Dropped from {AAAAAA}killing {00AA00}✿ Mythological
+{AAAAAA}mobs from Diana's {00AA00}Mythological Ritual{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FF5555}Minos Hunter{AAAAAA}, {FF5555}Siamese
+{FF5555}Lynx{AAAAAA}, {FF5555}Stranded Nymph{AAAAAA}, {FF5555}Cretan Bull
+
+{55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Harpy{AAAAAA}, {FF5555}Gaia Construct
+
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {FF5555}Minotaur{AAAAAA}, {FF5555}Minos Champion
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FF5555}Sphinx{AAAAAA}, {FF5555}Minos Inquisitor
+
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF5555}Manticore{AAAAAA}, {FF5555}King Minos
+=== Nadeshiko Dye
+{AAAAAA}Dropped from {AAAAAA}completing {FF55FF}Superpairs
+{AAAAAA}in the Experimentation Table{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}30k {AAAAAA}from {FFAA00}Supreme Experiments
+
+{55FF55}1{AAAAAA}/{55FF55}20k {AAAAAA}from {FF5555}Transcendent
+{FF5555}Experiments
+
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF}Metaphysical Experiments
+=== Necron Dye
+{55FF55}1{AAAAAA}/{55FF55}2.5k {AAAAAA}drop from {FF5555}Master Mode The
+{FF5555}Catacombs Floor VII{AAAAAA}.
+{555555}0.04% chance
+=== Nyanza Dye
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}drop from {AAAAAA}completing a Mining
+{AAAAAA}Commission{AAAAAA}.
+{555555}0.001% chance
+=== Pearlescent Dye
+{AAAAAA}Dropped from {AAAAAA}killing mobs in {AAAAAA} {FF55FF}The
+{FF55FF}End{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}5M {AAAAAA}from {FF5555}Enderman{AAAAAA}, {FF5555}Obsidian
+{FF5555}Defender{AAAAAA}, {FF5555}Seer{AAAAAA}, {FF5555}Endermite{AAAAAA}, {AA00AA}Zealot{AAAAAA},
+{AA00AA}Zealot Bruiser
+
+{55FF55}1{AAAAAA}/{55FF55}2.5M {AAAAAA}from {FF55FF}Voidling Extremist{AAAAAA},
+{FF5555}Voidling Fanatic{AAAAAA}, {FF5555}Nest Endermite
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {AA00AA}Special Zealot{AAAAAA}, {FF5555}End Stone
+{FF5555}Protector{AAAAAA}, {AAAAAA}Protector Dragon{AAAAAA}, {FFAA00}Old
+{FFAA00}Dragon{AAAAAA}, {55FFFF}Wise Dragon{AAAAAA}, {FF55FF}Unstable
+{FF55FF}Dragon{AAAAAA}, {FF5555}Strong Dragon{AAAAAA}, {FFFFFF}Young Dragon
+
+{55FF55}1{AAAAAA}/{55FF55}12.5k {AAAAAA}from {FFFF55}Superior Dragon
+=== Pelt Dye
+{AAAAAA}Dropped from {AAAAAA}killing Trapper Animals
+{AAAAAA}in the {AAAAAA} {FFFF55}Mushroom Desert{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FFFFFF}Trackable Animals
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {55FF55}Untrackable Animals
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {5555FF}Undetected Animals
+{55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {AA00AA}Endangered Animals
+{55FF55}1{AAAAAA}/{55FF55}2.5k {AAAAAA}from {FFAA00}Elusive Animals
+=== Periwinkle Dye
+{AAAAAA}Dropped from {AAAAAA}killing {AA00AA}Runic {AAAAAA}mobs{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}400k {AAAAAA}from {AAAAAA}killing Level 1-49 {AA00AA}Runic
+{AAAAAA}mobs
+
+{55FF55}1{AAAAAA}/{55FF55}200k {AAAAAA}from {AAAAAA}killing Level 50-99 {AA00AA}Runic
+{AAAAAA}mobs
+
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AAAAAA}killing Level 100-149
+{AA00AA}Runic {AAAAAA}mobs
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {AAAAAA}killing Level 150-199
+{AA00AA}Runic {AAAAAA}mobs
+
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {AAAAAA}killing Level 200+ {AA00AA}Runic
+{AAAAAA}mobs
+=== Pure Black Dye
+{AAAAAA}Can be purchased from the {55FFFF}Bits
+{55FFFF}Shop{AAAAAA} for {55FFFF}250,000 Bits{AAAAAA}.
+=== Pure White Dye
+{AAAAAA}Can be purchased from the {55FFFF}Bits
+{55FFFF}Shop{AAAAAA} for {55FFFF}250,000 Bits{AAAAAA}.
+=== Sangria Dye
+{AAAAAA}Dropped from {AAAAAA}killing a {AA0000}Riftstalker
+{AA0000}Bloodfiend{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {55FF55}Tier I
+{55FF55}1{AAAAAA}/{55FF55}20k {AAAAAA}from {FFFF55}Tier II
+{55FF55}1{AAAAAA}/{55FF55}15k {AAAAAA}from {FF5555}Tier III
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {AA0000}Tier IV
+{55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {AA00AA}Tier V
+=== Secret Dye
+{55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}drop from {AAAAAA}Dungeon Secrets{AAAAAA}.
+{555555}0.0004% chance
+=== Tentacle Dye
+{AAAAAA}Dropped from {AAAAAA}defeating {FF5555}Kuudra{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FF5555}Kuudra Basic Tier
+{55FF55}1{AAAAAA}/{55FF55}40k {AAAAAA}from {FF5555}Kuudra Hot Tier
+{55FF55}1{AAAAAA}/{55FF55}30k {AAAAAA}from {FF5555}Kuudra Burning Tier
+{55FF55}1{AAAAAA}/{55FF55}20k {AAAAAA}from {FF5555}Kuudra Fiery Tier
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF5555}Kuudra Infernal Tier
+=== Treasure Dye
+{AAAAAA}Dropped from {AAAAAA}fishing {FFAA00}Treasure{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {AA00AA*}GOOD {AAAAAA}Catches
+{55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFAA00*}GREAT {AAAAAA}Catches
+{55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF*}OUTSTANDING {AAAAAA}Catches
+=== Wild Strawberry Dye
+{AAAAAA}Dropped from {AAAAAA}farming crops{AAAAAA}.
+
+{55FF55}1{AAAAAA}/{55FF55}150M {AAAAAA}from {FFFFFF}Wild Rose{AAAAAA}, {FFFFFF}Sunflower{AAAAAA},
+{FFFFFF}Moonflower{AAAAAA}, {FFFFFF}Wheat{AAAAAA}, {FFFFFF}Pumpkin{AAAAAA}, {FFFFFF}Melon{AAAAAA},
+{FFFFFF}Carrot{AAAAAA}, {FFFFFF}Potato{AAAAAA}, {FFFFFF}Cocoa Beans{AAAAAA}, {FFFFFF}Red
+{FFFFFF}Mushroom{AAAAAA}, {FFFFFF}Brown Mushroom{AAAAAA}, {FFFFFF}Nether
+{FFFFFF}Wart{AAAAAA}, {FFFFFF}Sugar Cane{AAAAAA}, {FFFFFF}Cactus
+
+{55FF55}1{AAAAAA}/{55FF55}2.5k {AAAAAA}from {AAAAAA}serving {55FFFF}Vincent {AAAAAA}on your
+{55FF55}Garden

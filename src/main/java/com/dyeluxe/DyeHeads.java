@@ -55,8 +55,8 @@ final class DyeHeads {
 
 	private DyeHeads() {}
 
-	static Identifier get(String dyeName, int size) {
-		String key = dyeName + "|" + size;
+	static Identifier skin(String dyeName, boolean grey) {
+		String key = dyeName + (grey ? "|grey" : "|colour");
 		Identifier id = READY.get(key);
 		if (id != null) return id;
 		Long retry = RETRY_AT.get(key);
@@ -69,14 +69,24 @@ final class DyeHeads {
 					PENDING.remove(key);
 					return;
 				}
-				NativeImage img = draw(skin, size);
-				Identifier tid = Identifier.fromNamespaceAndPath("dyeluxe", "head/" + slug(dyeName) + "_" + size);
+				NativeImage img = new NativeImage(skin.w, skin.h, true);
+				for (int y = 0; y < skin.h; y++) {
+					for (int x = 0; x < skin.w; x++) {
+						int c = skin.at(x, y);
+						if (grey) {
+							int v = (int) Math.round(0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255) + 0.0722 * (c & 255));
+							c = c & 0xFF000000 | v << 16 | v << 8 | v;
+						}
+						img.setPixel(x, y, c);
+					}
+				}
+				Identifier tid = Identifier.fromNamespaceAndPath("dyeluxe", "menu_head/" + slug(dyeName) + (grey ? "_grey" : ""));
 				Minecraft.getInstance().execute(() -> {
-					Minecraft.getInstance().getTextureManager().register(tid, new DynamicTexture(() -> "Dyeluxe head " + dyeName, img));
+					Minecraft.getInstance().getTextureManager().register(tid, new DynamicTexture(() -> "Dyeluxe menu head " + dyeName, img));
 					READY.put(key, tid);
 				});
 			} catch (Exception e) {
-				LOGGER.warn("[Dyeluxe] Could not draw the {} head", dyeName, e);
+				LOGGER.warn("[Dyeluxe] Could not read the {} head", dyeName, e);
 				RETRY_AT.put(key, System.nanoTime() + 30_000_000_000L);
 				PENDING.remove(key);
 			}
