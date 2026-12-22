@@ -10,6 +10,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		DyeCollection.load();
 		DyeSources.load();
 		NeuRepo.load(false);
+		Hypixel.init();
 		PlayerRank.init();
 		DyePurchase.init();
 		DyeJingle.init();

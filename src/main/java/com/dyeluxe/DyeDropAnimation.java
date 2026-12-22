@@ -35,6 +35,7 @@ public final class DyeDropAnimation {
 	private static boolean fromServer;
 
 	public static boolean onServerMessage(Component message) {
+		if (!Hypixel.featuresOn()) return true;
 		fromServer = true;
 		try {
 			return onGameMessage(message);

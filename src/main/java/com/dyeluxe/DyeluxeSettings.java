@@ -24,6 +24,7 @@ final class DyeluxeSettings {
 	private static boolean auraOthers = true;
 	private static boolean autoScreenshot = true;
 	private static boolean testsToOthers = false;
+	private static boolean workOutside = false;
 	private static String accentDye = "";
 
 	private DyeluxeSettings() {}
@@ -74,6 +75,19 @@ final class DyeluxeSettings {
 
 	static void setTestsToOthers(boolean on) {
 		testsToOthers = on;
+		save();
+	}
+
+	static boolean workOutside() {
+		return devMode && workOutside;
+	}
+
+	static boolean workOutsideSwitch() {
+		return workOutside;
+	}
+
+	static void setWorkOutside(boolean on) {
+		workOutside = on;
 		save();
 	}
 
@@ -139,6 +153,7 @@ final class DyeluxeSettings {
 		auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
 		autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
 		testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
+		workOutside = Boolean.parseBoolean(p.getProperty("workOutside", "false"));
 	}
 
 	private static void save() {
@@ -153,6 +168,7 @@ final class DyeluxeSettings {
 		p.setProperty("auraOthers", String.valueOf(auraOthers));
 		p.setProperty("autoScreenshot", String.valueOf(autoScreenshot));
 		p.setProperty("testsToOthers", String.valueOf(testsToOthers));
+		p.setProperty("workOutside", String.valueOf(workOutside));
 		SafeFile.save(SafeFile.config(FILE), p, "Dyeluxe settings (change them in game with /dyeluxe)");
 	}
 }

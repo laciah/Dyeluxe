@@ -39,6 +39,7 @@ public final class PlayerRank {
 	private static volatile Instant learnedAt;
 	private static volatile String learnedFrom;
 	private static boolean sessionReported;
+	private static boolean borrowed;
 	private static volatile Component pendingReport;
 
 	private PlayerRank() {}
@@ -49,12 +50,21 @@ public final class PlayerRank {
 	public static void init() {
 		load();
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-			var server = client.getCurrentServer();
-			if (server == null || !server.ip.toLowerCase(java.util.Locale.ROOT).contains("hypixel")) return;
+			if (borrowed) giveBack();
+			if (!Hypixel.here()) return;
 			sessionReported = false;
 			int id = ++joinId;
 			client.execute(() -> tryTab(id, 1));
 		});
+	}
+
+	static void giveBack() {
+		borrowed = false;
+		runs = null;
+		learnedFor = null;
+		learnedAt = null;
+		learnedFrom = null;
+		load();
 	}
 
 	private static void tryTab(int id, int attempt) {
@@ -154,7 +164,8 @@ public final class PlayerRank {
 				runs = List.copyOf(found);
 				learnedFor = name;
 				learnedFrom = from;
-				save();
+				if (Hypixel.canStore()) save();
+				else borrowed = true;
 				LOGGER.info("[Dyeluxe] Learned your rank from {}: {}", from, String.join("", found.stream().map(Run::text).toList()));
 			}
 

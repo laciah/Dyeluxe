@@ -37,20 +37,24 @@ public final class DyeCollection {
 	}
 
 	public static void onItems(List<ItemStack> items) {
+		if (!Hypixel.canStore()) return;
 		boolean changed = false;
 		for (ItemStack s : items) changed |= read(s);
 		if (changed) save();
 	}
 
 	public static void onItem(ItemStack s) {
+		if (!Hypixel.canStore()) return;
 		if (read(s)) save();
 	}
 
 	static void onDye(Component name, List<Component> lore) {
+		if (!Hypixel.canStore()) return;
 		if (read(name, lore)) save();
 	}
 
 	public static synchronized void ownDrop(String dye) {
+		if (!Hypixel.canStore()) return;
 		long now = System.nanoTime();
 		forgetOld(now);
 		long[] d = waiting.remove(dye);
@@ -63,6 +67,7 @@ public final class DyeCollection {
 	}
 
 	public static synchronized void archfiendDice(String dye, boolean doubled) {
+		if (!Hypixel.canStore()) return;
 		long now = System.nanoTime();
 		forgetOld(now);
 		if (recent.remove(dye) != null) {

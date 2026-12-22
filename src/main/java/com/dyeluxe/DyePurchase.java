@@ -51,7 +51,7 @@ public final class DyePurchase {
 
 	public static void init() {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-			if (overlay) return;
+			if (overlay || !Hypixel.featuresOn()) return;
 			String plain = DyeluxeText.plain(message);
 			if (DyeluxeText.isOwn(plain)) return;
 			onServerLine(plain);
@@ -231,9 +231,7 @@ public final class DyePurchase {
 	}
 
 	static String magicFindIcon() {
-		var server = Minecraft.getInstance().getCurrentServer();
-		boolean hypixel = server != null && server.ip.toLowerCase(java.util.Locale.ROOT).contains("hypixel");
-		return hypixel ? String.valueOf((char) 0xE01A) : "★";
+		return Hypixel.here() ? String.valueOf((char) 0xE01A) : "★";
 	}
 
 	static ChatFormatting dyeColor(String dye) {

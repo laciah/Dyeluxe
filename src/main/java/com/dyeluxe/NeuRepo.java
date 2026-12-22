@@ -91,7 +91,6 @@ public final class NeuRepo {
 
 	public static State state() { return state; }
 	public static int dyeCount() { return textures.size(); }
-	public static String commit() { return commit; }
 	public static String shortCommit() { return commit == null ? "none" : commit.substring(0, Math.min(7, commit.length())); }
 	public static String source() { return source; }
 	public static Instant loadedAt() { return loadedAt; }

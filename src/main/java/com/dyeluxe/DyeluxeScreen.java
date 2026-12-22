@@ -54,12 +54,14 @@ final class DyeluxeScreen extends Screen {
 			"Oasis Dye", "Ocean Dye", "Pastel Sky Dye", "Portal Dye", "Red Tulip Dye", "Rose Dye", "Sludge Dye",
 			"Snowflake Dye", "Spirit Dye", "Spooky Dye", "Sunflower Dye", "Sunset Dye", "Warden Dye");
 
-	private static final int TAB_COMPENDIUM = 0, TAB_VISUALS = 1, TAB_EXTRAS = 2, TAB_SETTINGS = 3, TABS = 4;
+	private static final int TAB_COMPENDIUM = 0, TAB_VISUALS = 1, TAB_SLAYERS = 2, TAB_DUNGEONS = 3, TAB_EXTRAS = 4, TAB_SETTINGS = 5, TABS = 6;
 	private static final int HH = 30, SW = 105, RH = 24;
 	private static final Identifier BOOK = Identifier.fromNamespaceAndPath("minecraft", "textures/item/book.png");
 	private static final Identifier STAR = Identifier.fromNamespaceAndPath("minecraft", "textures/item/nether_star.png");
 	private static final Identifier TORCH = Identifier.fromNamespaceAndPath("minecraft", "textures/block/redstone_torch.png");
 	private static final Identifier ROCKET = Identifier.fromNamespaceAndPath("minecraft", "textures/item/firework_rocket.png");
+	private static final Identifier SWORD = Identifier.fromNamespaceAndPath("minecraft", "textures/item/iron_sword.png");
+	private static final Identifier BOW = Identifier.fromNamespaceAndPath("minecraft", "textures/item/bow.png");
 
 	private record Entry(String name, int color) {}
 
@@ -85,7 +87,7 @@ final class DyeluxeScreen extends Screen {
 	}
 
 	private final Field accentField = new Field();
-	private final Field[] fields = {new Field(), new Field(), new Field(), new Field()};
+	private final Field[] fields = {new Field(), new Field(), new Field(), new Field(), new Field(), new Field()};
 	private static final int[] pageScroll = new int[TABS];
 	private static final double[] shownScroll = new double[TABS];
 	private int pageMax, contY1, contY2;
@@ -122,6 +124,10 @@ final class DyeluxeScreen extends Screen {
 
 	DyeluxeScreen() {
 		super(Component.literal("Dyeluxe"));
+		if (openDye == null) {
+			pageScroll[TAB_COMPENDIUM] = 0;
+			shownScroll[TAB_COMPENDIUM] = 0;
+		}
 		loadDyes();
 		applyAccent();
 	}
@@ -371,6 +377,8 @@ final class DyeluxeScreen extends Screen {
 		return Component.literal(switch (i) {
 			case TAB_COMPENDIUM -> "Compendium";
 			case TAB_VISUALS -> "Effects";
+			case TAB_SLAYERS -> "Slayers";
+			case TAB_DUNGEONS -> "Dungeons";
 			case TAB_EXTRAS -> "Extras";
 			default -> "Settings";
 		});
@@ -672,7 +680,7 @@ final class DyeluxeScreen extends Screen {
 		rise(g, openPart(OPEN_TABS, OPEN_PART_MS), () -> textAt(g, logoWord("DYELUXE"), ox() + u(12), oy() + (u(HH) - 8 * (k + 1)) / 2, k + 1, 0xFFFFFFFF, true));
 		drawTabs(g);
 		rise(g, openPart(OPEN_TABS + TABS * OPEN_STEP, OPEN_PART_MS), () -> {
-			if (onDyePage()) hideSearch();
+			if (onDyePage() || comingSoon(tab)) hideSearch();
 			else drawSearch(g, ox2() - u(30) - u(120), oy() + (u(HH) - u(16) - 2) / 2);
 			boolean over = !open && !animOpen && overClose();
 			text(g, Component.literal("x"), closeX(), closeY(), over ? C_TAB_TEXT_SEL : C_TAB_TEXT, true);
@@ -789,7 +797,7 @@ final class DyeluxeScreen extends Screen {
 			g.blit(RenderPipelines.GUI_TEXTURED, skin, x + o, y + o, 40f, 8f, f, f, 8, 8, 64, 64, color);
 			return;
 		}
-		Identifier tex = i == TAB_COMPENDIUM ? BOOK : i == TAB_VISUALS ? STAR : i == TAB_EXTRAS ? ROCKET : TORCH;
+		Identifier tex = i == TAB_COMPENDIUM ? BOOK : i == TAB_VISUALS ? STAR : i == TAB_SLAYERS ? SWORD : i == TAB_DUNGEONS ? BOW : i == TAB_EXTRAS ? ROCKET : TORCH;
 		int[] n = nudge(tex);
 		g.blit(RenderPipelines.GUI_TEXTURED, tex, x + u(n[0]), y + u(n[1]), 0f, 0f, s, s, 16, 16, 16, 16, color);
 	}
@@ -1015,6 +1023,10 @@ final class DyeluxeScreen extends Screen {
 				.append(Component.literal("Dark Purple").withStyle(DyePurchase.dyeColor("Dark Purple Dye"))).append(" dyes.");
 	}
 
+	private static boolean comingSoon(int t) {
+		return t == TAB_SLAYERS || t == TAB_DUNGEONS;
+	}
+
 	private List<Group> groups(int t) {
 		List<Group> all = new ArrayList<>();
 		if (t == TAB_VISUALS) {
@@ -1046,6 +1058,8 @@ final class DyeluxeScreen extends Screen {
 			if (DyeluxeSettings.devMode()) {
 				dev.add(new Opt("others_tests", "Tests to Other Mods", Kind.SWITCH,
 						Component.literal("Lets other mods see /dyeluxe test drops. They count them as real drops.")));
+				dev.add(new Opt("work_outside", "Work Outside of SkyBlock", Kind.SWITCH,
+						Component.literal("Lets the features work in singleplayer and on other servers too.")));
 			}
 			all.add(new Group("Developer", 1, dev));
 		}
@@ -1072,6 +1086,7 @@ final class DyeluxeScreen extends Screen {
 			case "bought" -> DyeluxeSettings.animateBought();
 			case "dev" -> DyeluxeSettings.devMode();
 			case "others_tests" -> DyeluxeSettings.testsToOthersSwitch();
+			case "work_outside" -> DyeluxeSettings.workOutsideSwitch();
 			case "shot" -> DyeluxeSettings.autoScreenshot();
 			case "obtained" -> obtainedOnly;
 			default -> false;
@@ -1087,6 +1102,7 @@ final class DyeluxeScreen extends Screen {
 			case "bought" -> DyeluxeSettings.setAnimateBought(!DyeluxeSettings.animateBought());
 			case "dev" -> DyeluxeSettings.setDevMode(!DyeluxeSettings.devMode());
 			case "others_tests" -> DyeluxeSettings.setTestsToOthers(!DyeluxeSettings.testsToOthersSwitch());
+			case "work_outside" -> DyeluxeSettings.setWorkOutside(!DyeluxeSettings.workOutsideSwitch());
 			case "shot" -> DyeluxeSettings.setAutoScreenshot(!DyeluxeSettings.autoScreenshot());
 			case "obtained" -> obtainedOnly = !obtainedOnly;
 			default -> { }
@@ -1146,6 +1162,12 @@ final class DyeluxeScreen extends Screen {
 			anX1 = anY1 = anX2 = anY2 = 0;
 		}
 		int x1 = pageL(), x2 = contentR();
+		if (comingSoon(tab)) {
+			if (live) pageMax = 0;
+			Component soon = Component.literal("Coming soon");
+			rise(g, openPart(openRows(), OPEN_PART_MS), () -> text(g, soon, (ox() + u(SW) + ox2() - textW(soon)) / 2, (railTop() + oy2() - u(8)) / 2, C_COUNT, true));
+			return;
+		}
 		int half = (x2 - x1 - u(24)) / 2;
 		List<Group> gs = groups(tab);
 		boolean narrow = optionsWidth(gs) > half;
