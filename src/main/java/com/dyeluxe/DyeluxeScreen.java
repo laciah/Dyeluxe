@@ -40,7 +40,7 @@ final class DyeluxeScreen extends Screen {
 	private static final int C_HDR = 0xFF0A0B0C, C_RAIL_EDGE = 0xFF1F2125, C_RAIL_SPLIT = 0xFF26282C, C_ICON_DIM = 0xFF808080;
 	private static final int C_SEARCH_BG = 0xFF0B0C0E, C_SEARCH_LINE = 0xFF34373D, C_SEARCH_HOVER = 0xFF4A4E57, C_SEARCH_FOCUS = 0xFF5A5E67;
 	private static final int C_SEARCH_HINT = 0xFF5D6068, C_TYPED = 0xFFE8E8EA, C_CARET = 0xFFB5B7BD, C_COUNT = 0xFF6F727A;
-	private static final int C_SEC_LINE = 0xFF3A3D44, C_NAME = 0xFFE8E8EA, C_HINT = 0xFF6A6D75;
+	private static final int C_SEC_LINE = 0xFF3A3D44, C_NAME = 0xFFE8E8EA;
 	private static final int C_SW_OFF = 0xFF2A2D33, C_KNOB_OFF = 0xFF8A8D95, C_KNOB_ON = 0xFFF2F2F4;
 	private static final int C_PILL = 0xFF1C1E22, C_PILL_HOVER = 0xFF24272C, C_ARROW = 0xFF8A8D95, C_ARROW_HOVER = 0xFFE8E8EA;
 	private static final int C_PANEL = 0xFF15171A, C_PANEL_LINE = 0xFF3A3E46, C_ROW_HOVER = 0xFF1F2227, C_ROW_TEXT = 0xFFB5B7BD;
@@ -691,6 +691,7 @@ final class DyeluxeScreen extends Screen {
 			g.nextStratum();
 			drawTooltip(g);
 		}
+		drawHint(g, tab != TAB_COMPENDIUM && prevTab < 0 && !opening && !open && !animOpen);
 		pose.popMatrix();
 	}
 
@@ -1124,26 +1125,31 @@ final class DyeluxeScreen extends Screen {
 		return Math.max(u(96), u(10) + textW(ddLabel(o)) + u(6 + 7 + 2 + 7)) + 2;
 	}
 
-	private int rowHeight(Opt o, int colW) {
-		return u(8 + 18 + 3 + 4) + wrap(o.hint(), Math.max(40, colW / k)).size() * u(11);
+	private static final int OPT_ROW = 26, OPT_TITLE = 16, OPT_GAP = 18, OPT_PAD = 4, HINT_W = 200;
+
+	private int groupHeight(Group grp) {
+		return u(OPT_TITLE + OPT_ROW * grp.opts().size());
 	}
 
-	private int groupHeight(Group grp, int colW) {
-		int h = u(15);
-		for (Opt o : grp.opts()) h += rowHeight(o, colW);
-		return h;
+	private int optionsWidth(List<Group> gs) {
+		int w = 0;
+		for (Group grp : gs) for (Opt o : grp.opts()) w = Math.max(w, textW(o.name()) + u(8) + (o.kind() == Kind.SWITCH ? u(26) : pillW(o)));
+		return w;
 	}
 
 	private void drawOptions(GuiGraphicsExtractor g) {
 		drawStrip(g);
 		if (live) {
+			hoverOpt = null;
 			hits.clear();
 			ddX1 = ddY1 = ddX2 = ddY2 = 0;
 			anX1 = anY1 = anX2 = anY2 = 0;
 		}
 		int x1 = pageL(), x2 = contentR();
-		int colGap = u(24), colW = (x2 - x1 - colGap) / 2;
+		int half = (x2 - x1 - u(24)) / 2;
 		List<Group> gs = groups(tab);
+		boolean narrow = optionsWidth(gs) > half;
+		int colW = narrow ? x2 - x1 : half;
 		if (gs.isEmpty()) {
 			if (live) pageMax = 0;
 			text(g, Component.literal("No options match"), x1, contY1 + u(4), C_COUNT, false);
@@ -1152,34 +1158,38 @@ final class DyeluxeScreen extends Screen {
 		int[] colH = new int[2];
 		int[] count = new int[2];
 		for (Group grp : gs) {
-			colH[grp.col()] += groupHeight(grp, colW) + (count[grp.col()]++ > 0 ? u(14) : 0);
+			int c = narrow ? 0 : grp.col();
+			colH[c] += groupHeight(grp) + (count[c]++ > 0 ? u(OPT_GAP) : 0);
 		}
 		int contentH = Math.max(colH[0], colH[1]);
 		int sc = scrollFor(contentH);
 
-		clip(g, x1 - u(2), contY1, pageR(), contY2);
+		clip(g, x1 - u(OPT_PAD), contY1, pageR(), contY2);
 		int[] y = {contY1 - sc, contY1 - sc};
 		for (Group grp : gs) {
-			int c = grp.col(), cx = c == 0 ? x1 : x2 - colW, at = y[c];
-			y[c] += groupHeight(grp, colW) + u(14);
+			int c = narrow ? 0 : grp.col(), cx = c == 0 ? x1 : x2 - colW, at = y[c];
+			y[c] += groupHeight(grp) + u(OPT_GAP);
 			rise(g, openPart(openRows() + c * OPEN_ROW_STEP, OPEN_PART_MS + 20), () -> drawGroup(g, grp, cx, cx + colW, at));
 		}
 		g.disableScissor();
 		rise(g, openPart(openRows(), OPEN_PART_MS), () -> scrollbar(g, contentH));
 	}
 
-	private int drawGroup(GuiGraphicsExtractor g, Group grp, int x1, int x2, int y) {
-		text(g, Component.literal(grp.title().toUpperCase(Locale.ROOT)), x1, y, dye2, false);
-		fill(g, x1, y + u(13), x2, y + u(14), C_SEC_LINE);
-		y += u(15);
-		int wrap = Math.max(40, (x2 - x1) / k);
-		boolean pageHover = !open && !animOpen && live && in(x1 - u(2), contY1, x2 + u(2), contY2);
+	private void drawGroup(GuiGraphicsExtractor g, Group grp, int x1, int x2, int y) {
+		text(g, Component.literal(grp.title()), x1, y, dye2, true);
+		y += u(OPT_TITLE);
+		int left = x1 - u(OPT_PAD), right = x2 + u(OPT_PAD), rowH = u(OPT_ROW);
+		boolean pageHover = !open && !animOpen && live && in(left, contY1, right, contY2);
 		for (Opt o : grp.opts()) {
-			int top = y + u(8);
+			int top = y + u(4);
+			boolean over = pageHover && in(left, y, right, y + rowH);
+			if (over) hoverOpt = o;
+			double lit = glow(o.key(), over);
+			if (lit > 0) fillRound(g, left, y, right, y + rowH, u(3), mix(C_BG, C_ROW_HOVER, lit));
 			text(g, Component.literal(o.name()), x1, top + u(5), C_NAME, true);
 			if (o.kind() == Kind.SWITCH) {
 				toggle(g, x2 - u(26), top + u(2), anim(o.key()));
-				if (live) hits.add(new Hit(x1 - u(2), top - u(4), x2 + u(2), top + u(22), o.key()));
+				if (live) hits.add(new Hit(left, y, right, y + rowH, o.key()));
 			} else {
 				int w = pillW(o), dx1 = x2 - w, dy1 = top + (u(18) - u(16) - 2) / 2, dy2 = dy1 + u(16) + 2;
 				boolean isOpen = o.kind() == Kind.ANIMATION ? animOpen : open;
@@ -1197,12 +1207,43 @@ final class DyeluxeScreen extends Screen {
 					ddY2 = dy2;
 				}
 			}
-			int hy = top + u(18) + u(3);
-			List<FormattedCharSequence> lines = wrap(o.hint(), wrap);
-			for (int l = 0; l < lines.size(); l++) text(g, lines.get(l), x1, hy + l * u(11) + u(1), C_HINT, false);
-			y = hy + lines.size() * u(11) + u(4);
+			y += rowH;
 		}
-		return y;
+	}
+
+	private Opt hoverOpt, hintOpt;
+	private double hintAlpha;
+	private final Map<String, Double> glows = new HashMap<>();
+
+	private double glow(String key, boolean over) {
+		double cur = glows.getOrDefault(key, 0.0);
+		if (live) {
+			cur += ((over ? 1 : 0) - cur) * (1 - Math.exp(-dtNow * 18));
+			if (cur < 0.01) cur = 0;
+			glows.put(key, cur);
+		}
+		return cur;
+	}
+
+	private void drawHint(GuiGraphicsExtractor g, boolean allowed) {
+		Opt now = allowed ? hoverOpt : null;
+		if (now != null) hintOpt = now;
+		hintAlpha = allowed ? hintAlpha + ((now != null ? 1 : 0) - hintAlpha) * (1 - Math.exp(-dtNow * 18)) : 0;
+		if (hintOpt == null || hintAlpha < 0.02) return;
+		List<FormattedCharSequence> lines = wrap(hintOpt.hint(), HINT_W);
+		int tw = 0;
+		for (FormattedCharSequence l : lines) tw = Math.max(tw, font.width(l) * k);
+		int w = tw + u(18) + 2, h = lines.size() * u(12) + u(12) + 2;
+		int x = (int) mouseRX + u(4), y = (int) mouseRY + u(5);
+		if (x + w > screenW - u(4)) x = Math.max(u(4), screenW - u(4) - w);
+		if (y + h > screenH - u(4)) y = Math.max(u(4), (int) mouseRY - u(3) - h);
+		g.nextStratum();
+		double was = fade;
+		fade = hintAlpha;
+		fillRound(g, x - 1, y - 1, x + w + 1, y + h + 1, u(4) + 1, C_OUTER);
+		frame(g, x, y, x + w, y + h, u(4), C_PANEL_LINE, C_PANEL);
+		for (int l = 0; l < lines.size(); l++) text(g, lines.get(l), x + 1 + u(9), y + 1 + u(8) + l * u(12), C_ROW_TEXT, true);
+		fade = was;
 	}
 
 	private void pill(GuiGraphicsExtractor g, Opt o, int x1, int y1, int x2, int y2, boolean hover, boolean isOpen) {
