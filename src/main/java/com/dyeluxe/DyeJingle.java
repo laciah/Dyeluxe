@@ -1,23 +1,16 @@
 package com.dyeluxe;
 
-import java.lang.reflect.Field;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.dyeluxe.mixin.SoundManagerAccessor;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.resources.sounds.Sound;
-import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 
 public final class DyeJingle {
-	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
-
 	private static final float VOLUME = 1.0f;
 
 	private static final float[][] NOTES = {
@@ -115,22 +108,9 @@ public final class DyeJingle {
 	}
 
 	public static void preload(Minecraft client) {
-		try {
-			SoundManager manager = client.getSoundManager();
-			WeighedSoundEvents event = manager.getSoundEvent(SoundEvents.NOTE_BLOCK_PLING.value().location());
-			if (event == null) return;
-			Sound sound = event.getSound(RandomSource.create());
-
-			for (Field field : SoundManager.class.getDeclaredFields()) {
-				if (field.getType() == SoundEngine.class) {
-					field.setAccessible(true);
-					((SoundEngine) field.get(manager)).requestPreload(sound);
-					return;
-				}
-			}
-		} catch (Exception e) {
-			LOGGER.warn("[Dyeluxe] Could not preload the dye jingle sound", e);
-		}
+		SoundManager manager = client.getSoundManager();
+		WeighedSoundEvents event = manager.getSoundEvent(SoundEvents.NOTE_BLOCK_PLING.value().location());
+		if (event != null) ((SoundManagerAccessor) manager).dyeluxe$engine().requestPreload(event.getSound(RandomSource.create()));
 	}
 
 	private static void playTick(Minecraft client, int tick) {

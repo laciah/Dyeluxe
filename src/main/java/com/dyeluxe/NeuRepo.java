@@ -27,16 +27,16 @@ import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.fabricmc.loader.api.FabricLoader;
-
 public final class NeuRepo {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
 
 	private static final String REPO = "NotEnoughUpdates/NotEnoughUpdates-REPO";
 	private static final String BRANCH = "master";
 	private static final String USER_AGENT = "Dyeluxe-Mod (Fabric)";
-	private static final String API = System.getProperty("dyeluxe.githubApi", "https://api.github.com");
-	private static final String RAW = System.getProperty("dyeluxe.githubRaw", "https://raw.githubusercontent.com");
+	private static final String API = "https://api.github.com";
+	private static final String RAW = "https://raw.githubusercontent.com";
+
+	private static final int MAX_FILE = 1 << 20, MAX_LIST = 32 << 20;
 
 	private static final Pattern TEXTURE_VALUE = Pattern.compile("Value:\"([A-Za-z0-9+/=]+)\"");
 	private static final Pattern HEX = Pattern.compile("#([0-9A-Fa-f]{6})");
@@ -98,9 +98,7 @@ public final class NeuRepo {
 	public static String lastError() { return lastError; }
 	public static int lastDownloaded() { return lastDownloaded; }
 	public static Path cacheFile() {
-		String override = System.getProperty("dyeluxe.cacheDir");
-		Path dir = override != null ? Path.of(override) : FabricLoader.getInstance().getConfigDir().resolve("dyeluxe");
-		return dir.resolve("neu-dyes.json");
+		return SafeFile.config("neu-dyes.json");
 	}
 
 	public static synchronized CompletableFuture<Void> load(boolean force) {
@@ -118,8 +116,9 @@ public final class NeuRepo {
 		Map<String, Dye> cached;
 		String cachedCommit;
 		try {
-			cached = readCache();
-			cachedCommit = cachedCommit();
+			JsonObject root = readCacheRoot();
+			cached = readCache(root);
+			cachedCommit = cachedCommit(root);
 		} catch (RuntimeException e) {
 			LOGGER.warn("[Dyeluxe] NEU cache unreadable, downloading again", e);
 			cached = Map.of();
@@ -214,14 +213,14 @@ public final class NeuRepo {
 	}
 
 	private static String fetchLatestCommit() throws IOException, InterruptedException {
-		String body = get(API + "/repos/" + REPO + "/commits/" + BRANCH, "application/vnd.github.sha");
+		String body = get(API + "/repos/" + REPO + "/commits/" + BRANCH, "application/vnd.github.sha", MAX_FILE);
 		String sha = body.trim();
 		if (!sha.matches("[0-9a-f]{40}")) throw new IOException("Unexpected commit response from GitHub");
 		return sha;
 	}
 
 	private static Map<String, String> fetchDyeFileList(String atCommit) throws IOException, InterruptedException {
-		String body = get(API + "/repos/" + REPO + "/git/trees/" + atCommit + ":items", "application/vnd.github+json");
+		String body = get(API + "/repos/" + REPO + "/git/trees/" + atCommit + ":items", "application/vnd.github+json", MAX_LIST);
 		JsonObject tree = JsonParser.parseString(body).getAsJsonObject();
 		Map<String, String> files = new HashMap<>();
 
@@ -240,7 +239,7 @@ public final class NeuRepo {
 	}
 
 	private static Dye fetchDye(String atCommit, String path, String sha) throws IOException, InterruptedException {
-		String body = get(RAW + "/" + REPO + "/" + atCommit + "/items/" + path, null);
+		String body = get(RAW + "/" + REPO + "/" + atCommit + "/items/" + path, null, MAX_FILE);
 		JsonObject item = JsonParser.parseString(body).getAsJsonObject();
 
 		String displayName = item.get("displayname").getAsString();
@@ -258,13 +257,13 @@ public final class NeuRepo {
 		return new Dye(sha, name, texture.group(1), color, hex.find() ? Integer.parseInt(hex.group(1), 16) : -1);
 	}
 
-	private static String get(String url, String accept) throws IOException, InterruptedException {
+	private static String get(String url, String accept, int limit) throws IOException, InterruptedException {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
 				.timeout(Duration.ofSeconds(30))
 				.header("User-Agent", USER_AGENT);
 		if (accept != null) request.header("Accept", accept);
 
-		HttpResponse<String> response = HTTP.send(request.GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+		HttpResponse<String> response = HTTP.send(request.GET().build(), HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), limit));
 		int status = response.statusCode();
 
 		if (status == 403 || status == 429) {
@@ -274,14 +273,12 @@ public final class NeuRepo {
 		return response.body();
 	}
 
-	private static String cachedCommit() {
-		JsonObject root = readCacheRoot();
+	private static String cachedCommit(JsonObject root) {
 		return root != null && root.has("commit") && !root.get("commit").isJsonNull() ? root.get("commit").getAsString() : null;
 	}
 
-	private static Map<String, Dye> readCache() {
+	private static Map<String, Dye> readCache(JsonObject root) {
 		Map<String, Dye> dyes = new HashMap<>();
-		JsonObject root = readCacheRoot();
 		if (root == null || !root.has("dyes")) return dyes;
 
 		for (JsonElement element : root.getAsJsonArray("dyes")) {
@@ -329,10 +326,7 @@ public final class NeuRepo {
 		root.add("dyes", list);
 
 		try {
-			Files.createDirectories(cacheFile().getParent());
-			Path tmp = cacheFile().resolveSibling("neu-dyes.json.tmp");
-			Files.writeString(tmp, GSON.toJson(root));
-			Files.move(tmp, cacheFile(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+			SafeFile.write(cacheFile(), GSON.toJson(root));
 		} catch (IOException e) {
 			LOGGER.warn("[Dyeluxe] Could not write cache {}", cacheFile(), e);
 		}

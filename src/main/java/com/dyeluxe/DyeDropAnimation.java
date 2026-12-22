@@ -32,22 +32,18 @@ public final class DyeDropAnimation {
 
 	private DyeDropAnimation() {}
 
-	public static void init() {
-	}
-
 	private static boolean fromServer;
 
 	public static boolean onServerMessage(Component message) {
 		fromServer = true;
 		try {
-			return onGameMessage(message, false);
+			return onGameMessage(message);
 		} finally {
 			fromServer = false;
 		}
 	}
 
-	public static boolean onGameMessage(Component message, boolean overlay) {
-		if (overlay) return true;
+	public static boolean onGameMessage(Component message) {
 		boolean show = decide(message);
 		if (show) {
 			PiratePopup.flushBlank();
@@ -184,12 +180,16 @@ public final class DyeDropAnimation {
 	}
 
 	static int hexOf(String dyeName) {
+		return hexOf(dyeName, 0xFFFFFF);
+	}
+
+	static int hexOf(String dyeName, int fallback) {
 		Integer hex = NeuRepo.hexes().get(dyeName);
 		if (hex != null) return hex;
 		Character code = NeuRepo.color(dyeName);
 		net.minecraft.ChatFormatting f = code == null ? null : net.minecraft.ChatFormatting.getByCode(code);
 		net.minecraft.network.chat.TextColor tc = f == null ? null : net.minecraft.network.chat.TextColor.fromLegacyFormat(f);
-		return tc != null ? tc.getValue() : 0xFFFFFF;
+		return tc != null ? tc.getValue() : fallback;
 	}
 
 	static ItemStack createDyeStack(String dyeName) {
@@ -206,7 +206,7 @@ public final class DyeDropAnimation {
 		PropertyMap properties = ExtraCodecs.PROPERTY_MAP
 				.parse(JsonOps.INSTANCE, JsonParser.parseString("[{\"name\":\"textures\",\"value\":\"" + texture + "\"}]"))
 				.getOrThrow();
-		return new GameProfile(UUID.nameUUIDFromBytes(dyeName.getBytes()), "dye", properties);
+		return new GameProfile(UUID.nameUUIDFromBytes(dyeName.getBytes(java.nio.charset.StandardCharsets.UTF_8)), "dye", properties);
 	}
 
 	public static void prefetch(String dyeName) {

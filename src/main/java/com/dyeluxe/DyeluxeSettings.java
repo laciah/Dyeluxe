@@ -1,20 +1,9 @@
 package com.dyeluxe;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Properties;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import net.fabricmc.loader.api.FabricLoader;
-
 final class DyeluxeSettings {
-	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
-
+	private static final String FILE = "settings.properties";
 	private static boolean devMode;
 
 	enum Animation {
@@ -36,7 +25,6 @@ final class DyeluxeSettings {
 	private static boolean autoScreenshot = true;
 	private static boolean testsToOthers = false;
 	private static String accentDye = "";
-
 
 	private DyeluxeSettings() {}
 
@@ -134,33 +122,23 @@ final class DyeluxeSettings {
 		save();
 	}
 
-	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("dyeluxe").resolve("settings.properties");
-	}
-
 	static void load() {
-		Path file = file();
-		if (!Files.exists(file)) return;
-		Properties p = new Properties();
-		try (Reader in = Files.newBufferedReader(file)) {
-			p.load(in);
-			devMode = Boolean.parseBoolean(p.getProperty("devMode", "false"));
-			accentDye = p.getProperty("accentDye", "");
-			try {
-				animation = Animation.valueOf(p.getProperty("dropAnimation", "TOTEM").toUpperCase(java.util.Locale.ROOT));
-			} catch (IllegalArgumentException e) {
-				animation = Animation.TOTEM;
-			}
-			auraParticles = Boolean.parseBoolean(p.getProperty("auraParticles", "true"));
-			animateBought = Boolean.parseBoolean(p.getProperty("animateBought", "true"));
-			purchaseMessage = Boolean.parseBoolean(p.getProperty("purchaseMessage", "true"));
-			hideDropMessage = Boolean.parseBoolean(p.getProperty("hideDropMessage", "true"));
-			auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
-			autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
-			testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
-		} catch (IOException | IllegalArgumentException e) {
-			LOGGER.warn("[Dyeluxe] Ignoring unreadable {}", file, e);
+		Properties p = SafeFile.load(SafeFile.config(FILE));
+		if (p == null) return;
+		devMode = Boolean.parseBoolean(p.getProperty("devMode", "false"));
+		accentDye = p.getProperty("accentDye", "");
+		try {
+			animation = Animation.valueOf(p.getProperty("dropAnimation", "TOTEM").toUpperCase(java.util.Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			animation = Animation.TOTEM;
 		}
+		auraParticles = Boolean.parseBoolean(p.getProperty("auraParticles", "true"));
+		animateBought = Boolean.parseBoolean(p.getProperty("animateBought", "true"));
+		purchaseMessage = Boolean.parseBoolean(p.getProperty("purchaseMessage", "true"));
+		hideDropMessage = Boolean.parseBoolean(p.getProperty("hideDropMessage", "true"));
+		auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
+		autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
+		testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
 	}
 
 	private static void save() {
@@ -175,19 +153,6 @@ final class DyeluxeSettings {
 		p.setProperty("auraOthers", String.valueOf(auraOthers));
 		p.setProperty("autoScreenshot", String.valueOf(autoScreenshot));
 		p.setProperty("testsToOthers", String.valueOf(testsToOthers));
-		try {
-			Files.createDirectories(file().getParent());
-			java.nio.file.Path tmp = file().resolveSibling(file().getFileName() + ".tmp");
-			try (Writer out = Files.newBufferedWriter(tmp)) {
-				p.store(out, "Dyeluxe settings (change them in game with /dyeluxe)");
-			}
-			try {
-				Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-			} catch (java.nio.file.AtomicMoveNotSupportedException e) {
-				Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-			}
-		} catch (IOException e) {
-			LOGGER.warn("[Dyeluxe] Could not save {}", file(), e);
-		}
+		SafeFile.save(SafeFile.config(FILE), p, "Dyeluxe settings (change them in game with /dyeluxe)");
 	}
 }

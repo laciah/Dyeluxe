@@ -45,7 +45,7 @@ public final class HeadPip {
 	}
 
 	static void init() {
-		PictureInPictureRendererRegistry.register(ctx -> new Renderer(ctx.minecraft()));
+		PictureInPictureRendererRegistry.register(ctx -> new Renderer());
 	}
 
 	static void draw(GuiGraphicsExtractor g, Identifier skin, float size, float box, float yaw, float pitch, float roll, double alpha) {
@@ -78,8 +78,6 @@ public final class HeadPip {
 	static final class Renderer extends PictureInPictureRenderer<State> {
 		private Drawn drawn;
 		private Model.Simple model;
-
-		Renderer(Minecraft mc) {}
 
 		@Override
 		public Class<State> getRenderStateClass() {

@@ -15,7 +15,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -46,7 +45,7 @@ final class DyeluxeScreen extends Screen {
 	private static final int C_PILL = 0xFF1C1E22, C_PILL_HOVER = 0xFF24272C, C_ARROW = 0xFF8A8D95, C_ARROW_HOVER = 0xFFE8E8EA;
 	private static final int C_PANEL = 0xFF15171A, C_PANEL_LINE = 0xFF3A3E46, C_ROW_HOVER = 0xFF1F2227, C_ROW_TEXT = 0xFFB5B7BD;
 	private static final int C_PSEARCH_BG = 0xFF0E0F11, C_PSEARCH_LINE = 0xFF26282C, C_SEP = 0xFF23262B;
-	private static final int C_TILE = 0xFF141518, C_TILE_EDGE = 0xFF24272C, C_SLOT_HOVER = 0x17FFFFFF;
+	private static final int C_TILE = 0xFF141518, C_TILE_EDGE = 0xFF24272C;
 	private static final int C_SCROLL = 0xFF3A3D44, C_CHIP_EDGE = 0x33FFFFFF;
 
 	private static final Set<String> ANIMATED = Set.of(
@@ -157,20 +156,14 @@ final class DyeluxeScreen extends Screen {
 			for (String n : listedNames()) {
 				DyeHeads.skin(n, false);
 				DyeHeads.skin(n, true);
+				DyeDropAnimation.prefetch(n);
 			}
 		});
 	}
 
 	private void buildList() {
 		for (String n : listedNames()) {
-			Integer hex = NeuRepo.hexes().get(n);
-			if (hex == null) {
-				Character code = NeuRepo.color(n);
-				ChatFormatting f = code == null ? null : ChatFormatting.getByCode(code);
-				TextColor tc = f == null ? null : TextColor.fromLegacyFormat(f);
-				hex = tc == null ? 0xB5B7BD : tc.getValue();
-			}
-			listed.add(new Entry(n, 0xFF000000 | hex));
+			listed.add(new Entry(n, 0xFF000000 | DyeDropAnimation.hexOf(n, 0xB5B7BD)));
 		}
 	}
 
@@ -469,10 +462,6 @@ final class DyeluxeScreen extends Screen {
 		return t + "...";
 	}
 
-	private static String shortName(String dyeName) {
-		return dyeName.endsWith(" Dye") ? dyeName.substring(0, dyeName.length() - 4) : dyeName;
-	}
-
 	private static double coverage(int x, int y, double sx1, double sy1, double sx2, double sy2, double r) {
 		if ((x >= sx1 + r && x + 1 <= sx2 - r) || (y >= sy1 + r && y + 1 <= sy2 - r)) return 1;
 		int in = 0;
@@ -681,7 +670,7 @@ final class DyeluxeScreen extends Screen {
 		drawAccentLine(g);
 
 		rise(g, openPart(OPEN_TABS, OPEN_PART_MS), () -> textAt(g, logoWord("DYELUXE"), ox() + u(12), oy() + (u(HH) - 8 * (k + 1)) / 2, k + 1, 0xFFFFFFFF, true));
-		drawTabs(g, now);
+		drawTabs(g);
 		rise(g, openPart(OPEN_TABS + TABS * OPEN_STEP, OPEN_PART_MS), () -> {
 			if (onDyePage()) hideSearch();
 			else drawSearch(g, ox2() - u(30) - u(120), oy() + (u(HH) - u(16) - 2) / 2);
@@ -718,7 +707,7 @@ final class DyeluxeScreen extends Screen {
 		g.fill(x1, y1, x2, y2, dye);
 	}
 
-	private void drawTabs(GuiGraphicsExtractor g, long now) {
+	private void drawTabs(GuiGraphicsExtractor g) {
 		int hover = open || animOpen ? -1 : tabAt(mouseRX, mouseRY);
 		int x1 = tabX1(), x2 = tabX2(), h = u(RH);
 		double[] in = new double[TABS];
@@ -1125,15 +1114,14 @@ final class DyeluxeScreen extends Screen {
 	private String ddLabel(Opt o) {
 		if (o.kind() == Kind.ANIMATION) return DyeluxeSettings.animation().label;
 		Choice cur = current();
-		return cur.name() == null ? "Random" : shortName(cur.name());
+		return cur.name() == null ? "Random" : PiratePopup.shortName(cur.name());
 	}
 
 	private static final int ACCENT_W = 104;
 
 	private int pillW(Opt o) {
 		if (o.kind() == Kind.ACCENT) return u(ACCENT_W) + 2;
-		boolean chip = o.kind() == Kind.ACCENT && current().name() != null;
-		return Math.max(u(96), u(10) + (chip ? u(14) : 0) + textW(ddLabel(o)) + u(6 + 7 + 2 + 7)) + 2;
+		return Math.max(u(96), u(10) + textW(ddLabel(o)) + u(6 + 7 + 2 + 7)) + 2;
 	}
 
 	private int rowHeight(Opt o, int colW) {
@@ -1270,7 +1258,7 @@ final class DyeluxeScreen extends Screen {
 		String q = dq.trim().toLowerCase(Locale.ROOT);
 		if (q.isEmpty()) return filtered = listed;
 		List<Entry> out = new ArrayList<>();
-		for (Entry e : listed) if (shortName(e.name()).toLowerCase(Locale.ROOT).contains(q)) out.add(e);
+		for (Entry e : listed) if (PiratePopup.shortName(e.name()).toLowerCase(Locale.ROOT).contains(q)) out.add(e);
 		return filtered = out;
 	}
 
@@ -1279,7 +1267,7 @@ final class DyeluxeScreen extends Screen {
 			lineCache.clear();
 			linesWidth = maxFontW;
 		}
-		return lineCache.computeIfAbsent(name, n -> wrap(Component.literal(shortName(n)), maxFontW));
+		return lineCache.computeIfAbsent(name, n -> wrap(Component.literal(PiratePopup.shortName(n)), maxFontW));
 	}
 
 	private static final int COLS = 4, TILE_GAP = 8, HEAD = 46, ART = 60, FOOT = 18;
@@ -1601,7 +1589,7 @@ final class DyeluxeScreen extends Screen {
 		fillRound(g, bkX1, bkY1, bkX2, bkY2, u(4), overBack ? C_PILL_HOVER : C_PILL);
 		int[] back = {3, 2, 1, 0, 0, 1, 2, 3};
 		for (int i = 0; i < 8; i++) fill(g, x1 + u(6 + back[i]), y + u(4 + i), x1 + u(7 + back[i]), y + u(5 + i), overBack ? C_ARROW_HOVER : C_ARROW);
-		text(g, Component.literal(shortName(e.name()) + " Dye"), x1 + u(24), y + u(4), c, true);
+		text(g, Component.literal(PiratePopup.shortName(e.name()) + " Dye"), x1 + u(24), y + u(4), c, true);
 		int got = got(e);
 		if (got >= 0) {
 			Component label = Component.literal(DyeSources.bought(e.name()) ? "You've bought: " : "You've dropped: "), n = Component.literal(String.valueOf(got));
@@ -1704,7 +1692,7 @@ final class DyeluxeScreen extends Screen {
 		tipEntry = e;
 		tipS = s;
 		int c = DyeluxeText.textColor(e.color()) & 0xFFFFFF;
-		tipName = coloured(shortName(e.name()) + " Dye", c);
+		tipName = coloured(PiratePopup.shortName(e.name()) + " Dye", c);
 		tipHex = coloured(String.format("Hex #%06X", e.color() & 0xFFFFFF), c);
 		tipInfo = DyeSources.get(e.name());
 		int got = got(e);
@@ -1776,7 +1764,7 @@ final class DyeluxeScreen extends Screen {
 		String q = query.trim().toLowerCase(Locale.ROOT);
 		shown = new ArrayList<>();
 		if (q.isEmpty() || "random".contains(q)) shown.add(new Choice(null, 0));
-		for (Choice c : dyes) if (shortName(c.name()).toLowerCase(Locale.ROOT).contains(q)) shown.add(c);
+		for (Choice c : dyes) if (PiratePopup.shortName(c.name()).toLowerCase(Locale.ROOT).contains(q)) shown.add(c);
 		kb = shown.isEmpty() ? -1 : Math.max(-1, Math.min(kb, shown.size() - 1));
 		scroll = Math.max(0, Math.min(scroll, Math.max(0, shown.size() - 8)));
 	}
@@ -1850,7 +1838,7 @@ final class DyeluxeScreen extends Screen {
 				chip(g, tx, y + u(3), c.hex());
 				tx += u(13);
 			}
-			String label = c.name() == null ? "Random" : shortName(c.name());
+			String label = c.name() == null ? "Random" : PiratePopup.shortName(c.name());
 			int color = sel || v == hoverRow || i == kb ? 0xFFFFFFFF : C_ROW_TEXT;
 			text(g, Component.literal(fitText(label, rowX2 - u(19) - tx)), tx, y + u(3), color, false);
 			if (sel) tick(g, rowX2 - u(12) - u(7), y + u(4), dye2);

@@ -1,10 +1,5 @@
 package com.dyeluxe;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,17 +8,13 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
 public final class DyeCollection {
-	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
+	private static final String FILE = "collection.properties";
 
 	static final Pattern DROPPED = Pattern.compile("You['\u2019]ve (?:dropped|bought): (?<n>[\\d,]+)");
 
@@ -52,8 +43,7 @@ public final class DyeCollection {
 	}
 
 	public static void onItem(ItemStack s) {
-		ItemLore lore = s == null || s.isEmpty() ? null : s.get(DataComponents.LORE);
-		if (lore != null) onDye(s.getHoverName(), lore.lines());
+		if (read(s)) save();
 	}
 
 	static void onDye(Component name, List<Component> lore) {
@@ -103,7 +93,7 @@ public final class DyeCollection {
 
 	static synchronized boolean read(Component itemName, List<Component> lore) {
 		String name = DyeluxeText.plain(itemName).strip();
-		if (!name.endsWith(" Dye")) return false;
+		if (!DyeSources.known(name)) return false;
 		for (Component line : lore) {
 			Matcher m = DROPPED.matcher(DyeluxeText.plain(line));
 			if (!m.find()) continue;
@@ -122,28 +112,18 @@ public final class DyeCollection {
 		return false;
 	}
 
-	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("dyeluxe").resolve("collection.properties");
-	}
-
 	public static synchronized void load() {
-		Path file = file();
-		if (!Files.exists(file)) return;
-		Properties p = new Properties();
-		try (Reader in = Files.newBufferedReader(file)) {
-			p.load(in);
-			dropped.clear();
-			version++;
-			menuRead = Boolean.parseBoolean(p.getProperty("menuRead", "false"));
-			for (String key : p.stringPropertyNames()) {
-				if (!key.startsWith("dropped.")) continue;
-				try {
-					dropped.put(key.substring("dropped.".length()), Integer.parseInt(p.getProperty(key)));
-				} catch (NumberFormatException ignored) {
-				}
+		Properties p = SafeFile.load(SafeFile.config(FILE));
+		if (p == null) return;
+		dropped.clear();
+		version++;
+		menuRead = Boolean.parseBoolean(p.getProperty("menuRead", "false"));
+		for (String key : p.stringPropertyNames()) {
+			if (!key.startsWith("dropped.")) continue;
+			try {
+				dropped.put(key.substring("dropped.".length()), Integer.parseInt(p.getProperty(key)));
+			} catch (NumberFormatException ignored) {
 			}
-		} catch (IOException | IllegalArgumentException e) {
-			LOGGER.warn("[Dyeluxe] Ignoring unreadable {}", file, e);
 		}
 	}
 
@@ -152,19 +132,7 @@ public final class DyeCollection {
 		Properties p = new Properties();
 		p.setProperty("menuRead", String.valueOf(menuRead));
 		for (Map.Entry<String, Integer> e : new TreeMap<>(dropped).entrySet()) p.setProperty("dropped." + e.getKey(), String.valueOf(e.getValue()));
-		try {
-			Files.createDirectories(file().getParent());
-			Path tmp = file().resolveSibling(file().getFileName() + ".tmp");
-			try (Writer out = Files.newBufferedWriter(tmp)) {
-				p.store(out, "Dyeluxe: how many of each dye you've dropped (read from Vincent's dye list, /dyes on SkyBlock)");
-			}
-			try {
-				Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-			} catch (java.nio.file.AtomicMoveNotSupportedException e) {
-				Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-			}
-		} catch (IOException e) {
-			LOGGER.warn("[Dyeluxe] Could not save {}", file(), e);
-		}
+		SafeFile.save(SafeFile.config(FILE), p, "Dyeluxe: how many of each dye you've dropped (read from Vincent's dye list, /dyes on SkyBlock)");
+		DyeSources.save();
 	}
 }

@@ -22,4 +22,10 @@ public interface SingleQuadParticleAccessor {
 
 	@Accessor("alpha")
 	float dyeluxe$alpha();
+
+	@Accessor("alpha")
+	void dyeluxe$setAlpha(float alpha);
+
+	@Accessor("quadSize")
+	void dyeluxe$setQuadSize(float size);
 }

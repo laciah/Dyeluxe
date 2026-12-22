@@ -11,7 +11,6 @@ public class DyeluxeClient implements ClientModInitializer {
 		DyeSources.load();
 		NeuRepo.load(false);
 		PlayerRank.init();
-		DyeDropAnimation.init();
 		DyePurchase.init();
 		DyeJingle.init();
 		DyeDebug.init();

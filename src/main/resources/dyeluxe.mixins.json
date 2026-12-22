@@ -12,7 +12,8 @@
     "PictureInPictureRendererAccessor",
     "ScreenClickMixin",
     "ScreenEffectRendererMixin",
-    "SingleQuadParticleAccessor"
+    "SingleQuadParticleAccessor",
+    "SoundManagerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

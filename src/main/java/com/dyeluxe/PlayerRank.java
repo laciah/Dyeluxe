@@ -1,7 +1,6 @@
 package com.dyeluxe;
 
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +17,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -33,6 +31,7 @@ public final class PlayerRank {
 
 	private static final String RANK_TAG = "\\[(?:[A-Z+]+|\\u12DE)] ";
 
+	private static final String FILE = "rank.json";
 	private static final int FILE_VERSION = 2;
 
 	private static volatile List<Run> runs;
@@ -262,14 +261,11 @@ public final class PlayerRank {
 		return out;
 	}
 
-	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("dyeluxe").resolve("rank.json");
-	}
-
 	private static void load() {
 		try {
-			if (!Files.exists(file())) return;
-			JsonObject root = JsonParser.parseString(Files.readString(file())).getAsJsonObject();
+			var file = SafeFile.config(FILE);
+			if (!Files.exists(file)) return;
+			JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 			if (!root.has("version") || root.get("version").getAsInt() != FILE_VERSION) return;
 			List<Run> loaded = new ArrayList<>();
 			for (JsonElement element : root.getAsJsonArray("runs")) {
@@ -283,7 +279,7 @@ public final class PlayerRank {
 			learnedAt = Instant.parse(root.get("learnedAt").getAsString());
 			learnedFrom = root.has("learnedFrom") ? root.get("learnedFrom").getAsString() : "chat";
 		} catch (Exception e) {
-			LOGGER.warn("[Dyeluxe] Ignoring unreadable {}", file(), e);
+			LOGGER.warn("[Dyeluxe] Ignoring unreadable {}", FILE, e);
 		}
 	}
 
@@ -303,10 +299,9 @@ public final class PlayerRank {
 		}
 		root.add("runs", list);
 		try {
-			Files.createDirectories(file().getParent());
-			Files.writeString(file(), new GsonBuilder().setPrettyPrinting().create().toJson(root));
+			SafeFile.write(SafeFile.config(FILE), new GsonBuilder().setPrettyPrinting().create().toJson(root));
 		} catch (Exception e) {
-			LOGGER.warn("[Dyeluxe] Could not save {}", file(), e);
+			LOGGER.warn("[Dyeluxe] Could not save {}", FILE, e);
 		}
 	}
 }

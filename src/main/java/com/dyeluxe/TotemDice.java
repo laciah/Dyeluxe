@@ -69,7 +69,6 @@ public final class TotemDice {
 
 	static void play(Minecraft client, ItemStack stack, String dyeName, Mode m) {
 		next = m;
-		if (m == Mode.DELETED) loadFace(dyeName);
 		client.player.displayItemActivation(stack);
 		dye = dyeName;
 		shotDye = dyeName;
@@ -83,7 +82,6 @@ public final class TotemDice {
 		if (!act.isActive() || (40 - act.ticks()) / 40f >= PEAK) return false;
 		lastPop = null;
 		mode = doubled ? Mode.DOUBLED : Mode.DELETED;
-		if (mode == Mode.DELETED) loadFace(dyeName);
 		return true;
 	}
 
@@ -105,21 +103,10 @@ public final class TotemDice {
 		return 40 - ticksLeft + partial >= PEAK * 40;
 	}
 
-	private static volatile int[] face;
-	private static String faceDye;
 	private static volatile long shatterAt;
 	private static final float[] headX = new float[2];
 	private static float headY, headSize;
 	private static java.util.List<BlockBreak.Bit> bits;
-
-	private static void loadFace(String dyeName) {
-		if (dyeName.equals(faceDye) && face != null) return;
-		faceDye = dyeName;
-		face = null;
-		DyeHeads.facesAsync(dyeName, px -> {
-			if (dyeName.equals(faceDye)) face = px;
-		});
-	}
 
 	public static void shatter(float offX, float offY) {
 		if (shatterAt != 0) return;
@@ -202,5 +189,6 @@ public final class TotemDice {
 			}
 			bits = made;
 		}
-		BlockBreak.draw(g, bits, t * 20, face, dye == null ? 0xFFFFFF : DyeDropAnimation.hexOf(dye), 0);
-	}}
+		BlockBreak.draw(g, bits, t * 20, DyeHeads.faces(dye), dye == null ? 0xFFFFFF : DyeDropAnimation.hexOf(dye), 0);
+	}
+}

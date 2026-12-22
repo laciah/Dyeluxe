@@ -12,21 +12,13 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
-
-import javax.imageio.ImageIO;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,18 +47,6 @@ import net.minecraft.resources.Identifier;
 
 public final class PiratePopup {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
-	private static final ExecutorService POOL = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors() / 2), r -> {
-		Thread t = new Thread(r, "Dyeluxe popup");
-		t.setDaemon(true);
-		t.setPriority(Thread.MIN_PRIORITY);
-		return t;
-	});
-	private static final ExecutorService HEAD_WORKER = Executors.newSingleThreadExecutor(r -> {
-		Thread t = new Thread(r, "Dyeluxe popup heads");
-		t.setDaemon(true);
-		t.setPriority(Thread.MIN_PRIORITY);
-		return t;
-	});
 
 	private static final double F = 1 / 60.0, TOTAL = 10;
 	private static final double[] FLY_Y = {317, 298, 269.5, 233, 205, 178.5, 155, 133, 113.5, 96, 80.5, 66.5, 54, 43.5, 34, 26, 19.5, 13.5, 9, 5.5, 3, 1, 0};
@@ -87,9 +67,6 @@ public final class PiratePopup {
 	private static final double CARD_STEP = 1 / 20.0;
 	private static final int RING_KEEP = 13;
 	private static final double RAY_W = .13, RAY_L = 550;
-	private static volatile int headTex = 206;
-	private static final double HEAD_FILL = 0.8935;
-	private static final int HEADS_ON_GPU = 3;
 	private static final double SIDE_X0 = 18 - .38 * -10, SIDE_LEN = 380, MID_L = 464;
 
 	private static final int[] WHITE = {255, 255, 255}, BLACK = {0, 0, 0};
@@ -113,12 +90,6 @@ public final class PiratePopup {
 
 	private static final double SMALL = 1 - .347;
 
-	private record HeadTex(Tex full, Tex small, Tex big) {}
-
-	private static int headSmall() {
-		return 2 * (int) Math.round(headTex * SMALL / 2);
-	}
-
 	private record Shard(double ang, double rmax, double rot, double vr, double size, double tint, double life) {}
 
 	private static final List<Shard> SHARDS = new ArrayList<>();
@@ -137,24 +108,11 @@ public final class PiratePopup {
 
 	private static volatile Shared shared;
 	private static volatile boolean sharedStarted;
-	private static final Map<String, byte[][]> HEAD_PNG = new ConcurrentHashMap<>();
-	private static final Set<String> HEAD_PNG_PENDING = ConcurrentHashMap.newKeySet();
-	private static final LinkedHashMap<String, HeadTex> HEADS = new LinkedHashMap<>(8, .75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<String, HeadTex> e) {
-			if (size() <= HEADS_ON_GPU) return false;
-			Minecraft.getInstance().getTextureManager().release(e.getValue().full().id());
-			Minecraft.getInstance().getTextureManager().release(e.getValue().small().id());
-			Minecraft.getInstance().getTextureManager().release(e.getValue().big().id());
-			return true;
-		}
-	};
-	private static final Set<String> HEADS_LOADING = ConcurrentHashMap.newKeySet();
-	private static final Set<String> HEADS_FAILED = ConcurrentHashMap.newKeySet();
 
 	private static volatile String dye;
 	private static volatile int dyeHex;
 	private static volatile boolean waiting;
+	private static boolean headReady;
 	private static volatile long start;
 	private static volatile boolean playing;
 	private static volatile boolean withJingle;
@@ -180,7 +138,6 @@ public final class PiratePopup {
 			playing = false;
 			waiting = false;
 			auraPending = false;
-			HEADS_FAILED.clear();
 			lastShownBlank = false;
 		}));
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -331,7 +288,6 @@ public final class PiratePopup {
 
 	static void preload() {
 		ensureShared();
-		for (String n : DyeluxeScreen.listedNames()) preloadHead(n);
 	}
 
 	static void play(String dyeName, int hex, boolean jingle, boolean aura) {
@@ -347,7 +303,6 @@ public final class PiratePopup {
 		dice = diceMode;
 		broke = false;
 		bits = null;
-		if (diceMode == TotemDice.Mode.DELETED) loadFace(dyeName);
 		dye = dyeName;
 		dyeHex = hex;
 		withJingle = jingle;
@@ -355,15 +310,16 @@ public final class PiratePopup {
 		playing = false;
 		waiting = true;
 		ensureShared();
-		loadHead(dyeName);
-		DyeHeads.skinTexture(dyeName, id -> {});
-		tryStart();
+		headReady = false;
+		DyeHeads.whenReady(dyeName, () -> {
+			if (!dyeName.equals(dye)) return;
+			headReady = true;
+			tryStart();
+		});
 	}
 
 	private static void tryStart() {
-		String d = dye;
-		if (!waiting || shared == null || d == null) return;
-		if (!HEADS.containsKey(d) && !HEADS_FAILED.contains(d)) return;
+		if (!waiting || !headReady || shared == null || dye == null) return;
 		waiting = false;
 		start = System.nanoTime();
 		playing = true;
@@ -382,22 +338,10 @@ public final class PiratePopup {
 	private static final double BREAK = 1.75, BREAK_LIFE = BlockBreak.LIFE;
 	private static boolean broke;
 	private static java.util.List<BlockBreak.Bit> bits;
-	private static volatile int[] face;
-	private static String faceDye;
-
-	private static void loadFace(String dyeName) {
-		if (dyeName.equals(faceDye) && face != null) return;
-		faceDye = dyeName;
-		face = null;
-		DyeHeads.facesAsync(dyeName, px -> {
-			if (dyeName.equals(faceDye)) face = px;
-		});
-	}
 
 	static boolean late(String dyeName, boolean doubled) {
 		if (dice != TotemDice.Mode.NONE || !dyeName.equals(dye) || !(waiting || playing && time() < 1.0)) return false;
 		dice = doubled ? TotemDice.Mode.DOUBLED : TotemDice.Mode.DELETED;
-		if (!doubled) loadFace(dyeName);
 		return true;
 	}
 
@@ -413,8 +357,9 @@ public final class PiratePopup {
 			}
 			bits = made;
 		}
-		BlockBreak.draw(g, bits, tt * 20, face, rgb(c), rgb(c));
+		BlockBreak.draw(g, bits, tt * 20, DyeHeads.faces(dye), rgb(c), rgb(c));
 	}
+
 	private static double suffixHalf() {
 		return Minecraft.getInstance().font.width(Component.literal(" x2").withStyle(ChatFormatting.BOLD)) * 7.0 / 2;
 	}
@@ -478,8 +423,8 @@ public final class PiratePopup {
 		sharedStarted = true;
 		Minecraft mc = Minecraft.getInstance();
 		SCREEN = Math.max(.5, mc.getWindow().getHeight() / 1080.0);
-		headTex = 2 * (int) Math.round(184 / HEAD_FILL * SCREEN / 2);
 		CompletableFuture.runAsync(() -> {
+			ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors() / 2), PiratePopup::worker);
 			try {
 				long t0 = System.nanoTime();
 				List<String> names = new ArrayList<>();
@@ -503,7 +448,7 @@ public final class PiratePopup {
 						() -> shrink(card(0, 0, 0, SCREEN * SMALL * SS)), () -> shrink(wing(SMALL, SS)), () -> shrink(block(SMALL, SS)),
 						() -> shrink(sideStreak(SMALL, SS))));
 				List<CompletableFuture<Layers>> futures = new ArrayList<>();
-				for (Supplier<Img> job : jobs) futures.add(CompletableFuture.supplyAsync(() -> prepare(job.get()), POOL));
+				for (Supplier<Img> job : jobs) futures.add(CompletableFuture.supplyAsync(() -> prepare(job.get()), pool));
 				List<Layers> done = new ArrayList<>();
 				for (CompletableFuture<Layers> f : futures) done.add(f.join());
 				long ms = (System.nanoTime() - t0) / 1_000_000;
@@ -538,96 +483,22 @@ public final class PiratePopup {
 			} catch (Throwable e) {
 				LOGGER.error("[Dyeluxe] Could not make the drop popup", e);
 				sharedStarted = false;
+			} finally {
+				pool.shutdown();
 			}
-		}, r -> {
-			Thread th = new Thread(r, "Dyeluxe popup setup");
-			th.setDaemon(true);
-			th.start();
-		});
+		}, r -> worker(r).start());
+	}
+
+	private static Thread worker(Runnable r) {
+		Thread t = new Thread(r, "Dyeluxe popup");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		return t;
 	}
 
 	private static Part upload(String name, Layers l) {
 		if (l == null) return null;
 		return new Part(register(name, l.tint, l.ox, l.oy, l.sx, l.sy), register(name + "_w", l.white, l.ox, l.oy, l.sx, l.sy));
-	}
-
-	private static void preloadHead(String dyeName) {
-		if (HEAD_PNG.containsKey(dyeName) || !HEAD_PNG_PENDING.add(dyeName)) return;
-		HEAD_WORKER.execute(() -> {
-			try {
-				int hb = 2 * headTex;
-				int[] px = headPixels(dyeName, headTex), ps = headPixels(dyeName, headSmall()), pb = headPixels(dyeName, hb);
-				if (px != null && ps != null && pb != null) {
-					HEAD_PNG.put(dyeName, new byte[][] {png(px, headTex, headTex), png(ps, headSmall(), headSmall()), png(pb, hb, hb)});
-				} else {
-					HEAD_PNG_PENDING.remove(dyeName);
-				}
-			} catch (Throwable e) {
-				HEAD_PNG_PENDING.remove(dyeName);
-				LOGGER.warn("[Dyeluxe] Could not preload the {} popup head", dyeName, e);
-			}
-		});
-	}
-
-	private static void loadHead(String dyeName) {
-		if (HEADS.containsKey(dyeName) || HEADS_FAILED.contains(dyeName) || !HEADS_LOADING.add(dyeName)) return;
-		POOL.execute(() -> {
-			NativeImage[] levels = null, small = null, bigL = null;
-			int hs = headSmall(), hb = 2 * headTex;
-			try {
-				byte[][] png = HEAD_PNG.get(dyeName);
-				int[] px = png != null ? unpng(png[0]) : headPixels(dyeName, headTex);
-				int[] ps = png != null ? unpng(png[1]) : headPixels(dyeName, hs);
-				int[] pb = png != null ? unpng(png[2]) : headPixels(dyeName, hb);
-				if (px != null && ps != null && pb != null) {
-					premultiply(px);
-					premultiply(ps);
-					premultiply(pb);
-					levels = toNative(mipLevels(px, headTex, headTex, false), headTex, headTex, false);
-					small = toNative(mipLevels(ps, hs, hs, false), hs, hs, false);
-					bigL = toNative(mipLevels(pb, hb, hb, true), hb, hb, false);
-				}
-			} catch (Throwable e) {
-				LOGGER.warn("[Dyeluxe] Could not make the {} popup head", dyeName, e);
-			}
-			NativeImage[] ready = levels, readySmall = small, readyBig = bigL;
-			Minecraft.getInstance().execute(() -> {
-				HEADS_LOADING.remove(dyeName);
-				if (ready == null || readySmall == null || readyBig == null) {
-					HEADS_FAILED.add(dyeName);
-				} else {
-					String slug = dyeName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
-					HEADS.put(dyeName, new HeadTex(register("head_" + slug, ready, headTex / 2f, headTex / 2f, 1, 1),
-							register("head_" + slug + "_s", readySmall, hs / 2f, hs / 2f, 1, 1),
-							register("head_" + slug + "_b", readyBig, hb / 2f, hb / 2f, 1, 1)));
-				}
-				tryStart();
-			});
-		});
-	}
-
-	private static int[] headPixels(String dyeName, int size) throws Exception {
-		NativeImage ni = DyeHeads.render(dyeName, size);
-		if (ni == null) return null;
-		try (ni) {
-			int w = ni.getWidth(), h = ni.getHeight();
-			int[] px = new int[w * h];
-			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = ni.getPixel(x, y);
-			return px;
-		}
-	}
-
-	private static byte[] png(int[] px, int w, int h) throws Exception {
-		BufferedImage bi = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-		bi.setRGB(0, 0, w, h, px, 0, w);
-		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		ImageIO.write(bi, "png", out);
-		return out.toByteArray();
-	}
-
-	private static int[] unpng(byte[] png) throws Exception {
-		BufferedImage bi = ImageIO.read(new ByteArrayInputStream(png));
-		return bi.getRGB(0, 0, bi.getWidth(), bi.getHeight(), null, 0, bi.getWidth());
 	}
 
 	public static float[] jolt(float fov) {
@@ -656,7 +527,6 @@ public final class PiratePopup {
 			return;
 		}
 		releaseHeld(true);
-		HeadTex heads = HEADS.get(dyeName);
 		var pose = g.pose();
 		float u = g.guiHeight() / 1080f;
 		pose.pushMatrix();
@@ -671,8 +541,6 @@ public final class PiratePopup {
 		double st = tab(t, 5.1, .1, SETTLE), fade = 1 - seg(t, 9.7, TOTAL);
 		double S = 1 - .347 * st, ay = 250 - 73 * st;
 		boolean small = S < (1 + SMALL) / 2;
-		boolean popping = t < 1.566 + (TOKEN.length - 1) * F;
-		Tex head = heads == null ? null : small ? heads.small() : popping ? heads.big() : heads.full();
 
 		if (dice == TotemDice.Mode.DELETED && tr >= BREAK) {
 			if (!broke) {
@@ -761,13 +629,13 @@ public final class PiratePopup {
 			double ca = fade * a * (1 - seg(t, 1.54, 1.58)), sh = 1 - seg(t, 1.49, 1.55);
 			float grow = (float) (1 + .25 * charge(t));
 			for (int side : sides) {
-			pose.pushMatrix();
-			pose.translate((float) (side * split), (float) y);
-			pose.rotate((float) Math.toRadians(jitterAt(t) + kick(tr)));
-			float kk = (float) (s * (1 + .06 * beat(tr, KICKS, .14)));
-			pose.scale(kk, kk);
-			cardWithShadow(g, p, p.cards[frame], c, grow, ca, sh);
-			pose.popMatrix();
+				pose.pushMatrix();
+				pose.translate((float) (side * split), (float) y);
+				pose.rotate((float) Math.toRadians(jitterAt(t) + kick(tr)));
+				float kk = (float) (s * (1 + .06 * beat(tr, KICKS, .14)));
+				pose.scale(kk, kk);
+				cardWithShadow(g, p, p.cards[frame], c, grow, ca, sh);
+				pose.popMatrix();
 			}
 		}
 
@@ -794,15 +662,15 @@ public final class PiratePopup {
 		if (t > 1.62) {
 			float k = (float) (1 + .5 * (ts - 1));
 			for (int side : sides) {
-			pose.pushMatrix();
-			pose.translate((float) (side * split), 0);
-			pose.scale(k, k);
-			cardWithShadow(g, p, small ? p.cardSmall : p.cards[0], c, 1, fade * seg(t, 1.62, 1.67), 1);
-			pose.popMatrix();
+				pose.pushMatrix();
+				pose.translate((float) (side * split), 0);
+				pose.scale(k, k);
+				cardWithShadow(g, p, small ? p.cardSmall : p.cards[0], c, 1, fade * seg(t, 1.62, 1.67), 1);
+				pose.popMatrix();
 			}
 		}
 
-		Identifier skin = DyeHeads.skinTextureNow(dyeName);
+		Identifier skin = DyeHeads.skin(dyeName, false);
 		if (t > 1.566 && ts > 0 && skin != null) {
 			double live = seg(t, 2.05, 2.7) * (1 - easeOut(seg(t, 5.1, 6.0))), lt = t - 2.05;
 			float spin = (float) (360 * (1 - easeOut(seg(t, 1.566, 2.3))));
@@ -814,15 +682,6 @@ public final class PiratePopup {
 				pose.pushMatrix();
 				pose.translate((float) (side * split), bob);
 				HeadPip.draw(g, skin, (float) (184 * ts), 380, yaw, pitch, roll, fade);
-				pose.popMatrix();
-			}
-		} else if (t > 1.566 && ts > 0 && head != null) {
-			float k = (float) (184 * ts / HEAD_FILL / head.w());
-			for (int side : sides) {
-				pose.pushMatrix();
-				pose.translate((float) (side * split), 0);
-				pose.scale(k, k);
-				blit(g, head, alpha(fade), false);
 				pose.popMatrix();
 			}
 		}
@@ -863,8 +722,9 @@ public final class PiratePopup {
 				double a = fade * seg(tr, REVEAL_T, REVEAL_T + .08);
 				text(g, name, -ws / 2, -25, 7, DyeluxeText.textColor(hex), true, true, a);
 				text(g, " x2", wn / 2, -25, 7, 0xFFAA00, true, true, a);
-			} else
-			text(g, name, 0, -25, 7, DyeluxeText.textColor(hex), true, true, fade * seg(tr, REVEAL_T, REVEAL_T + .08));
+			} else {
+				text(g, name, 0, -25, 7, DyeluxeText.textColor(hex), true, true, fade * seg(tr, REVEAL_T, REVEAL_T + .08));
+			}
 			pose.popMatrix();
 		}
 		pose.popMatrix();
@@ -1444,6 +1304,7 @@ public final class PiratePopup {
 		}
 		return new Img(out, im.ox / SS, im.oy / SS, im.sx * SS, im.sy * SS, im.mips);
 	}
+
 	private static Layers prepare(Img im) {
 		if (im == null) return null;
 		int W = im.bi.getWidth(), H = im.bi.getHeight();
@@ -1528,15 +1389,6 @@ public final class PiratePopup {
 		return out;
 	}
 
-	private static void premultiply(int[] px) {
-		for (int i = 0; i < px.length; i++) {
-			int argb = px[i], a = argb >>> 24;
-			if (a == 255) continue;
-			int r = ((argb >> 16 & 255) * a + 127) / 255, g = ((argb >> 8 & 255) * a + 127) / 255, b = ((argb & 255) * a + 127) / 255;
-			px[i] = a << 24 | r << 16 | g << 8 | b;
-		}
-	}
-
 	static String shortName(String dyeName) {
 		return dyeName.endsWith(" Dye") ? dyeName.substring(0, dyeName.length() - 4) : dyeName;
 	}
@@ -1581,10 +1433,5 @@ public final class PiratePopup {
 
 	private static int rgb(int[] c) {
 		return c[0] << 16 | c[1] << 8 | c[2];
-	}
-
-	private static int alpha(double a) {
-		int v = (int) Math.round(clamp(a) * 255);
-		return v << 24 | v << 16 | v << 8 | v;
 	}
 }

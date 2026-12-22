@@ -3,10 +3,12 @@ package com.dyeluxe;
 import static com.dyeluxe.Auras.ParticleFx.*;
 import static com.dyeluxe.Auras.RingFx.*;
 import static com.dyeluxe.Auras.SketchAura.*;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import com.dyeluxe.mixin.ParticleAccessor;
+import com.dyeluxe.mixin.ParticleEngineInvoker;
+import com.dyeluxe.mixin.SingleQuadParticleAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SimpleAnimatedParticle;
@@ -22,8 +24,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 final class Auras {
-	private static final DyeFx[] VEILS = {PureBlackAura.FX, PureWhiteAura.FX, ChocolateAura.FX, BingoBlueAura.FX, ArchfiendAura.FX, SangriaAura.FX, CeladonAura.FX};
-
 	private static net.minecraft.world.entity.Entity other;
 	private static long ownUntil;
 	private static final long AURA_NANOS = 8_000_000_000L;
@@ -32,7 +32,7 @@ final class Auras {
 
 	static net.minecraft.world.entity.Entity target() {
 		var o = other;
-		if (o == null) return net.minecraft.client.Minecraft.getInstance().player;
+		if (o == null) return Minecraft.getInstance().player;
 		return o.isRemoved() ? null : o;
 	}
 
@@ -42,39 +42,30 @@ final class Auras {
 	}
 
 	static void startOn(String dye, net.minecraft.world.entity.Entity player) {
-		if (player == null || System.nanoTime() < ownUntil || aura(dye) == null) return;
+		if (player == null || System.nanoTime() < ownUntil || !has(dye)) return;
 		other = player;
 		run(dye);
 	}
 
 	private static long runningUntil;
+	private static DyeFx current;
 
 	private static boolean run(String dye) {
-		Runnable go = aura(dye);
+		DyeFx go = aura(dye);
 		if (go == null) return false;
 		stop();
-		go.run();
+		current = go;
+		go.start();
 		runningUntil = System.nanoTime() + AURA_NANOS;
 		return true;
 	}
 
-	private static Runnable aura(String dye) {
-		return switch (dye) {
-			case "Pure Black Dye" -> PureBlackAura.FX::start;
-			case "Pure White Dye" -> PureWhiteAura.FX::start;
-			case "Chocolate Dye" -> ChocolateAura.FX::start;
-			case "Bingo Blue Dye" -> BingoBlueAura.FX::start;
-			case "Archfiend Dye" -> ArchfiendAura.FX::start;
-			case "Sangria Dye" -> SangriaAura.FX::start;
-			case "Celadon Dye" -> CeladonAura.FX::start;
-			case "Iceberg Dye" -> IcebergAura::start;
-			case "Aquamarine Dye" -> AquamarineAura::start;
-			case "Periwinkle Dye" -> PeriwinkleAura::start;
-			default -> {
-				SketchAura s = Sketches.BY_DYE.get(dye);
-				yield s == null ? null : s::start;
-			}
-		};
+	static boolean has(String dye) {
+		return aura(dye) != null;
+	}
+
+	private static DyeFx aura(String dye) {
+		return Sketches.BY_DYE.get(dye);
 	}
 
 	record Dot(double x, double y, double z, double size, TextureAtlasSprite sprite, int argb) {}
@@ -84,7 +75,7 @@ final class Auras {
 	private static Vec3 origin = Vec3.ZERO;
 
 	static void preview(String dye) {
-		Runnable go = aura(dye);
+		DyeFx go = aura(dye);
 		var player = Minecraft.getInstance().player;
 		if (go == null || player == null) return;
 		stop();
@@ -92,7 +83,8 @@ final class Auras {
 		ownUntil = 0;
 		origin = player.position();
 		previewing = true;
-		go.run();
+		current = go;
+		go.start();
 	}
 
 	static void stopPreview() {
@@ -105,7 +97,7 @@ final class Auras {
 
 	static Particle create(Minecraft client, ParticleOptions type, double x, double y, double z, double vx, double vy, double vz) {
 		if (!previewing) return client.particleEngine.createParticle(type, x, y, z, vx, vy, vz);
-		Particle p = ((com.dyeluxe.mixin.ParticleEngineInvoker) client.particleEngine).dyeluxe$make(type, x, y, z, vx, vy, vz);
+		Particle p = ((ParticleEngineInvoker) client.particleEngine).dyeluxe$make(type, x, y, z, vx, vy, vz);
 		if (p != null) PREVIEW.add(p);
 		return p;
 	}
@@ -125,8 +117,8 @@ final class Auras {
 		if (!previewing) return out;
 		for (Particle p : PREVIEW) {
 			if (!p.isAlive() || !(p instanceof SingleQuadParticle quad)) continue;
-			var at = (com.dyeluxe.mixin.ParticleAccessor) p;
-			var look = (com.dyeluxe.mixin.SingleQuadParticleAccessor) quad;
+			var at = (ParticleAccessor) p;
+			var look = (SingleQuadParticleAccessor) quad;
 			int a = channel(look.dyeluxe$alpha());
 			if (a == 0 || look.dyeluxe$sprite() == null) continue;
 			out.add(new Dot(at.dyeluxe$oldX() + (at.dyeluxe$x() - at.dyeluxe$oldX()) * partial - origin.x,
@@ -146,11 +138,7 @@ final class Auras {
 		if (other != null && System.nanoTime() > runningUntil) other = null;
 		try {
 			if (previewing) tickPreview();
-			for (DyeFx fx : VEILS) fx.tick();
-			IcebergAura.tick();
-			AquamarineAura.tick();
-			PeriwinkleAura.tick();
-			for (DyeFx fx : Sketches.ALL) fx.tick();
+			if (current != null) current.tick();
 		} catch (RuntimeException e) {
 			org.slf4j.LoggerFactory.getLogger("Dyeluxe").warn("[Dyeluxe] Aura stopped after an error", e);
 			stop();
@@ -163,11 +151,8 @@ final class Auras {
 	}
 
 	static void stop() {
-		for (DyeFx fx : VEILS) fx.stop();
-		IcebergAura.stop();
-		AquamarineAura.stop();
-		PeriwinkleAura.stop();
-		for (DyeFx fx : Sketches.ALL) fx.stop();
+		if (current != null) current.stop();
+		current = null;
 		previewing = false;
 		PREVIEW.clear();
 	}
@@ -235,7 +220,7 @@ final class Auras {
 
 		@Override
 		void prepare(Minecraft client, Vec3 at) {
-			glow = sprite(client, ParticleTypes.GLOW, at);
+			glow = spriteOf(client, ParticleTypes.GLOW, at);
 		}
 
 		@Override
@@ -291,8 +276,8 @@ final class Auras {
 
 		@Override
 		void prepare(Minecraft client, Vec3 at) {
-			drip = sprite(client, ParticleTypes.FALLING_WATER, at);
-			splash = sprite(client, ParticleTypes.SPLASH, at);
+			drip = spriteOf(client, ParticleTypes.FALLING_WATER, at);
+			splash = spriteOf(client, ParticleTypes.SPLASH, at);
 		}
 
 		@Override
@@ -363,7 +348,7 @@ final class Auras {
 
 		@Override
 		void prepare(Minecraft client, Vec3 at) {
-			glow = sprite(client, ParticleTypes.GLOW, at);
+			glow = spriteOf(client, ParticleTypes.GLOW, at);
 			try {
 				var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
 				for (int i = 0; i < 10; i++) {
@@ -501,7 +486,7 @@ final class Auras {
 				swirl(make(client, ParticleTypes.WITCH, ringPoint(center, a, r, h), between(0.07, 0.1), life, pick(MAGIC)), life, a, r, h, 0.08, 0.05);
 			}
 			if (tick >= 4) {
-				double a = lookAngle(client) + between(-1.1, 1.1), r = between(2.1, 2.4), h = between(1.2, 1.8);
+				double a = lookAngle() + between(-1.1, 1.1), r = between(2.1, 2.4), h = between(1.2, 1.8);
 				Bit b = swirl(make(client, ParticleTypes.SWEEP_ATTACK, ringPoint(center, a, r, h), 0.75, 8, pick(SWEEPS)), 8, a, r, h, 0.12, 0);
 				if (b != null) b.tang = 1.2;
 			}
@@ -535,7 +520,7 @@ final class Auras {
 
 		@Override
 		void prepare(Minecraft client, Vec3 at) {
-			drip = sprite(client, ParticleTypes.FALLING_WATER, at);
+			drip = spriteOf(client, ParticleTypes.FALLING_WATER, at);
 		}
 
 		private static Particle potion(Minecraft client, Vec3 at, double size, int life, int color) {
@@ -597,7 +582,7 @@ final class Auras {
 
 		@Override
 		void prepare(Minecraft client, Vec3 at) {
-			glow = sprite(client, ParticleTypes.GLOW, at);
+			glow = spriteOf(client, ParticleTypes.GLOW, at);
 		}
 
 		@Override
@@ -641,269 +626,157 @@ final class Auras {
 		}
 	}
 
-	static final class IcebergAura {
-		private static final double INTENSITY = 1.4;
-		private static final int BLOW_AT = 33, LAST_TICK = 50;
-		private static final int WHITE_MIST = 0xECF6FF, PALE_MIST = 0xB0D8F6, BLUE_MIST = 0x6EA5E1;
-		private static final int SNOW = 0xECF6FF, ICE = 0xA8DAF4, PUFF = 0xF0F8FF;
-		private static final int[] STARS = {0x96CDFA, 0x5A96E1};
+	static final class IcebergAura extends DyeFx {
+		static final IcebergAura FX = new IcebergAura();
+		private static final int WHITE_MIST = 0xECF6FF, PALE_MIST = 0xB0D8F6, BLUE_MIST = 0x6EA5E1, PUFF = 0xF0F8FF;
+		private static final int[] FLAKES = {0xECF6FF, 0xA8DAF4}, STARS = {0x96CDFA, 0x5A96E1};
 
-		private static final RingFx FX = new RingFx();
-		private static int tick = -1;
-
-		private IcebergAura() {}
-
-		static void start() {
-			stop();
-			tick = 0;
-			step();
+		private IcebergAura() {
+			super(1.4);
 		}
 
-		static void tick() {
-			if (tick < 0) return;
-			tick++;
-			if (tick > LAST_TICK) {
-				stop();
-				return;
+		@Override
+		void spawn(Minecraft client, Vec3 center, double e) {
+			if (tick >= BURST_AT || e <= 0.02) return;
+			for (int i = n(8 * e); i > 0; i--) {
+				double off = between(-0.3, 0.6), k = (off + 0.3) / 0.9, a = angle(), r = RADIUS + off, h = HEIGHT + between(-0.4, 0.6);
+				int life = until(tick, between(18, 26)), color = k < 0.33 ? WHITE_MIST : k < 0.66 ? PALE_MIST : BLUE_MIST;
+				Bit b = swirl(make(client, ParticleTypes.CLOUD, ringPoint(center, a, r, h), between(0.18, 0.3), life, color), life, a, r, h, 0.05, 0.004);
+				if (b != null) b.alpha = 0.42f;
 			}
-			step();
-		}
-
-		static void stop() {
-			FX.clear();
-			tick = -1;
-		}
-
-		private static void step() {
-			Minecraft client = Minecraft.getInstance();
-			net.minecraft.world.entity.Entity player = Auras.target();
-			if (player == null || client.level == null) {
-				stop();
-				return;
+			for (int i = n(2 * e); i > 0; i--) {
+				Vec3 at = ringPoint(center, angle(), RADIUS + between(-0.3, 0.4), between(2.0, 2.6));
+				int life = until(tick, between(18, 26));
+				Particle p = make(client, ParticleTypes.FIREWORK, at, 0.06, life, pick(FLAKES));
+				if (p != null) fx.free(p, life, at, 0, -0.045, 0, 1);
 			}
-			Vec3 center = Auras.center(player);
-			double floor = center.y + 0.1;
-			double e = totemCurve(tick);
-
-			if (tick < BLOW_AT && e > 0.02) {
-				for (int i = n(8 * e, INTENSITY); i > 0; i--) {
-					double off = between(-0.3, 0.6), a = angle(), r = RADIUS + off, h = HEIGHT + between(-0.4, 0.6);
-					double k = (off + 0.3) / 0.9;
-					int color = k < 0.33 ? WHITE_MIST : k < 0.66 ? PALE_MIST : BLUE_MIST;
-					int life = until(tick, between(18, 26));
-					Particle p = make(client, ParticleTypes.CLOUD, ringPoint(center, a, r, h), between(0.18, 0.3), life, color);
-					if (p == null) continue;
-					Bit b = FX.ride(p, Mode.SWIRL, life, a, r, h);
-					b.spin = 0.05;
-					b.climb = 0.004;
-					b.alpha = 0.42f;
-				}
-				for (int i = n(2 * e, INTENSITY); i > 0; i--) {
-					Vec3 at = ringPoint(center, angle(), RADIUS + between(-0.3, 0.4), between(2.0, 2.6));
-					int life = until(tick, between(18, 26));
-					Particle p = make(client, ParticleTypes.FIREWORK, at, 0.06, life, RANDOM.nextBoolean() ? SNOW : ICE);
-					if (p != null) FX.free(p, life, at, 0, -0.045, 0, 1);
-				}
-				for (int i = n(1.2 * e, INTENSITY); i > 0; i--) {
-					Vec3 at = ringPoint(center, angle(), RADIUS + between(-0.2, 0.3), HEIGHT - 0.3);
-					int life = until(tick, between(10, 16));
-					Particle p = make(client, ParticleTypes.END_ROD, at, 0.07, life, STARS[RANDOM.nextInt(STARS.length)]);
-					if (p != null) FX.free(p, life, at, 0, 0.035, 0, 0.98);
-				}
+			for (int i = n(1.2 * e); i > 0; i--) {
+				Vec3 at = ringPoint(center, angle(), RADIUS + between(-0.2, 0.3), HEIGHT - 0.3);
+				int life = until(tick, between(10, 16));
+				Particle p = make(client, ParticleTypes.END_ROD, at, 0.07, life, pick(STARS));
+				if (p != null) fx.free(p, life, at, 0, 0.035, 0, 0.98);
 			}
-
-			FX.windUp(tick);
-			if (tick == BLOW_AT) FX.fling(center, 0.04, 0.07, 2, 0.01, 0.03, 0.92, 8, 12, 0);
-			if (tick >= BLOW_AT && tick < BLOW_AT + SHED_TICKS) shed(client);
-			FX.update(center, floor);
 		}
 
-		private static void shed(Minecraft client) {
-			FX.shed(n(3, INTENSITY), 1, (at, vx, vy, vz) -> {
+		@Override
+		void fling(Vec3 center) {
+			fx.fling(center, 0.04, 0.07, 2, 0.01, 0.03, 0.92, 8, 12, 0);
+		}
+
+		@Override
+		void shed(Minecraft client) {
+			fx.shed(n(3), 1, (at, vx, vy, vz) -> {
 				Particle p = make(client, ParticleTypes.CLOUD, at, between(0.22, 0.32), 9, PUFF);
-				if (p != null) FX.free(p, 9, at, vx, 0.02, vz, 0.93).alpha = 0.4f;
+				if (p != null) fx.free(p, 9, at, vx, 0.02, vz, 0.93).alpha = 0.4f;
 			});
-			FX.shed(n(6.5, INTENSITY), 1.6, (at, vx, vy, vz) -> {
+			fx.shed(n(6.5), 1.6, (at, vx, vy, vz) -> {
 				int life = (int) between(6, 11);
-				Particle p = make(client, ParticleTypes.FIREWORK, at, between(0.06, 0.09), life, RANDOM.nextBoolean() ? SNOW : ICE);
-				if (p != null) FX.free(p, life, at, vx, vy, vz, 0.93);
+				Particle p = make(client, ParticleTypes.FIREWORK, at, between(0.06, 0.09), life, pick(FLAKES));
+				if (p != null) fx.free(p, life, at, vx, vy, vz, 0.93);
 			});
 		}
 	}
 
-	static final class AquamarineAura {
-		private static final double INTENSITY = 1.4;
-		private static final int BURST_AT = 33, LAST_TICK = 50;
-		private static final int AQUA = 0x7FFFD4, TEAL = 0x40C8B4, SEA = 0x2896A5, FOAM = 0xE6FFFA, WATER = 0x5A96FF;
-		private static final int[] SPOUT = {AQUA, TEAL, SEA, FOAM};
+	static final class AquamarineAura extends DyeFx {
+		static final AquamarineAura FX = new AquamarineAura();
+		private static final int AQUA = 0x7FFFD4, FOAM = 0xE6FFFA, WATER = 0x5A96FF;
+		private static final int[] SPOUT = {AQUA, 0x40C8B4, 0x2896A5, FOAM}, SPLASHES = {WATER, FOAM}, SPARKS = {FOAM, AQUA};
 
-		private static final RingFx FX = new RingFx();
-		private static int tick = -1;
-		private static TextureAtlasSprite bubble;
+		private TextureAtlasSprite bubble;
 
-		private AquamarineAura() {}
-
-		static void start() {
-			stop();
-			tick = 0;
-			Minecraft client = Minecraft.getInstance();
-			if (Auras.target() != null) bubble = spriteOf(client, ParticleTypes.BUBBLE, Auras.target().position());
-			step();
+		private AquamarineAura() {
+			super(1.4);
 		}
 
-		static void tick() {
-			if (tick < 0) return;
-			tick++;
-			if (tick > LAST_TICK) {
-				stop();
-				return;
+		@Override
+		void prepare(Minecraft client, Vec3 at) {
+			bubble = spriteOf(client, ParticleTypes.BUBBLE, at);
+		}
+
+		@Override
+		void spawn(Minecraft client, Vec3 center, double e) {
+			if (tick >= BURST_AT || e <= 0.02) return;
+			for (int i = n(7 * e); i > 0; i--) {
+				double a = angle(), r = between(1.1, 1.4), h = between(0.5, 0.8);
+				int life = until(tick, between(20, 28));
+				swirl(dust(client, ringPoint(center, a, r, h), between(0.08, 0.12), life, pick(SPOUT)), life, a, r, h, 0.12, 0.06);
 			}
-			step();
-		}
-
-		static void stop() {
-			FX.clear();
-			tick = -1;
-		}
-
-		private static void step() {
-			Minecraft client = Minecraft.getInstance();
-			net.minecraft.world.entity.Entity player = Auras.target();
-			if (player == null || client.level == null) {
-				stop();
-				return;
+			for (int i = n(2 * e); i > 0; i--) {
+				double a = angle(), r = between(1.0, 1.3), h = between(0.5, 0.8);
+				int life = until(tick, between(16, 24));
+				swirl(makeHeld(client, bubble, ringPoint(center, a, r, h), 0.06, life, 0xFFFFFF), life, a, r, h, 0.12, 0.07);
 			}
-			Vec3 center = Auras.center(player);
-			double floor = center.y + 0.1;
-			double e = totemCurve(tick);
-
-			if (tick < BURST_AT && e > 0.02) {
-				for (int i = n(7 * e, INTENSITY); i > 0; i--) {
-					double a = angle(), r = between(1.1, 1.4), h = between(0.5, 0.8);
-					int life = until(tick, between(20, 28)), color = SPOUT[RANDOM.nextInt(SPOUT.length)];
-					Particle p = make(client, new DustParticleOptions(color, 1f), ringPoint(center, a, r, h), between(0.08, 0.12), life, color);
-					if (p == null) continue;
-					spiral(FX.ride(p, Mode.SWIRL, life, a, r, h), 0.12, 0.06);
-				}
-				for (int i = n(2 * e, INTENSITY); i > 0; i--) {
-					double a = angle(), r = between(1.0, 1.3), h = between(0.5, 0.8);
-					int life = until(tick, between(16, 24));
-					Particle p = makeHeld(client, bubble, ringPoint(center, a, r, h), 0.06, life, 0xFFFFFF);
-					if (p == null) continue;
-					spiral(FX.ride(p, Mode.SWIRL, life, a, r, h), 0.12, 0.07);
-				}
-				for (int i = n(1 * e, INTENSITY); i > 0; i--) {
-					Vec3 at = ringPoint(center, angle(), between(0.9, 1.3), between(2.4, 2.8));
-					int life = until(tick, between(12, 18));
-					Particle p = make(client, ParticleTypes.FALLING_WATER, at, 0.06, life, WATER);
-					if (p != null) FX.free(p, life, at, 0, -0.02, 0, 0.98).gravity = 0.03;
-				}
+			for (int i = n(e); i > 0; i--) {
+				Vec3 at = ringPoint(center, angle(), between(0.9, 1.3), between(2.4, 2.8));
+				int life = until(tick, between(12, 18));
+				Particle p = make(client, ParticleTypes.FALLING_WATER, at, 0.06, life, WATER);
+				if (p != null) fx.free(p, life, at, 0, -0.02, 0, 0.98).gravity = 0.03;
 			}
-
-			FX.windUp(tick);
-			if (tick == BURST_AT) FX.fling(center, 0.03, 0.06, 1, 0.02, 0.07, 0.95, 10, 15, 0.025);
-			if (tick >= BURST_AT && tick < BURST_AT + SHED_TICKS) shed(client);
-			FX.update(center, floor);
 		}
 
-		private static void shed(Minecraft client) {
-			FX.shed(n(6, INTENSITY), 1.2, (at, vx, vy, vz) -> {
+		@Override
+		void fling(Vec3 center) {
+			fx.fling(center, 0.03, 0.06, 1, 0.02, 0.07, 0.95, 10, 15, 0.025);
+		}
+
+		@Override
+		void shed(Minecraft client) {
+			fx.shed(n(6), 1.2, (at, vx, vy, vz) -> {
 				int life = (int) between(9, 13);
-				Particle p = make(client, ParticleTypes.SPLASH, at, 0.09, life, RANDOM.nextBoolean() ? WATER : FOAM);
-				if (p != null) FX.free(p, life, at, vx, vy, vz, 0.94).gravity = 0.04;
+				Particle p = make(client, ParticleTypes.SPLASH, at, 0.09, life, pick(SPLASHES));
+				if (p != null) fx.free(p, life, at, vx, vy, vz, 0.94).gravity = 0.04;
 			});
-			FX.shed(n(3, INTENSITY), 1, (at, vx, vy, vz) -> {
+			fx.shed(n(3), 1, (at, vx, vy, vz) -> {
 				int life = (int) between(6, 10);
-				Particle p = make(client, ParticleTypes.FIREWORK, at, 0.07, life, RANDOM.nextBoolean() ? FOAM : AQUA);
-				if (p != null) FX.free(p, life, at, vx, 0.02, vz, 0.92);
+				Particle p = make(client, ParticleTypes.FIREWORK, at, 0.07, life, pick(SPARKS));
+				if (p != null) fx.free(p, life, at, vx, 0.02, vz, 0.92);
 			});
-		}
-
-		private static void spiral(Bit b, double spin, double climb) {
-			b.spin = spin;
-			b.climb = climb;
 		}
 	}
 
-	static final class PeriwinkleAura {
-		private static final double INTENSITY = 1.4;
-		private static final int BURST_AT = 33, LAST_TICK = 50;
-		private static final int PERI = 0xCCCCFF, PERI_DEEP = 0x9696EB, LAVENDER = 0xB9A5F5, PALE = 0xEEEEFF;
-		private static final int[] GLYPH_COLORS = {PERI, LAVENDER, PALE}, RING_COLORS = {PERI_DEEP, PERI}, SPARK_COLORS = {PERI, PALE};
+	static final class PeriwinkleAura extends DyeFx {
+		static final PeriwinkleAura FX = new PeriwinkleAura();
+		private static final int PERI = 0xCCCCFF, PALE = 0xEEEEFF;
+		private static final int[] GLYPHS = {PERI, 0xB9A5F5, PALE}, RINGS = {0x9696EB, PERI}, SPARKS = {PERI, PALE};
 
-		private static final RingFx FX = new RingFx();
-		private static int tick = -1;
-
-		private PeriwinkleAura() {}
-
-		static void start() {
-			stop();
-			tick = 0;
-			step();
+		private PeriwinkleAura() {
+			super(1.4);
 		}
 
-		static void tick() {
-			if (tick < 0) return;
-			tick++;
-			if (tick > LAST_TICK) {
-				stop();
-				return;
+		@Override
+		void spawn(Minecraft client, Vec3 center, double e) {
+			if (tick >= BURST_AT || e <= 0.02) return;
+			for (int i = n(8.5 * e); i > 0; i--) {
+				double a = angle(), r = between(1.4, 1.8), h = between(0.5, 0.9);
+				int life = until(tick, between(18, 24));
+				Bit b = swirl(make(client, ParticleTypes.ENCHANT, ringPoint(center, a, r, h), between(0.06, 0.08), life, pick(GLYPHS)), life, a, r, h, 0.07, 0.045);
+				if (b != null) b.shrink = 0.985;
 			}
-			step();
+			for (int i = n(4.5 * e); i > 0; i--) {
+				double a = angle(), r = RADIUS + between(-0.12, 0.12), h = HEIGHT + between(-0.1, 0.1);
+				int life = until(tick, between(14, 20));
+				Bit b = swirl(dust(client, ringPoint(center, a, r, h), between(0.08, 0.11), life, pick(RINGS)), life, a, r, h, 0.04, 0);
+				if (b != null) b.tang = 2.2;
+			}
 		}
 
-		static void stop() {
-			FX.clear();
-			tick = -1;
+		@Override
+		void fling(Vec3 center) {
+			fx.fling(center, 0.04, 0.07, 1.4, 0.02, 0.06, 0.92, 8, 12, 0);
 		}
 
-		private static void step() {
-			Minecraft client = Minecraft.getInstance();
-			net.minecraft.world.entity.Entity player = Auras.target();
-			if (player == null || client.level == null) {
-				stop();
-				return;
-			}
-			Vec3 center = Auras.center(player);
-			double floor = center.y + 0.1;
-			double e = totemCurve(tick);
-
-			if (tick < BURST_AT && e > 0.02) {
-				for (int i = n(8.5 * e, INTENSITY); i > 0; i--) {
-					double a = angle(), r = between(1.4, 1.8), h = between(0.5, 0.9);
-					int life = until(tick, between(18, 24));
-					Particle p = make(client, ParticleTypes.ENCHANT, ringPoint(center, a, r, h), between(0.06, 0.08), life,
-							GLYPH_COLORS[RANDOM.nextInt(GLYPH_COLORS.length)]);
-					if (p == null) continue;
-					Bit b = FX.ride(p, Mode.SWIRL, life, a, r, h);
-					b.spin = 0.07;
-					b.climb = 0.045;
-					b.shrink = 0.985;
-				}
-				for (int i = n(4.5 * e, INTENSITY); i > 0; i--) {
-					double a = angle(), r = RADIUS + between(-0.12, 0.12), h = HEIGHT + between(-0.1, 0.1);
-					int life = until(tick, between(14, 20)), color = RING_COLORS[RANDOM.nextInt(RING_COLORS.length)];
-					Particle p = make(client, new DustParticleOptions(color, 1f), ringPoint(center, a, r, h), between(0.08, 0.11), life, color);
-					if (p == null) continue;
-					Bit b = FX.ride(p, Mode.SWIRL, life, a, r, h);
-					b.spin = 0.04;
-					b.tang = 2.2;
-				}
-			}
-
-			FX.windUp(tick);
-			if (tick == BURST_AT) FX.fling(center, 0.04, 0.07, 1.4, 0.02, 0.06, 0.92, 8, 12, 0);
-			if (tick >= BURST_AT && tick < BURST_AT + SHED_TICKS) FX.shed(n(8.5, INTENSITY), 1.6, (at, vx, vy, vz) -> {
+		@Override
+		void shed(Minecraft client) {
+			fx.shed(n(8.5), 1.6, (at, vx, vy, vz) -> {
 				int life = (int) between(6, 12);
-				Particle p = make(client, ParticleTypes.END_ROD, at, 0.06, life, SPARK_COLORS[RANDOM.nextInt(SPARK_COLORS.length)]);
-				if (p != null) FX.free(p, life, at, vx, vy, vz, 0.93);
+				Particle p = make(client, ParticleTypes.END_ROD, at, 0.06, life, pick(SPARKS));
+				if (p != null) fx.free(p, life, at, vx, vy, vz, 0.93);
 			});
-			FX.update(center, floor);
 		}
 	}
 
 	static final class SketchAura extends DyeFx {
-		static final int RING = 0, ARMS = 1, TILT = 2, RISE = 3, RAIN = 4, HALO = 5;
+		static final int RING = 0, ARMS = 1, RISE = 2, RAIN = 3, HALO = 4;
 
 		static final Look GENERIC = Look.seq("generic", 8, true, false), GLITTER = Look.seq("glitter", 8, true, true),
 				SPARK = Look.seq("spark", 8, true, true), SPELL = Look.seq("spell", 8, true, false), EFFECT = Look.seq("effect", 8, true, false),
@@ -971,18 +844,6 @@ final class Auras {
 						Bit b = swirl(particle(client, l.look, ringPoint(center, a, r, h), size, life, c), life, a, r, h, l.kind == RING ? l.spin : l.own, l.climb);
 						if (b != null) {
 							b.shrink = l.shrink;
-							b.tang = l.tang;
-							fade(b, l.alpha);
-						}
-					}
-					case TILT -> {
-						double a = angle(), r = between(l.r0, l.r1), yaw = l.yaws[RANDOM.nextInt(l.yaws.length)];
-						Bit b = swirl(particle(client, l.look, tiltPoint(center, a, r, l.cy, l.tilt, yaw), size, life, c), life, a, r, l.cy, l.spin, 0);
-						if (b != null) {
-							b.tilted = true;
-							b.tilt = l.tilt;
-							b.yaw = yaw;
-							b.tang = l.tang;
 							fade(b, l.alpha);
 						}
 					}
@@ -991,7 +852,7 @@ final class Auras {
 						Vec3 at = ringPoint(center, a, between(l.r0, l.r1), between(l.y0, l.y1));
 						Particle p = particle(client, l.look, at, size, life, c);
 						if (p == null) continue;
-						Bit b = fx.free(p, life, at, Math.cos(a) * l.out, l.kind == RAIN ? -l.v : l.v, Math.sin(a) * l.out, l.friction);
+						Bit b = fx.free(p, life, at, Math.cos(a) * l.out, l.kind == RAIN ? -l.v : l.v, Math.sin(a) * l.out, 0.98);
 						b.gravity = l.gravity;
 						fade(b, l.alpha);
 					}
@@ -1103,9 +964,8 @@ final class Auras {
 			final int kind;
 			final Look look;
 			final int[] cols;
-			double n, r0, r1, y0, y1, spin, climb, shrink = 1, tang, alpha = -1, own = 0.03, phase, jit, cy, tilt, v = 0.03, out, gravity, friction = 0.98;
+			double n, r0, r1, y0, y1, spin, climb, shrink = 1, alpha = -1, own = 0.03, phase, jit, v = 0.03, out, gravity;
 			double life0 = 18, life1 = 26, size0 = 0.08, size1 = 0.11;
-			double[] yaws = {0, 2.09, 4.19};
 			int count = 1, every = 1;
 
 			L(int kind, Look look, int[] cols) {
@@ -1120,18 +980,13 @@ final class Auras {
 			L spin(double x) { spin = x; return this; }
 			L climb(double x) { climb = x; return this; }
 			L shrink(double x) { shrink = x; return this; }
-			L tang(double x) { tang = x; return this; }
 			L alpha(double x) { alpha = x; return this; }
 			L own(double x) { own = x; return this; }
 			L phase(double x) { phase = x; return this; }
 			L jit(double x) { jit = x; return this; }
-			L cy(double x) { cy = x; return this; }
-			L tilt(double x) { tilt = x; return this; }
 			L v(double x) { v = x; return this; }
 			L out(double x) { out = x; return this; }
 			L gravity(double x) { gravity = x; return this; }
-			L friction(double x) { friction = x; return this; }
-			L yaws(double... x) { yaws = x; return this; }
 			L count(int x) { count = x; return this; }
 			L every(int x) { every = x; return this; }
 			L life(double a, double b) { life0 = a; life1 = b; return this; }
@@ -1176,7 +1031,6 @@ final class Auras {
 			Fin y(double a, double b) { y0 = a; y1 = b; return this; }
 			Fin life(int x) { life = x; return this; }
 			Fin alpha(double x) { alpha = x; return this; }
-			Fin vy(double x) { vy = x; return this; }
 		}
 
 		static final class SketchParticle extends SingleQuadParticle {
@@ -1442,11 +1296,13 @@ final class Auras {
 				List.of(sh(10, SPARK, 0xFF6EB9, 0xFFC8E6).carry(1.6).size(0.06, 0.09).life(6, 11)),
 				List.of());
 
-		static final SketchAura[] ALL = {BONE, BRASS, BRICK_RED, BYZANTIUM, CARMINE, CELESTE, CYCLAMEN, DARK_PURPLE, DUNG, EMERALD, FLAME, FOSSIL,
-				FROSTBITTEN, HOLLY, JADE, LIVID, MANGO, MATCHA, MIDNIGHT, MOCHA, MYTHOLOGICAL, NADESHIKO, NECRON, NYANZA, PEARLESCENT, PELT, SECRET,
-				TENTACLE, TREASURE, WILD_STRAWBERRY};
 
-		static final java.util.Map<String, SketchAura> BY_DYE = java.util.Map.ofEntries(java.util.Map.entry("Bone Dye", BONE),
+		static final java.util.Map<String, DyeFx> BY_DYE = java.util.Map.ofEntries(
+				java.util.Map.entry("Pure Black Dye", PureBlackAura.FX), java.util.Map.entry("Pure White Dye", PureWhiteAura.FX), java.util.Map.entry("Chocolate Dye", ChocolateAura.FX),
+				java.util.Map.entry("Bingo Blue Dye", BingoBlueAura.FX), java.util.Map.entry("Archfiend Dye", ArchfiendAura.FX), java.util.Map.entry("Sangria Dye", SangriaAura.FX),
+				java.util.Map.entry("Celadon Dye", CeladonAura.FX), java.util.Map.entry("Iceberg Dye", IcebergAura.FX), java.util.Map.entry("Aquamarine Dye", AquamarineAura.FX),
+				java.util.Map.entry("Periwinkle Dye", PeriwinkleAura.FX),
+				java.util.Map.entry("Bone Dye", BONE),
 				java.util.Map.entry("Brass Dye", BRASS), java.util.Map.entry("Brick Red Dye", BRICK_RED), java.util.Map.entry("Byzantium Dye", BYZANTIUM),
 				java.util.Map.entry("Carmine Dye", CARMINE), java.util.Map.entry("Celeste Dye", CELESTE), java.util.Map.entry("Cyclamen Dye", CYCLAMEN),
 				java.util.Map.entry("Dark Purple Dye", DARK_PURPLE), java.util.Map.entry("Dung Dye", DUNG), java.util.Map.entry("Emerald Dye", EMERALD),
@@ -1550,14 +1406,11 @@ final class Auras {
 			}
 		}
 
-		static double lookAngle(Minecraft client) {
+		static double lookAngle() {
 			Vec3 look = Auras.target() == null ? new Vec3(1, 0, 0) : Auras.target().getLookAngle();
 			return Math.atan2(look.z, look.x);
 		}
 
-		static TextureAtlasSprite sprite(Minecraft client, ParticleOptions type, Vec3 at) {
-			return spriteOf(client, type, at);
-		}
 	}
 
 	static final class RingFx {
@@ -1575,8 +1428,7 @@ final class Auras {
 			double a, r, h, spin;
 			double climb, shrink = 1;
 			double x, y, z, vx, vy, vz, friction = 1, gravity;
-			boolean flung, tilted;
-			double tilt, yaw;
+			boolean flung;
 			double tang;
 			float alpha = -1;
 
@@ -1591,11 +1443,6 @@ final class Auras {
 
 		static Vec3 ringPoint(Vec3 center, double a, double r, double h) {
 			return new Vec3(center.x + Math.cos(a) * r, center.y + h, center.z + Math.sin(a) * r);
-		}
-
-		static Vec3 tiltPoint(Vec3 center, double a, double r, double h, double tilt, double yaw) {
-			double x = Math.cos(a) * r, s = Math.sin(a) * r, py = s * Math.sin(tilt), pz = s * Math.cos(tilt);
-			return new Vec3(center.x + x * Math.cos(yaw) - pz * Math.sin(yaw), center.y + h + py, center.z + x * Math.sin(yaw) + pz * Math.cos(yaw));
 		}
 
 		static Particle make(Minecraft client, ParticleOptions type, Vec3 at, double size, int life, int rgb) {
@@ -1628,7 +1475,7 @@ final class Auras {
 
 		static void release(Bit b, Vec3 center, double vx, double vy, double vz, double friction) {
 			if (b.mode != Mode.FREE) {
-				Vec3 at = b.tilted ? tiltPoint(center, b.a, b.r, b.h, b.tilt, b.yaw) : ringPoint(center, b.a, b.r, b.h);
+				Vec3 at = ringPoint(center, b.a, b.r, b.h);
 				b.x = at.x; b.y = at.y; b.z = at.z;
 				b.mode = Mode.FREE;
 			}
@@ -1636,7 +1483,7 @@ final class Auras {
 		}
 
 		static final class HeldParticle extends SingleQuadParticle {
-			HeldParticle(net.minecraft.client.multiplayer.ClientLevel level, Vec3 at, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+			HeldParticle(net.minecraft.client.multiplayer.ClientLevel level, Vec3 at, TextureAtlasSprite sprite) {
 				super(level, at.x, at.y, at.z, sprite);
 				this.gravity = 0;
 				this.hasPhysics = false;
@@ -1648,18 +1495,14 @@ final class Auras {
 			}
 		}
 
-		static net.minecraft.client.renderer.texture.TextureAtlasSprite spriteOf(Minecraft client, ParticleOptions type, Vec3 at) {
+		static TextureAtlasSprite spriteOf(Minecraft client, ParticleOptions type, Vec3 at) {
 			Particle p = create(client, type, at.x, at.y, at.z, 0, 0, 0);
 			if (p == null) return null;
 			p.remove();
-			try {
-				if (SPRITE != null && p instanceof SingleQuadParticle quad) return (net.minecraft.client.renderer.texture.TextureAtlasSprite) SPRITE.get(quad);
-			} catch (ReflectiveOperationException | RuntimeException ignored) {
-			}
-			return null;
+			return p instanceof SingleQuadParticleAccessor quad ? quad.dyeluxe$sprite() : null;
 		}
 
-		static Particle makeHeld(Minecraft client, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, Vec3 at, double size, int life, int rgb) {
+		static Particle makeHeld(Minecraft client, TextureAtlasSprite sprite, Vec3 at, double size, int life, int rgb) {
 			if (sprite == null || client.level == null) return null;
 			HeldParticle p = new HeldParticle(client.level, at, sprite);
 			Auras.add(client, p);
@@ -1726,7 +1569,7 @@ final class Auras {
 				if (b.mode == Mode.FREE) {
 					x = b.x; y = b.y; z = b.z;
 				} else {
-					Vec3 at = b.tilted ? tiltPoint(center, b.a, b.r, b.h, b.tilt, b.yaw) : ringPoint(center, b.a, b.r, b.h);
+					Vec3 at = ringPoint(center, b.a, b.r, b.h);
 					x = at.x; y = at.y; z = at.z;
 				}
 				if (b.particle instanceof SketchAura.SketchParticle sp) sp.frame(b.age, b.life);
@@ -1748,34 +1591,12 @@ final class Auras {
 			spinBoost = 1;
 		}
 
-		private static final Field QUAD_SIZE = field("quadSize"), ALPHA = field("alpha"), SPRITE = field("sprite");
-
-		private static Field field(String name) {
-			try {
-				Field f = SingleQuadParticle.class.getDeclaredField(name);
-				f.setAccessible(true);
-				return f;
-			} catch (ReflectiveOperationException | RuntimeException e) {
-				return null;
-			}
-		}
-
 		static void setQuadSize(SingleQuadParticle p, float size) {
-			try {
-				if (QUAD_SIZE != null) {
-					QUAD_SIZE.setFloat(p, size);
-					return;
-				}
-			} catch (ReflectiveOperationException | RuntimeException ignored) {
-			}
-			p.scale(size / 0.1f);
+			((SingleQuadParticleAccessor) p).dyeluxe$setQuadSize(size);
 		}
 
 		static void setAlpha(SingleQuadParticle p, float alpha) {
-			try {
-				if (ALPHA != null) ALPHA.setFloat(p, alpha);
-			} catch (ReflectiveOperationException | RuntimeException ignored) {
-			}
+			((SingleQuadParticleAccessor) p).dyeluxe$setAlpha(alpha);
 		}
 
 		static int n(double x, double intensity) {

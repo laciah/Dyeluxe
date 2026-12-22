@@ -107,7 +107,7 @@ public final class AutoScreenshot {
 				ProcessBuilder pb;
 				if (os.contains("win")) {
 					String ps = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
-							+ "$p='" + path.replace("'", "''") + "';"
+							+ "$p=$env:DYELUXE_SHOT;"
 							+ "$img=[System.Drawing.Image]::FromFile($p);"
 							+ "$d=New-Object System.Windows.Forms.DataObject;$d.SetImage($img);"
 							+ "$l=New-Object System.Collections.Specialized.StringCollection;[void]$l.Add($p);$d.SetFileDropList($l);"
@@ -115,6 +115,7 @@ public final class AutoScreenshot {
 					String enc = java.util.Base64.getEncoder().encodeToString(ps.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
 					String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
 					pb = new ProcessBuilder(root + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-EncodedCommand", enc);
+					pb.environment().put("DYELUXE_SHOT", path);
 				} else if (os.contains("mac")) {
 					pb = new ProcessBuilder("osascript", "-e", "set the clipboard to (read (POSIX file \"" + path.replace("\\", "\\\\").replace("\"", "\\\"") + "\") as «class PNGf»)");
 				} else {

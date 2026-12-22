@@ -4,14 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.Reader;
-import java.io.Writer;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -26,7 +22,6 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -47,6 +42,9 @@ final class DyeSources {
 	private static final Set<String> BOUGHT = Set.of("Bingo Blue Dye", "Chocolate Dye", "Dark Purple Dye", "Pure Black Dye", "Pure White Dye");
 	private static final Map<String, Set<String>> GROUPS = new LinkedHashMap<>();
 	static final String OTHER = "Other";
+	private static final String FILE = "odds.properties";
+	private static final int MAX_TEXT = 8000;
+	private static boolean unsaved;
 
 	private static final Pattern HIDDEN = Pattern.compile("^(?:Hex #|Global |You['\u2019]ve |Click to )");
 	private static final Pattern BOOST = Pattern.compile("^This dye is [\\d.,]+x as common during");
@@ -93,6 +91,10 @@ final class DyeSources {
 
 	static List<String> names() {
 		return NAMES;
+	}
+
+	static boolean known(String dye) {
+		return NAMES.contains(dye);
 	}
 
 	static List<String> groups() {
@@ -188,12 +190,12 @@ final class DyeSources {
 		while (!out.isEmpty() && out.getLast().isEmpty()) out.removeLast();
 		if (out.isEmpty()) return false;
 		String text = String.join("\n", out);
-		if (text.equals(TEXT.get(dye))) return false;
+		if (text.length() > MAX_TEXT || text.equals(TEXT.get(dye))) return false;
 		TEXT.put(dye, text);
 		LEARNED.put(dye, text);
 		CACHE.remove(dye);
 		PAGES.remove(dye);
-		save();
+		unsaved = true;
 		return true;
 	}
 
@@ -253,23 +255,12 @@ final class DyeSources {
 		return out;
 	}
 
-	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("dyeluxe").resolve("odds.properties");
-	}
-
 	static synchronized void load() {
-		Path file = file();
-		if (!Files.exists(file)) return;
-		Properties p = new Properties();
-		try (Reader in = Files.newBufferedReader(file)) {
-			p.load(in);
-		} catch (IOException | IllegalArgumentException e) {
-			LOGGER.warn("[Dyeluxe] Ignoring unreadable {}", file, e);
-			return;
-		}
+		Properties p = SafeFile.load(SafeFile.config(FILE));
+		if (p == null) return;
 		for (String dye : p.stringPropertyNames()) {
 			String t = p.getProperty(dye);
-			if (t.isBlank()) continue;
+			if (t.isBlank() || t.length() > MAX_TEXT || !known(dye)) continue;
 			TEXT.put(dye, t);
 			LEARNED.put(dye, t);
 		}
@@ -277,18 +268,11 @@ final class DyeSources {
 		PAGES.clear();
 	}
 
-	private static void save() {
+	static synchronized void save() {
+		if (!unsaved) return;
+		unsaved = false;
 		Properties p = new Properties();
 		p.putAll(LEARNED);
-		try {
-			Files.createDirectories(file().getParent());
-			Path tmp = file().resolveSibling(file().getFileName() + ".tmp");
-			try (Writer out = Files.newBufferedWriter(tmp)) {
-				p.store(out, "Dyeluxe: how to get each dye (read from Vincent's dye list, /dyes on SkyBlock)");
-			}
-			Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			LOGGER.warn("[Dyeluxe] Could not save {}", file(), e);
-		}
+		SafeFile.save(SafeFile.config(FILE), p, "Dyeluxe: how to get each dye (read from Vincent's dye list, /dyes on SkyBlock)");
 	}
 }

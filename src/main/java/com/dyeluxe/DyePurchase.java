@@ -22,8 +22,6 @@ import net.minecraft.network.chat.MutableComponent;
 public final class DyePurchase {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
 
-	static final Set<String> PURCHASABLE = Set.of("Pure Black Dye", "Pure White Dye", "Chocolate Dye", "Bingo Blue Dye");
-
 	private record Flavour(String opener, String price, ChatFormatting priceColor) {}
 
 	private static final Map<String, Flavour> FLAVOUR = Map.of(
@@ -31,6 +29,8 @@ public final class DyePurchase {
 			"Pure White Dye", new Flavour("A cookie-crumblingly expensive", "250,000 Bits", ChatFormatting.AQUA),
 			"Chocolate Dye", new Flavour("A deliciously expensive", "40,000,000,000 Chocolate", ChatFormatting.GOLD),
 			"Bingo Blue Dye", new Flavour("A bingo-tastic", "500 Bingo Points", ChatFormatting.GOLD));
+
+	static final Set<String> PURCHASABLE = FLAVOUR.keySet();
 
 	static final Set<String> CLAIMABLE = Set.of("Dark Purple Dye");
 
@@ -63,11 +63,11 @@ public final class DyePurchase {
 			while ((p = poll()) != null) show(client, p.dye(), p.verb());
 		});
 
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> warmUp(client));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> DyeJingle.preload(client));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> lastBid = null);
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
 			Auras.reset();
-			warmUp(client);
+			DyeJingle.preload(client);
 		});
 	}
 
@@ -76,12 +76,6 @@ public final class DyePurchase {
 		onChat(line);
 		Matcher m = PURCHASE_PATTERN.matcher(line);
 		if (m.matches() && (m.group("verb").equals("bought") ? PURCHASABLE : CLAIMABLE).contains(m.group("dye"))) DyeCollection.ownDrop(m.group("dye"));
-	}
-
-	private static void warmUp(Minecraft client) {
-		DyeJingle.preload(client);
-		for (String dye : PURCHASABLE) DyeDropAnimation.prefetch(dye);
-		for (String dye : CLAIMABLE) DyeDropAnimation.prefetch(dye);
 	}
 
 	static void onChat(String plain) {
@@ -108,10 +102,6 @@ public final class DyePurchase {
 		synchronized (PENDING) { return PENDING.poll(); }
 	}
 
-	static void show(Minecraft client, String dye) {
-		show(client, dye, "bought");
-	}
-
 	static void show(Minecraft client, String dye, String verb) {
 		try {
 			if (client.player == null) return;
@@ -123,14 +113,6 @@ public final class DyePurchase {
 		} catch (Exception e) {
 			LOGGER.error("[Dyeluxe] Failed to show purchase WOW! for {}", dye, e);
 		}
-	}
-
-	static Component wowMessage(String dye) {
-		return wowMessage(dye, "bought");
-	}
-
-	static Component purchaseMessage(String dye) {
-		return purchaseMessage(dye, "bought");
 	}
 
 	static Component auctionMessage(String dye, String bid) {
@@ -175,10 +157,6 @@ public final class DyePurchase {
 		return message;
 	}
 
-	static void testDrop(Minecraft client, String dye, boolean lootshare, boolean gamba) {
-		testDrop(client, dye, lootshare, gamba, false);
-	}
-
 	static void testDrop(Minecraft client, String dye, boolean lootshare, boolean gamba, boolean rng) {
 		if (client.player == null) return;
 		java.util.List<Component> lines = new java.util.ArrayList<>(dropMessages(dye, lootshare));
@@ -192,7 +170,7 @@ public final class DyePurchase {
 		}
 		if (DyeluxeSettings.testsToOthers() && !gamba) {
 			for (Component line : lines) {
-				if (DyeDropAnimation.onGameMessage(line, false)) client.gui.chatListener().handleSystemMessage(line, false);
+				if (DyeDropAnimation.onGameMessage(line)) client.gui.chatListener().handleSystemMessage(line, false);
 			}
 			DyeJingle.play();
 			return;
@@ -200,7 +178,7 @@ public final class DyePurchase {
 		DyeluxeText.testing = true;
 		try {
 			for (Component line : lines) {
-				if (DyeDropAnimation.onGameMessage(line, false)) DyeluxeText.sendQuiet(line);
+				if (DyeDropAnimation.onGameMessage(line)) DyeluxeText.sendQuiet(line);
 			}
 		} finally {
 			DyeluxeText.testing = false;
