@@ -73,7 +73,7 @@ final class DyeluxeScreen extends Screen {
 	private static boolean obtainedOnly;
 
 	private final List<Choice> dyes = new ArrayList<>();
-	private int dye, dye2, switchOn;
+	private int dye, dye2, switchOn, titleDye;
 
 	private final List<Entry> listed = new ArrayList<>();
 	private String filteredFor;
@@ -185,6 +185,7 @@ final class DyeluxeScreen extends Screen {
 		dye = t[0];
 		dye2 = t[1];
 		switchOn = deeper(dye2);
+		titleDye = titleShade(dye);
 	}
 
 	static void openNextTick() {
@@ -222,6 +223,19 @@ final class DyeluxeScreen extends Screen {
 	static int deeper(int argb) {
 		int out = argb;
 		for (int i = 1; i <= 100 && contrast(C_KNOB_ON, out) < KNOB_CONTRAST; i++) out = mix(argb, 0xFF000000, i / 100.0);
+		return out;
+	}
+
+	private static final double TITLE_MIN = 5.5, TITLE_MAX = 9.5, TITLE_GAP = 1.5;
+
+	static int titleShade(int argb) {
+		double line = contrast(argb, C_BG);
+		boolean darker = line >= TITLE_MIN * TITLE_GAP;
+		double want = darker ? Math.min(TITLE_MAX, line / TITLE_GAP) : Math.max(TITLE_MIN, line * TITLE_GAP);
+		int out = argb;
+		for (int i = 1; i <= 200 && (darker ? contrast(out, C_BG) > want : contrast(out, C_BG) < want); i++) {
+			out = mix(argb, darker ? 0xFF000000 : 0xFFFFFFFF, i / 200.0);
+		}
 		return out;
 	}
 
@@ -388,7 +402,33 @@ final class DyeluxeScreen extends Screen {
 	}
 
 	private int tabY(int i) {
-		return i == TAB_SETTINGS ? oy2() - u(6 + RH) : railTop() + u(6 + i * (RH + 2));
+		return i == TAB_SETTINGS ? oy2() - u(6 + RH) : railTop() + u(tabAtU(railRoom(), i));
+	}
+
+	private int railRoom() {
+		return (ph - 2) / k - HH - 2 - RH - 10;
+	}
+
+	private int rowU(int i) {
+		return i == TAB_SETTINGS ? RH : tabRowU(railRoom());
+	}
+
+	static boolean tightRail(int room) {
+		return room < 190;
+	}
+
+	static int tabRowU(int room) {
+		return tightRail(room) ? Math.max(16, Math.min(RH, (room - 52) / 5)) : RH;
+	}
+
+	static int tabAtU(int room, int i) {
+		int group = i / 2, row = tabRowU(room);
+		if (tightRail(room)) return 4 + (group + 1) * 12 + group * 2 + i * (row + 1);
+		return 6 + (group + 1) * 14 + group * 5 + i * (row + 2);
+	}
+
+	static int labelAtU(int room, int group) {
+		return tabAtU(room, group * 2) - (tightRail(room) ? 10 : 12);
 	}
 
 	private int tabX1() {
@@ -412,7 +452,7 @@ final class DyeluxeScreen extends Screen {
 
 	private int tabAt(double mx, double my) {
 		if (mx < tabX1() || mx >= tabX2()) return -1;
-		for (int i = 0; i < TABS; i++) if (my >= tabY(i) && my < tabY(i) + u(RH)) return i;
+		for (int i = 0; i < TABS; i++) if (my >= tabY(i) && my < tabY(i) + u(rowU(i))) return i;
 		return -1;
 	}
 
@@ -744,28 +784,35 @@ final class DyeluxeScreen extends Screen {
 
 	private void drawTabs(GuiGraphicsExtractor g) {
 		int hover = open || animOpen ? -1 : tabAt(mouseRX, mouseRY);
-		int x1 = tabX1(), x2 = tabX2(), h = u(RH);
+		int x1 = tabX1(), x2 = tabX2();
 		double[] in = new double[TABS];
 		for (int i = 0; i < TABS; i++) in[i] = openPart(OPEN_TABS + i * OPEN_STEP, OPEN_PART_MS);
 		for (int i = 0; i < TABS; i++) {
-			int y = tabY(i);
+			int y = tabY(i), h = u(rowU(i));
 			if (i != tab && i == hover) rise(g, in[i], () -> fillRound(g, x1, y, x2, y + h, u(4), C_TAB_HOVER));
 		}
-		int by = tabY(tab);
+		int by = tabY(tab), bar = (rowU(tab) - 10) / 2, bh = u(rowU(tab));
 		rise(g, in[tab], () -> {
-			fillRound(g, x1, by, x2, by + h, u(4), C_TAB_SEL);
-			fillRound(g, x1 + u(3), by + u((RH - 10) / 2), x1 + u(5), by + u((RH - 10) / 2 + 10), u(1), dye2);
+			fillRound(g, x1, by, x2, by + bh, u(4), C_TAB_SEL);
+			fillRound(g, x1 + u(3), by + u(bar), x1 + u(5), by + u(bar + 10), u(1), dye2);
 		});
+		railLabel(g, "Dyes", 0, in[TAB_COMPENDIUM]);
+		railLabel(g, "Combat", 1, in[TAB_SLAYERS]);
+		railLabel(g, "Other", 2, in[TAB_EXTRAS]);
 		int sy = tabY(TAB_SETTINGS) - u(4);
 		rise(g, in[TAB_SETTINGS], () -> fill(g, ox() + u(10), sy, ox() + u(SW - 10), sy + u(1), C_RAIL_SPLIT));
 		for (int i = 0; i < TABS; i++) {
-			int j = i, y = tabY(i);
+			int j = i, y = tabY(i), row = rowU(i);
 			boolean lit = i == tab || i == hover;
 			rise(g, in[i], () -> {
-				icon(g, j, x1 + u(8), y + u((RH - 16) / 2), lit);
-				text(g, tabLabel(j), x1 + u(8 + 16 + 6), y + u((RH - 8) / 2), j == tab ? C_TAB_TEXT_SEL : lit ? C_TAB_TEXT_HOVER : C_TAB_TEXT, true);
+				icon(g, j, x1 + u(8), y + u((row - 16) / 2), lit);
+				text(g, tabLabel(j), x1 + u(8 + 16 + 6), y + u((row - 8) / 2), j == tab ? C_TAB_TEXT_SEL : lit ? C_TAB_TEXT_HOVER : C_TAB_TEXT, true);
 			});
 		}
+	}
+
+	private void railLabel(GuiGraphicsExtractor g, String name, int group, double e) {
+		rise(g, e, () -> text(g, Component.literal(name), tabX1() + u(6), railTop() + u(labelAtU(railRoom(), group)), C_COUNT, true));
 	}
 
 	private final Map<Identifier, double[]> nudges = new HashMap<>();
@@ -1229,7 +1276,7 @@ final class DyeluxeScreen extends Screen {
 	}
 
 	private void drawGroup(GuiGraphicsExtractor g, Group grp, int x1, int x2, int y) {
-		text(g, Component.literal(grp.title()), x1, y, dye2, true);
+		text(g, Component.literal(grp.title()), x1, y, titleDye, true);
 		y += u(OPT_TITLE);
 		int left = x1 - u(OPT_PAD), right = x2 + u(OPT_PAD), rowH = u(OPT_ROW);
 		boolean pageHover = !open && !animOpen && live && in(left, contY1, right, contY2);
