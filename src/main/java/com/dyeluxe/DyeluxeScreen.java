@@ -349,6 +349,8 @@ final class DyeluxeScreen extends Screen {
 		px = Math.max(0, (screenW - pw) / 2);
 		py = Math.max(0, (screenH - ph) / 2);
 		lineCache.clear();
+		modWarnings.clear();
+		warnWidth = -1;
 		linesWidth = -1;
 	}
 
@@ -807,6 +809,7 @@ final class DyeluxeScreen extends Screen {
 			rise(g, in[i], () -> {
 				icon(g, j, x1 + u(8), y + u((row - 16) / 2), lit);
 				text(g, tabLabel(j), x1 + u(8 + 16 + 6), y + u((row - 8) / 2), j == tab ? C_TAB_TEXT_SEL : lit ? C_TAB_TEXT_HOVER : C_TAB_TEXT, true);
+				if (warnKey(j) != null && isOn(warnKey(j))) text(g, Component.literal("!"), x2 - u(8) - textW("!"), y + u((row - 8) / 2), C_WARN_BAR, true);
 			});
 		}
 	}
@@ -1125,6 +1128,8 @@ final class DyeluxeScreen extends Screen {
 					Component.literal("Plays a small totem pop when you get a rare drop from a slayer boss.")));
 			if (DyeluxeSettings.slayerDrops()) {
 				drops.add(new Opt("slayer_names", "Show Item Name", Kind.SWITCH, Component.literal("Shows the drop title and the item's name above it.")));
+				drops.add(new Opt("slayer_helmet", "High Class Archfiend Helmet", Kind.SWITCH,
+						Component.literal("Plays a special animation when your helmet doubles or deletes a slayer drop.")));
 			}
 			all.add(new Group("Drops", 0, drops));
 		} else if (t == TAB_EXTRAS) {
@@ -1157,12 +1162,15 @@ final class DyeluxeScreen extends Screen {
 			case "aura" -> DyeluxeSettings.auraParticles();
 			case "slayer_drops" -> DyeluxeSettings.slayerDrops();
 			case "slayer_names" -> DyeluxeSettings.slayerNames();
+			case "slayer_helmet" -> DyeluxeSettings.slayerHelmet();
 			case "others" -> DyeluxeSettings.auraOthers();
 			case "msg" -> DyeluxeSettings.purchaseMessage();
 			case "bought" -> DyeluxeSettings.animateBought();
 			case "work_outside" -> DyeluxeSettings.workOutside();
 			case "shot" -> DyeluxeSettings.autoScreenshot();
 			case "obtained" -> obtainedOnly;
+			case "warn_effects" -> !DyeluxeSettings.understoodEffects();
+			case "warn_slayers" -> !DyeluxeSettings.understoodSlayers();
 			default -> false;
 		};
 	}
@@ -1176,6 +1184,7 @@ final class DyeluxeScreen extends Screen {
 				if (DyeluxeSettings.slayerDrops()) SlayerDrops.warmHeads();
 			}
 			case "slayer_names" -> DyeluxeSettings.setSlayerNames(!DyeluxeSettings.slayerNames());
+			case "slayer_helmet" -> DyeluxeSettings.setSlayerHelmet(!DyeluxeSettings.slayerHelmet());
 			case "aura" -> DyeluxeSettings.setAuraParticles(!DyeluxeSettings.auraParticles());
 			case "others" -> DyeluxeSettings.setAuraOthers(!DyeluxeSettings.auraOthers());
 			case "msg" -> DyeluxeSettings.setPurchaseMessage(!DyeluxeSettings.purchaseMessage());
@@ -1183,6 +1192,8 @@ final class DyeluxeScreen extends Screen {
 			case "work_outside" -> DyeluxeSettings.setWorkOutside(!DyeluxeSettings.workOutside());
 			case "shot" -> DyeluxeSettings.setAutoScreenshot(!DyeluxeSettings.autoScreenshot());
 			case "obtained" -> obtainedOnly = !obtainedOnly;
+			case "warn_effects" -> DyeluxeSettings.understandEffects();
+			case "warn_slayers" -> DyeluxeSettings.understandSlayers();
 			default -> { }
 		}
 	}
@@ -1250,22 +1261,28 @@ final class DyeluxeScreen extends Screen {
 		List<Group> gs = groups(tab);
 		boolean narrow = optionsWidth(gs) > half;
 		int colW = narrow ? x2 - x1 : half;
-		if (gs.isEmpty()) {
-			if (live) pageMax = 0;
-			text(g, Component.literal("No options match"), x1, contY1 + u(4), C_COUNT, false);
-			return;
-		}
 		int[] colH = new int[2];
 		int[] count = new int[2];
 		for (Group grp : gs) {
 			int c = narrow ? 0 : grp.col();
 			colH[c] += groupHeight(grp) + (count[c]++ > 0 ? u(OPT_GAP) : 0);
 		}
-		int contentH = Math.max(colH[0], colH[1]);
+		String wk = warnKey(tab);
+		double shown = wk == null ? 0 : anim(wk);
+		ModWarning mw = shown > 0 ? modWarning(wk, x2 - x1 - warnTextX() - u(9)) : null;
+		int top = mw == null ? 0 : (int) Math.round((mw.height() + u(WARN_GAP)) * shown);
+		int contentH = top + (gs.isEmpty() ? u(12) : Math.max(colH[0], colH[1]));
 		int sc = scrollFor(contentH);
 
 		clip(g, x1 - u(OPT_PAD), contY1, pageR(), contY2);
-		int[] y = {contY1 - sc, contY1 - sc};
+		if (mw != null) {
+			double f = fade;
+			fade = f * Math.max(0, 1 - (1 - shown) * 3);
+			rise(g, openPart(openRows(), OPEN_PART_MS), () -> drawModWarning(g, wk, mw, x1, x2, contY1 - sc, isOn(wk)));
+			fade = f;
+		}
+		int[] y = {contY1 - sc + top, contY1 - sc + top};
+		if (gs.isEmpty()) text(g, Component.literal("No options match"), x1, y[0] + u(4), C_COUNT, false);
 		for (Group grp : gs) {
 			int c = narrow ? 0 : grp.col(), cx = c == 0 ? x1 : x2 - colW, at = y[c];
 			y[c] += groupHeight(grp) + u(OPT_GAP);
@@ -1414,7 +1431,7 @@ final class DyeluxeScreen extends Screen {
 	private static final int COLS = 4, TILE_GAP = 8, HEAD = 46, ART = 60, FOOT = 18;
 	private static final int C_HEAD_GONE = 0xFF595959, C_STRIP = 0xFF0F1012, C_STRIP_LINE = 0xFF24272C, C_LINE_GONE = 0xFF2A2D32;
 	private static final int C_NUM = 0xFFE8E8EA, C_NUM_GONE = 0xFF4A4D55, C_ART_HOVER = 0x12FFFFFF;
-	private static final int C_WARN_BG = 0xFF17150B, C_WARN_EDGE = 0xFF4A4118, C_WARN_BAR = 0xFFFFDE2F, C_WARN_CMD = 0xFFFFFF55;
+	private static final int C_WARN_BG = 0xFF17150B, C_WARN_EDGE = 0xFF4A4118, C_WARN_BAR = 0xFFFFDE2F, C_WARN_CMD = 0xFFFFFF55, C_WARN_BTN = 0xFF3A3313, C_WARN_BTN_HOVER = 0xFF50461A;
 
 	private Entry hovered;
 
@@ -1475,6 +1492,66 @@ final class DyeluxeScreen extends Screen {
 				.append(" on SkyBlock and click the orange dye to open the dye list. Dyeluxe reads it to see which dyes you've dropped.");
 	}
 
+	private int warnTextX() {
+		return u(2) + u(9) + textW("!") + u(7);
+	}
+
+	private void warnBox(GuiGraphicsExtractor g, int x1, int y, int x2, int h, List<FormattedCharSequence> lines) {
+		int in = x1 + u(2);
+		fillCorners(g, in, y, x2, y + h, u(3), false, true, false, true, C_WARN_EDGE);
+		fillCorners(g, in, y + 1, x2 - 1, y + h - 1, u(3) - 1, false, true, false, true, C_WARN_BG);
+		fill(g, x1, y, in, y + h, C_WARN_BAR);
+		text(g, Component.literal("!"), in + u(9), y + u(7), C_WARN_BAR, true);
+		for (int l = 0; l < lines.size(); l++) text(g, lines.get(l), x1 + warnTextX(), y + u(7) + l * u(11), C_NAME, true);
+	}
+
+	private static final String UNDERSTAND = "I understand";
+	private static final int WARN_BTN_H = 16, WARN_BTN_PAD = 8, WARN_GAP = 14;
+
+	private record ModWarning(int room, boolean under, List<FormattedCharSequence> lines, int height) {}
+
+	private final Map<String, ModWarning> modWarnings = new HashMap<>();
+
+	private static String warnKey(int t) {
+		return t == TAB_VISUALS ? "warn_effects" : t == TAB_SLAYERS ? "warn_slayers" : null;
+	}
+
+	private int understandW() {
+		return textW(UNDERSTAND) - k + 2 * u(WARN_BTN_PAD);
+	}
+
+	private List<FormattedCharSequence> modLines(String key, int room) {
+		String first = "Other mods (" + ("warn_effects".equals(key) ? "Skyblocker, DyeAddons" : "Skyblocker") + ") have animations too.";
+		String second = "Turn them off in those mods, or both will play at once.";
+		int w = Math.max(40, room / k);
+		boolean split = font.width(first) <= w && font.width(second) <= w;
+		return wrap(Component.literal(first + (split ? "\n" : " ") + second), w);
+	}
+
+	private ModWarning modWarning(String key, int room) {
+		ModWarning old = modWarnings.get(key);
+		if (old != null && old.room() == room) return old;
+		List<FormattedCharSequence> lines = modLines(key, room - understandW() - u(8));
+		boolean under = lines.size() > 3;
+		if (under) lines = modLines(key, room);
+		int text = u(11) * lines.size() - u(3);
+		int h = under ? u(7) + text + u(6 + WARN_BTN_H + 7) : u(14) + Math.max(text, u(WARN_BTN_H));
+		ModWarning made = new ModWarning(room, under, lines, h);
+		modWarnings.put(key, made);
+		return made;
+	}
+
+	private void drawModWarning(GuiGraphicsExtractor g, String key, ModWarning w, int x1, int x2, int y, boolean ready) {
+		warnBox(g, x1, y, x2, w.height(), w.lines());
+		int bw = understandW(), bh = u(WARN_BTN_H);
+		int bx = w.under() ? x1 + warnTextX() : x2 - u(9) - bw;
+		int by = w.under() ? y + w.height() - u(7) - bh : y + (w.height() - bh) / 2;
+		boolean over = ready && !open && !animOpen && live && in(x1, contY1, x2, contY2) && in(bx, by, bx + bw, by + bh);
+		fillRound(g, bx, by, bx + bw, by + bh, u(3), over ? C_WARN_BTN_HOVER : C_WARN_BTN);
+		text(g, Component.literal(UNDERSTAND), bx + u(WARN_BTN_PAD), by + u((WARN_BTN_H - 8) / 2), C_WARN_BAR, true);
+		if (live && ready) hits.add(new Hit(bx, by, bx + bw, by + bh, key));
+	}
+
 	private int warnWidth = -1;
 	private List<FormattedCharSequence> warnCache = List.of();
 
@@ -1497,7 +1574,7 @@ final class DyeluxeScreen extends Screen {
 		int gap = u(TILE_GAP), line = stripLine();
 		int tw = (x2 - x1 - gap * (COLS - 1)) / COLS;
 		boolean warn = !DyeCollection.menuRead();
-		int wx2 = x2 - u(4), warnTextX = u(2) + u(9) + textW("!") + u(7);
+		int wx2 = x2 - u(4), warnTextX = warnTextX();
 		List<FormattedCharSequence> wl = warn ? warnLines(Math.max(40, (wx2 - x1 - warnTextX - u(9)) / k)) : List.of();
 		int warnH = warn ? u(7 + 7 - 3) + wl.size() * u(11) : 0;
 		int top = warn ? warnH + u(10) : 0;
@@ -1517,11 +1594,7 @@ final class DyeluxeScreen extends Screen {
 		if (warn) {
 			int wy = y0;
 			rise(g, openPart(openRows(), OPEN_PART_MS), () -> {
-				fillRound(g, x1, wy, wx2, wy + warnH, u(3), C_WARN_BAR);
-				fillCorners(g, x1 + u(2), wy, wx2, wy + warnH, u(3), false, true, false, true, C_WARN_EDGE);
-				fillCorners(g, x1 + u(2), wy + 1, wx2 - 1, wy + warnH - 1, u(3) - 1, false, true, false, true, C_WARN_BG);
-				text(g, Component.literal("!"), x1 + u(2) + u(9), wy + u(7), C_WARN_BAR, true);
-				for (int l = 0; l < wl.size(); l++) text(g, wl.get(l), x1 + warnTextX, wy + u(7) + l * u(11), C_NAME, true);
+				warnBox(g, x1, wy, wx2, warnH, wl);
 			});
 		}
 		if (list.isEmpty()) {

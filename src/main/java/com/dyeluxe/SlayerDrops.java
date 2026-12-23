@@ -1,10 +1,11 @@
 package com.dyeluxe;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -124,14 +125,40 @@ final class SlayerDrops {
 	}
 
 	private static final Pattern DROP = Pattern.compile("(?<title>(?:(?:VERY |CRAZY )?RARE|INSANE) DROP!)\\s+\\(?(?<item>.+?)\\)?(?:\\s+\\(\\+[^()]*Magic Find\\))?");
+	private static final Pattern HELMET = Pattern.compile("(?:JACKPOT! You just (?<doubled>DOUBLED)|WOMP WOMP! You just DELETED) an? (?<item>.+?)(?: x[\\d,]+)?!");
 	private static final Pattern BOOK = Pattern.compile("Enchanted Book \\((.+)\\)");
 
 	record Title(String text, int color) {}
 
-	private record Got(Drop drop, Title title, ItemStack stack, Future<?> skin) {}
+	private static final Title LOST = new Title("You Deleted", 0xFF5555);
 
-	private static final ArrayDeque<Got> WAITING = new ArrayDeque<>();
-	private static final int GROUP_TICKS = 2, SKIN_TICKS = 20;
+	record Got(Drop drop, Title title, ItemStack stack, Future<?> skin, TotemDice.Mode fate) {
+		boolean two() {
+			return fate == TotemDice.Mode.DOUBLED;
+		}
+
+		Title shown() {
+			return fate == TotemDice.Mode.DELETED ? LOST : title;
+		}
+
+		Component label() {
+			var name = Component.literal(drop.label);
+			return two() ? name.append(Component.literal(" x2").withStyle(ChatFormatting.GREEN)) : name;
+		}
+
+		Got with(TotemDice.Mode now) {
+			return new Got(drop, title, stack, skin, now);
+		}
+	}
+
+	record Helmet(Drop drop, boolean doubled) {}
+
+	private record Early(TotemDice.Mode fate, long at) {}
+
+	private static final List<Got> WAITING = new ArrayList<>();
+	private static final Map<Drop, Early> EARLY = new EnumMap<>(Drop.class);
+	private static final long EARLY_NS = 1_000_000_000L;
+	private static final int GROUP_TICKS = 2, SKIN_TICKS = 20, MOST_WAITING = 4 * TotemDice.MAX_ROW;
 	private static final int NAME_GAP = 4, SIDE = 14, PAD = 3;
 	private static final float PLATE = 0.25f;
 	private static List<Got> showing = List.of();
@@ -145,7 +172,10 @@ final class SlayerDrops {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
 			if (DyeluxeSettings.slayerDrops()) warmHeads();
 		}));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(WAITING::clear));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			WAITING.clear();
+			EARLY.clear();
+		}));
 	}
 
 	static void warmHeads() {
@@ -156,6 +186,7 @@ final class SlayerDrops {
 	static void onMessage(Component message) {
 		if (!DyeluxeSettings.slayerDrops()) return;
 		try {
+			if (DyeluxeSettings.slayerHelmet()) helmet(message);
 			play(message);
 		} catch (Exception e) {
 			LOGGER.error("[Dyeluxe] Failed to play slayer drop animation", e);
@@ -172,7 +203,18 @@ final class SlayerDrops {
 	static Drop read(Component message) {
 		Matcher m = DROP.matcher(line(message));
 		if (!m.matches()) return null;
-		String item = m.group("item").replace('\u2019', '\'').replaceFirst("^(?:\\d+x\\s+)?[^A-Za-z0-9]*", "").strip();
+		return named(m.group("item"), message);
+	}
+
+	static Helmet readHelmet(Component message) {
+		Matcher m = HELMET.matcher(line(message));
+		if (!m.matches()) return null;
+		Drop drop = named(m.group("item"), message);
+		return drop == null ? null : new Helmet(drop, m.group("doubled") != null);
+	}
+
+	private static Drop named(String name, Component message) {
+		String item = name.replace('\u2019', '\'').replaceFirst("^(?:\\d+x\\s+)?[^A-Za-z0-9]*", "").strip();
 		Matcher book = BOOK.matcher(item);
 		if (book.matches()) item = book.group(1);
 		if (item.startsWith(Drop.ENCHANTED_BOOK_BUNDLE_THE_ONE.label)) {
@@ -209,9 +251,56 @@ final class SlayerDrops {
 		client.execute(() -> {
 			ItemStack stack = drop.stack();
 			ResolvableProfile face = stack.get(DataComponents.PROFILE);
-			if (WAITING.isEmpty()) hold = GROUP_TICKS;
-			WAITING.add(new Got(drop, title, stack, face == null ? null : client.playerSkinRenderCache().lookup(face)));
+			queue(new Got(drop, title, stack, face == null ? null : client.playerSkinRenderCache().lookup(face), TotemDice.Mode.NONE), System.nanoTime());
 		});
+	}
+
+	static void helmet(Component message) {
+		Helmet helmet = readHelmet(message);
+		if (helmet != null) Minecraft.getInstance().execute(() -> decide(helmet, System.nanoTime()));
+	}
+
+	static void queue(Got got, long now) {
+		if (WAITING.size() >= MOST_WAITING) return;
+		if (WAITING.isEmpty()) hold = GROUP_TICKS;
+		Early early = EARLY.remove(got.drop());
+		WAITING.add(early == null || now - early.at() > EARLY_NS ? got : got.with(early.fate()));
+	}
+
+	static void decide(Helmet helmet, long now) {
+		TotemDice.Mode fate = helmet.doubled() ? TotemDice.Mode.DOUBLED : TotemDice.Mode.DELETED;
+		if (settle(WAITING, helmet.drop(), fate)) return;
+		if (TotemDice.smallCanChange() && settle(showing, helmet.drop(), fate)) {
+			TotemDice.place(stacks(), fates());
+			return;
+		}
+		EARLY.put(helmet.drop(), new Early(fate, now));
+	}
+
+	private static boolean settle(List<Got> drops, Drop drop, TotemDice.Mode fate) {
+		for (int i = 0; i < drops.size(); i++) {
+			Got got = drops.get(i);
+			if (got.drop() != drop || got.fate() != TotemDice.Mode.NONE) continue;
+			drops.set(i, got.with(fate));
+			return true;
+		}
+		return false;
+	}
+
+	private static List<ItemStack> stacks() {
+		return showing.stream().map(Got::stack).toList();
+	}
+
+	private static List<TotemDice.Mode> fates() {
+		return showing.stream().map(Got::fate).toList();
+	}
+
+	private static List<Boolean> twos() {
+		return showing.stream().map(Got::two).toList();
+	}
+
+	static List<Got> waiting() {
+		return WAITING;
 	}
 
 	private static void tick(Minecraft client) {
@@ -219,9 +308,14 @@ final class SlayerDrops {
 		if (client.player == null || client.player.itemActivation().isActive() || PiratePopup.busy()) return;
 		if (hold > -SKIN_TICKS && WAITING.stream().limit(TotemDice.MAX_ROW).anyMatch(got -> got.skin() != null && !got.skin().isDone())) return;
 		List<Got> now = new ArrayList<>();
-		while (!WAITING.isEmpty() && now.size() < TotemDice.MAX_ROW) now.add(WAITING.poll());
+		while (!WAITING.isEmpty() && now.size() < TotemDice.MAX_ROW) now.add(WAITING.removeFirst());
 		showing = now;
-		TotemDice.playSmall(client, now.stream().map(Got::stack).toList());
+		try {
+			TotemDice.playSmall(client, stacks(), fates());
+		} catch (Exception e) {
+			showing = List.of();
+			LOGGER.error("[Dyeluxe] Failed to play slayer drop animation", e);
+		}
 	}
 
 	static float nameAlpha(float f) {
@@ -243,21 +337,22 @@ final class SlayerDrops {
 		if (alpha < 8) return;
 		Font font = client.font;
 		int n = showing.size(), high = client.getWindow().getHeight(), wide = client.getWindow().getWidth();
-		float shrink = TotemDice.shrink(n, wide / (float) high), slot = n == 1 ? wide : TotemDice.SLOT * shrink * high;
-		int longest = 1;
+		float shrink = TotemDice.shrink(wide / (float) high);
+		float[] middle = TotemDice.middles(twos());
+		int px = Math.max(1, Math.round(high / 288f));
 		for (Got got : showing) {
-			longest = Math.max(longest, font.width(heading(got.title())));
-			for (String word : got.drop().label.split(" ")) longest = Math.max(longest, font.width(word));
+			int longest = font.width(heading(got.shown()));
+			for (String word : got.label().getString().split(" ")) longest = Math.max(longest, font.width(word));
+			px = Math.max(1, Math.min(px, (int) (slot(got, n, shrink, wide, high) / (longest + SIDE))));
 		}
-		int px = Math.max(1, Math.min(Math.round(high / 288f), (int) (slot / (longest + SIDE))));
 		int bottom = Math.round(high * (0.5f - TotemDice.reach() * shrink)) - NAME_GAP * px;
-		float room = slot - SIDE * px;
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.scale(1 / (float) client.getWindow().getGuiScale());
 		for (int i = 0; i < n; i++) {
 			Got got = showing.get(i);
-			Component heading = heading(got.title()), label = Component.literal(got.drop().label);
+			Component heading = heading(got.shown()), label = got.label();
+			float slot = slot(got, n, shrink, wide, high), room = slot - SIDE * px;
 			TextColor color = TextColor.fromLegacyFormat(got.drop().color);
 			int big = Math.round(px * 1.6f);
 			if (n > 1 || font.width(label) * big > room) big = px;
@@ -266,10 +361,10 @@ final class SlayerDrops {
 			for (FormattedCharSequence text : lines) core = Math.max(core, font.width(text) * big);
 			int tall = 2 * PAD * px + 11 * px + (9 * lines.size() - 2) * big;
 			int top = Math.max(px, bottom - tall), total = Math.min(core + 2 * SIDE * px, (int) slot);
-			float mid = wide / 2f + (i - (n - 1) / 2f) * slot;
+			float mid = wide / 2f + middle[i] * shrink * high;
 			plate(g, Math.round(mid - total / 2f), top, total, tall, Math.min(total / 2, (total - core) / 2 + 8 * px), Math.round(alpha * PLATE) << 24);
 			int y = top + PAD * px;
-			line(g, font, heading.getVisualOrderText(), mid, y, px, alpha << 24 | got.title().color());
+			line(g, font, heading.getVisualOrderText(), mid, y, px, alpha << 24 | got.shown().color());
 			y += 10 * px;
 			for (FormattedCharSequence text : lines) {
 				line(g, font, text, mid, y, big, alpha << 24 | (color == null ? 0xFFFFFF : color.getValue()));
@@ -277,6 +372,10 @@ final class SlayerDrops {
 			}
 		}
 		pose.popMatrix();
+	}
+
+	private static float slot(Got got, int n, float shrink, int wide, int high) {
+		return n == 1 ? wide : TotemDice.width(got.two()) * shrink * high;
 	}
 
 	private static Component heading(Title title) {

@@ -44,8 +44,8 @@ public final class DyeCollection {
 	}
 
 	public static void onItem(ItemStack s) {
-		if (!Hypixel.canStore()) return;
-		if (read(s)) save();
+		ItemLore lore = s.get(DataComponents.LORE);
+		if (lore != null) onDye(s.getHoverName(), lore.lines());
 	}
 
 	static void onDye(Component name, List<Component> lore) {

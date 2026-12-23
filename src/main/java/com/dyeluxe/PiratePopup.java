@@ -117,7 +117,6 @@ public final class PiratePopup {
 	private static volatile long asked;
 	private static final long WAIT_MAX = 5_000_000_000L;
 	private static volatile boolean playing;
-	private static volatile boolean withJingle;
 	private static volatile boolean auraPending;
 	private static final double POP_T = 1.15;
 	private static final double REVEAL_T = 2.0;
@@ -282,14 +281,10 @@ public final class PiratePopup {
 		ensureShared();
 	}
 
-	static void play(String dyeName, int hex, boolean jingle, boolean aura) {
-		play(dyeName, hex, jingle, aura, TotemDice.Mode.NONE);
-	}
-
 	static boolean nextLootshared;
 	private static boolean lootshared;
 
-	static void play(String dyeName, int hex, boolean jingle, boolean aura, TotemDice.Mode diceMode) {
+	static void play(String dyeName, int hex, boolean aura, TotemDice.Mode diceMode) {
 		lootshared = nextLootshared;
 		nextLootshared = false;
 		dice = diceMode;
@@ -297,7 +292,6 @@ public final class PiratePopup {
 		bits = null;
 		dye = dyeName;
 		dyeHex = hex;
-		withJingle = jingle;
 		auraPending = aura;
 		playing = false;
 		asked = System.nanoTime();
@@ -317,7 +311,6 @@ public final class PiratePopup {
 		start = System.nanoTime();
 		playing = true;
 		shotPending = true;
-		if (withJingle) DyeJingle.play();
 	}
 
 	private static boolean shotPending;

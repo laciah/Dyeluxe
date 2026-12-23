@@ -36,16 +36,18 @@ abstract class ScreenEffectRendererMixin {
 		if (mode == TotemDice.Mode.SMALL) {
 			var client = Minecraft.getInstance();
 			var row = TotemDice.row();
-			int n = row.size();
-			float shrink = TotemDice.shrink(n, client.getWindow().getWidth() / (float) Math.max(1, client.getWindow().getHeight()));
+			boolean broken = TotemDice.pastPeak(act.ticks, partial) && row.stream().anyMatch(TotemDice.Spot::deleted);
+			if (broken) TotemDice.breakItems(act.offX, act.offY);
+			float shrink = TotemDice.shrink(client.getWindow().getWidth() / (float) Math.max(1, client.getWindow().getHeight()));
 			try {
-				for (int i = 0; i < n; i++) {
-					var each = new PlayerRenderState.ItemActivationRenderState(row.get(i), act.ticks, act.offX, act.offY);
+				for (TotemDice.Spot spot : row) {
+					if (broken && spot.deleted()) continue;
+					var each = new PlayerRenderState.ItemActivationRenderState(spot.stack(), act.ticks, act.offX, act.offY);
 					client.getItemModelResolver().updateForTopItem(each.itemState, each.item, ItemDisplayContext.FIXED, client.level, null, 0);
 					float size = shrink * TotemDice.smallSize(each.itemState, each.item);
 					state.itemActivation = each;
 					pose.pushPose();
-					pose.last().pose().mul(new org.joml.Matrix4f().m20(-TotemDice.shift(i, n, shrink) / TotemDice.depth(act.ticks, partial)));
+					pose.last().pose().mul(new org.joml.Matrix4f().m20(-TotemDice.shift(spot.at(), shrink) / TotemDice.depth(act.ticks, partial)));
 					pose.scale(size, size, 1);
 					original.call(state, pose, partial, out);
 					pose.popPose();

@@ -143,7 +143,7 @@ public final class DyeDropAnimation {
 					TotemDice.play(client, createDyeStack(dyeName), dyeName, dice);
 					startAura(dyeName);
 				}
-				case PIRATE -> PiratePopup.play(dyeName, hexOf(dyeName), false, DyeluxeSettings.auraParticles(), dice);
+				case PIRATE -> PiratePopup.play(dyeName, hexOf(dyeName), DyeluxeSettings.auraParticles(), dice);
 				case NONE -> startAura(dyeName);
 			}
 			PiratePopup.nextLootshared = false;

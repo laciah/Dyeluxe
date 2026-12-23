@@ -1,5 +1,6 @@
 package com.dyeluxe;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -8,6 +9,8 @@ import java.util.function.BiPredicate;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -25,6 +28,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public final class TotemDice {
+	private static final Logger LOGGER = LoggerFactory.getLogger("Dyeluxe");
+
 	public enum Mode { NONE, DOUBLED, DELETED, SMALL }
 
 	private static Mode next = Mode.NONE;
@@ -39,7 +44,12 @@ public final class TotemDice {
 	static final float SLOT = 0.42f;
 	static final int MAX_ROW = 5;
 	static final float NAME_IN = 0.18f, NAME_OUT = 0.84f;
-	private static List<ItemStack> row = List.of();
+	static final float PAIR = 0.38f;
+
+	public record Spot(ItemStack stack, float at, boolean deleted) {}
+
+	private static List<Spot> row = List.of();
+	private static float rowWide = SLOT;
 	private static float reach;
 
 	public static float smallSize(ItemStackRenderState item, ItemStack stack) {
@@ -76,6 +86,7 @@ public final class TotemDice {
 
 	static void init() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dyeluxe", "totem_shatter"), TotemDice::render);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dyeluxe", "slayer_break"), TotemDice::crumble);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dyeluxe", "totem_lootshare"), TotemDice::lootBurst);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			String d = shotDye;
@@ -103,8 +114,43 @@ public final class TotemDice {
 		lastPop = mode == Mode.NONE ? dyeName : null;
 	}
 
-	static void playSmall(Minecraft client, List<ItemStack> stacks) {
-		row = stacks;
+	static float width(boolean two) {
+		return two ? SLOT + PAIR : SLOT;
+	}
+
+	static float width(List<Boolean> two) {
+		float wide = 0;
+		for (boolean pair : two) wide += width(pair);
+		return wide;
+	}
+
+	static float[] middles(List<Boolean> two) {
+		float[] at = new float[two.size()];
+		float left = -width(two) / 2;
+		for (int i = 0; i < at.length; i++) {
+			float wide = width(two.get(i));
+			at[i] = left + wide / 2;
+			left += wide;
+		}
+		return at;
+	}
+
+	static void place(List<ItemStack> stacks, List<Mode> fates) {
+		List<Boolean> two = fates.stream().map(fate -> fate == Mode.DOUBLED).toList();
+		float[] middle = middles(two);
+		List<Spot> spots = new ArrayList<>();
+		for (int i = 0; i < middle.length; i++) {
+			if (two.get(i)) {
+				spots.add(new Spot(stacks.get(i), middle[i] - PAIR / 2, false));
+				spots.add(new Spot(stacks.get(i), middle[i] + PAIR / 2, false));
+			} else spots.add(new Spot(stacks.get(i), middle[i], fates.get(i) == Mode.DELETED));
+		}
+		row = spots;
+		rowWide = width(two);
+	}
+
+	static void playSmall(Minecraft client, List<ItemStack> stacks, List<Mode> fates) {
+		place(stacks, fates);
 		next = Mode.SMALL;
 		client.player.displayItemActivation(stacks.get(0));
 		reach = 0;
@@ -159,20 +205,31 @@ public final class TotemDice {
 		return top;
 	}
 
+	static boolean smallCanChange() {
+		Minecraft client = Minecraft.getInstance();
+		if (mode != Mode.SMALL || client == null || client.player == null) return false;
+		var act = client.player.itemActivation();
+		return act.isActive() && (40 - act.ticks()) / 40f < PEAK;
+	}
+
 	static float reach() {
 		return reach;
 	}
 
-	public static List<ItemStack> row() {
+	public static List<Spot> row() {
 		return row;
 	}
 
-	public static float shrink(int n, float aspect) {
-		return n == 1 ? 1 : Math.min(1, 0.94f * aspect / (n * SLOT));
+	public static float shrink(float aspect) {
+		return shrink(rowWide, aspect);
 	}
 
-	public static float shift(int i, int n, float shrink) {
-		return (i - (n - 1) / 2f) * SLOT * shrink * 2 * (float) Math.tan(Math.toRadians(35));
+	static float shrink(float wide, float aspect) {
+		return wide <= SLOT ? 1 : Math.min(1, 0.94f * aspect / wide);
+	}
+
+	public static float shift(float at, float shrink) {
+		return at * shrink * 2 * (float) Math.tan(Math.toRadians(35));
 	}
 
 	static boolean late(String dyeName, boolean doubled) {
@@ -192,6 +249,7 @@ public final class TotemDice {
 		nextLoot = false;
 		lastPop = null;
 		shatterAt = 0;
+		brokeAt = 0;
 		shotDye = null;
 	}
 
@@ -222,6 +280,48 @@ public final class TotemDice {
 		bits = null;
 		shatterAt = System.nanoTime();
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.GLASS_BREAK, 1.0f, 1.0f));
+	}
+
+	private static volatile long brokeAt;
+	private static List<ItemBreak.Bit> crumbs = List.of();
+
+	public static void breakItems(float offX, float offY) {
+		if (brokeAt != 0) return;
+		brokeAt = System.nanoTime();
+		crumbs = List.of();
+		Minecraft client = Minecraft.getInstance();
+		var win = client.getWindow();
+		float aspect = win.getWidth() / (float) Math.max(1, win.getHeight()), shrink = shrink(aspect);
+		float f5 = curve(PEAK) * (float) Math.PI, drift = Math.abs((float) Math.sin(2 * f5)), depth = 10 - 9 * (float) Math.sin(f5);
+		float per = 0.5f / (depth * (float) Math.tan(Math.toRadians(35)));
+		List<ItemBreak.Bit> made = new ArrayList<>();
+		java.util.Random r = new java.util.Random();
+		for (Spot spot : row) {
+			if (!spot.deleted()) continue;
+			try {
+				ItemStackRenderState item = new ItemStackRenderState();
+				client.getItemModelResolver().updateForTopItem(item, spot.stack(), ItemDisplayContext.FIXED, client.level, null, 0);
+				float size = shrink * smallSize(item, spot.stack());
+				ItemBreak.burst(made, spot.stack(), item, spot.at() * shrink / depth + size * offX * 0.3f * aspect * drift * per, -size * offY * 0.3f * drift * per, size * per, r);
+			} catch (Exception e) {
+				LOGGER.warn("[Dyeluxe] Could not break {}", spot.stack(), e);
+			}
+		}
+		crumbs = made;
+		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK.value(), 0.8f + r.nextFloat() * 0.4f, 0.8f));
+	}
+
+	private static void crumble(GuiGraphicsExtractor g, DeltaTracker delta) {
+		long at = brokeAt;
+		if (at == 0) return;
+		double ticks = (System.nanoTime() - at) / 5e7;
+		if (ticks > ItemBreak.LIFE) return;
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(g.guiWidth() / 2f, g.guiHeight() / 2f);
+		pose.scale(g.guiHeight());
+		ItemBreak.draw(g, crumbs, ticks);
+		pose.popMatrix();
 	}
 
 	static boolean nextLoot;
