@@ -34,6 +34,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 final class DyeluxeScreen extends Screen {
 	private static final int WIN_W = 420, WIN_H = 260;
+	private static final double MIN_ROOM = 4 / 3.0, MAX_FILL_W = .7, MAX_FILL_H = .8;
 
 	private static final int C_OUTER = 0xFF000000, C_BORDER = 0xFF2A2D32, C_BG = 0xFF0E0F11;
 	private static final int C_TAB_TEXT = 0xFF8A8D95, C_TAB_TEXT_HOVER = 0xFFC9CBD1, C_TAB_TEXT_SEL = 0xFFE8E8EA, C_TAB_HOVER = 0xFF141518, C_TAB_SEL = 0xFF1C1E22;
@@ -48,11 +49,11 @@ final class DyeluxeScreen extends Screen {
 	private static final int C_TILE = 0xFF141518, C_TILE_EDGE = 0xFF24272C;
 	private static final int C_SCROLL = 0xFF3A3D44, C_CHIP_EDGE = 0x33FFFFFF;
 
-	private static final Set<String> ANIMATED = Set.of(
+	private static final Set<String> NOT_ACCENTS = Set.of(
 			"Aurora Dye", "Beach Dye", "Black Ice Dye", "Black Opal Dye", "Charcoal Dye", "Dusk Dye", "Forest Dye",
 			"Frog Dye", "Hellebore Dye", "Jerry Dye", "Kingfisher Dye", "Lava Dye", "Lucky Dye", "Marine Dye",
 			"Oasis Dye", "Ocean Dye", "Pastel Sky Dye", "Portal Dye", "Red Tulip Dye", "Rose Dye", "Sludge Dye",
-			"Snowflake Dye", "Spirit Dye", "Spooky Dye", "Sunflower Dye", "Sunset Dye", "Warden Dye");
+			"Snowflake Dye", "Spirit Dye", "Spooky Dye", "Sunflower Dye", "Sunset Dye", "Twilight Dye", "Warden Dye");
 
 	private static final int TAB_COMPENDIUM = 0, TAB_VISUALS = 1, TAB_SLAYERS = 2, TAB_DUNGEONS = 3, TAB_EXTRAS = 4, TAB_SETTINGS = 5, TABS = 6;
 	private static final int HH = 30, SW = 105, RH = 24;
@@ -140,7 +141,7 @@ final class DyeluxeScreen extends Screen {
 		dyes.clear();
 		listed.clear();
 		for (Map.Entry<String, Integer> e : NeuRepo.hexes().entrySet()) {
-			if (!ANIMATED.contains(e.getKey())) dyes.add(new Choice(e.getKey(), e.getValue()));
+			if (!NOT_ACCENTS.contains(e.getKey())) dyes.add(new Choice(e.getKey(), e.getValue()));
 		}
 		dyes.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
 		buildList();
@@ -302,8 +303,10 @@ final class DyeluxeScreen extends Screen {
 		screenW = (int) Math.round(width * guiScale);
 		screenH = (int) Math.round(height * guiScale);
 		k = fontPx(guiScale);
-		int w = Math.min((int) Math.round(WIN_W * guiScale / k), (screenW - 10) / k);
-		int h = Math.min((int) Math.round(WIN_H * guiScale / k), (screenH - 10) / k);
+		double room = Math.max(guiScale / k, MIN_ROOM);
+		k = Math.max(2, Math.min(k, (int) Math.min(screenW * MAX_FILL_W / (WIN_W * MIN_ROOM), screenH * MAX_FILL_H / (WIN_H * MIN_ROOM))));
+		int w = Math.min((int) Math.round(WIN_W * room), (screenW - 10) / k);
+		int h = Math.min((int) Math.round(WIN_H * room), (screenH - 10) / k);
 		pw = Math.max(200, w) * k + 2;
 		ph = Math.max(120, h) * k + 2;
 		px = Math.max(0, (screenW - pw) / 2);
@@ -1608,7 +1611,7 @@ final class DyeluxeScreen extends Screen {
 
 	private void layoutOdds(String name, int w, int h) {
 		int ver = DyeCollection.version();
-		int big = Math.max(k, (int) Math.round(guiScale));
+		int big = k + 1;
 		if (name.equals(oddsFor) && w == oddsW && h == oddsRoom && big == oddsBig && ver == oddsVer) return;
 		oddsFor = name;
 		oddsW = w;
@@ -1639,7 +1642,7 @@ final class DyeluxeScreen extends Screen {
 			hovered = null;
 			pageMax = 0;
 		}
-		boolean small = guiScale / k < 1.2;
+		boolean small = pw < u(500);
 		int x1 = pageL(), x2 = pageR(), y = pageTop(), bottom = oy2() - u(12);
 		int c = DyeluxeText.textColor(e.color()) | 0xFF000000;
 		boolean mouse = live && !opening && prevTab < 0;
@@ -1780,7 +1783,7 @@ final class DyeluxeScreen extends Screen {
 	private void drawTooltip(GuiGraphicsExtractor g) {
 		Entry e = hovered;
 		if (e == null) return;
-		int s = Math.max(1, (int) Math.round(guiScale));
+		int s = Math.max(k, Math.min((int) Math.round(guiScale), k + 1));
 		syncData();
 		buildTip(e, s);
 		int c = DyeluxeText.textColor(e.color()) | 0xFF000000;
