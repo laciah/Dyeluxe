@@ -46,7 +46,7 @@ final class DyeSources {
 	private static final int MAX_TEXT = 8000;
 	private static boolean unsaved;
 
-	private static final Pattern HIDDEN = Pattern.compile("^(?:Hex #|Global |You['\u2019]ve |Click to )");
+	private static final Pattern HIDDEN = Pattern.compile("^(?:Hex #|Global |You['\u2019]ve |(?:Right-|Left-)?[Cc]lick to )");
 	private static final Pattern BOOST = Pattern.compile("^This dye is [\\d.,]+x as common during");
 	private static final Pattern BOOSTED = Pattern.compile("^\\s*1/([\\d.,]+)([kKmMbB]?)\\s+1/[\\d.,]+[kKmMbB]?(?=\\s)");
 	private static final Pattern CHANCE = Pattern.compile("% chance$");
@@ -258,14 +258,28 @@ final class DyeSources {
 	static synchronized void load() {
 		Properties p = SafeFile.load(SafeFile.config(FILE));
 		if (p == null) return;
+		read(p);
+		save();
+	}
+
+	static synchronized void read(Properties p) {
 		for (String dye : p.stringPropertyNames()) {
-			String t = p.getProperty(dye);
-			if (t.isBlank() || t.length() > MAX_TEXT || !known(dye)) continue;
+			String saved = p.getProperty(dye);
+			if (saved.isBlank() || saved.length() > MAX_TEXT || !known(dye)) continue;
+			String t = withoutHidden(saved);
+			if (!t.equals(saved)) unsaved = true;
+			if (t.isEmpty() || t.equals(TEXT.get(dye))) continue;
 			TEXT.put(dye, t);
 			LEARNED.put(dye, t);
 		}
 		CACHE.clear();
 		PAGES.clear();
+	}
+
+	private static String withoutHidden(String text) {
+		List<String> out = new ArrayList<>();
+		for (String line : text.split("\n")) if (!HIDDEN.matcher(bare(line)).find()) out.add(line);
+		return String.join("\n", out).stripTrailing();
 	}
 
 	static synchronized void save() {

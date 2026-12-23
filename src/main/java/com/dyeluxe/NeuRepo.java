@@ -249,7 +249,7 @@ public final class NeuRepo {
 		String rarity = lore.isEmpty() ? "" : FORMATTING.matcher(lore.get(lore.size() - 1).getAsString()).replaceAll("").trim();
 
 		if (!name.endsWith(" Dye") || !rarity.endsWith(" DYE") || !texture.find()) {
-			LOGGER.warn("[Dyeluxe] Skipping {}: not a dye head", path);
+			LOGGER.debug("[Dyeluxe] Skipping {}: not a dye head", path);
 			return null;
 		}
 		char color = displayName.length() > 1 && displayName.charAt(0) == '§' ? displayName.charAt(1) : 'f';
