@@ -17,6 +17,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		DyeDebug.init();
 		PiratePopup.init();
 		TotemDice.init();
+		SlayerDrops.init();
 		HeadPip.init();
 		ModelPip.init();
 		DyeluxeScreen.register();

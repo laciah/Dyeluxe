@@ -22,6 +22,8 @@ final class DyeluxeSettings {
 	private static boolean purchaseMessage = true;
 	private static boolean hideDropMessage = true;
 	private static boolean archfiendHelmet = true;
+	private static boolean slayerDrops = false;
+	private static boolean slayerNames = true;
 	private static boolean auraOthers = true;
 	private static boolean autoScreenshot = true;
 	private static boolean testsToOthers = false;
@@ -128,6 +130,24 @@ final class DyeluxeSettings {
 		save();
 	}
 
+	static boolean slayerDrops() {
+		return slayerDrops;
+	}
+
+	static void setSlayerDrops(boolean on) {
+		slayerDrops = on;
+		save();
+	}
+
+	static boolean slayerNames() {
+		return slayerNames;
+	}
+
+	static void setSlayerNames(boolean on) {
+		slayerNames = on;
+		save();
+	}
+
 	static boolean purchaseMessage() {
 		return purchaseMessage;
 	}
@@ -161,6 +181,8 @@ final class DyeluxeSettings {
 		purchaseMessage = Boolean.parseBoolean(p.getProperty("purchaseMessage", "true"));
 		hideDropMessage = Boolean.parseBoolean(p.getProperty("hideDropMessage", "true"));
 		archfiendHelmet = Boolean.parseBoolean(p.getProperty("archfiendHelmet", "true"));
+		slayerDrops = Boolean.parseBoolean(p.getProperty("slayerDrops", "false"));
+		slayerNames = Boolean.parseBoolean(p.getProperty("slayerNames", "true"));
 		auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
 		autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
 		testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
@@ -177,6 +199,8 @@ final class DyeluxeSettings {
 		p.setProperty("purchaseMessage", String.valueOf(purchaseMessage));
 		p.setProperty("hideDropMessage", String.valueOf(hideDropMessage));
 		p.setProperty("archfiendHelmet", String.valueOf(archfiendHelmet));
+		p.setProperty("slayerDrops", String.valueOf(slayerDrops));
+		p.setProperty("slayerNames", String.valueOf(slayerNames));
 		p.setProperty("auraOthers", String.valueOf(auraOthers));
 		p.setProperty("autoScreenshot", String.valueOf(autoScreenshot));
 		p.setProperty("testsToOthers", String.valueOf(testsToOthers));

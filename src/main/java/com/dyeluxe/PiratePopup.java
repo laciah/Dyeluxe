@@ -114,6 +114,8 @@ public final class PiratePopup {
 	private static volatile boolean waiting;
 	private static boolean headReady;
 	private static volatile long start;
+	private static volatile long asked;
+	private static final long WAIT_MAX = 5_000_000_000L;
 	private static volatile boolean playing;
 	private static volatile boolean withJingle;
 	private static volatile boolean auraPending;
@@ -286,6 +288,10 @@ public final class PiratePopup {
 		expect = EXPECT_NONE;
 	}
 
+	static boolean busy() {
+		return waiting && System.nanoTime() - asked < WAIT_MAX || playing && time() < TOTAL;
+	}
+
 	static void preload() {
 		ensureShared();
 	}
@@ -308,6 +314,7 @@ public final class PiratePopup {
 		withJingle = jingle;
 		auraPending = aura;
 		playing = false;
+		asked = System.nanoTime();
 		waiting = true;
 		ensureShared();
 		headReady = false;

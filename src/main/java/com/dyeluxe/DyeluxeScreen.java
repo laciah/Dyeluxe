@@ -1023,7 +1023,7 @@ final class DyeluxeScreen extends Screen {
 	}
 
 	private static boolean comingSoon(int t) {
-		return t == TAB_SLAYERS || t == TAB_DUNGEONS;
+		return t == TAB_DUNGEONS;
 	}
 
 	private List<Group> groups(int t) {
@@ -1049,6 +1049,14 @@ final class DyeluxeScreen extends Screen {
 					new Opt("msg", "Custom Dye Message", Kind.SWITCH, Component.literal("Puts the ").append(dyeWord())
 							.append(" drop message for purchasable dyes in chat.")),
 					new Opt("bought", "Animate Bought Dyes", Kind.SWITCH, boughtHint()))));
+		} else if (t == TAB_SLAYERS) {
+			List<Opt> drops = new ArrayList<>();
+			drops.add(new Opt("slayer_drops", "Rare Drop Animation", Kind.SWITCH,
+					Component.literal("Plays a small totem pop when you get a rare drop from a slayer boss.")));
+			if (DyeluxeSettings.slayerDrops()) {
+				drops.add(new Opt("slayer_names", "Show Item Name", Kind.SWITCH, Component.literal("Shows the drop title and the item's name above it.")));
+			}
+			all.add(new Group("Drops", 0, drops));
 		} else if (t == TAB_EXTRAS) {
 			all.add(new Group("Screenshot", 0, List.of(new Opt("shot", "Auto Screenshot", Kind.SWITCH,
 					Component.literal("Takes a screenshot of your ").append(dyeWord()).append(" drop automatically.")))));
@@ -1085,6 +1093,8 @@ final class DyeluxeScreen extends Screen {
 			case "hide" -> DyeluxeSettings.hideDropMessage();
 			case "helmet" -> DyeluxeSettings.archfiendHelmet();
 			case "aura" -> DyeluxeSettings.auraParticles();
+			case "slayer_drops" -> DyeluxeSettings.slayerDrops();
+			case "slayer_names" -> DyeluxeSettings.slayerNames();
 			case "others" -> DyeluxeSettings.auraOthers();
 			case "msg" -> DyeluxeSettings.purchaseMessage();
 			case "bought" -> DyeluxeSettings.animateBought();
@@ -1101,6 +1111,11 @@ final class DyeluxeScreen extends Screen {
 		switch (key) {
 			case "hide" -> DyeluxeSettings.setHideDropMessage(!DyeluxeSettings.hideDropMessage());
 			case "helmet" -> DyeluxeSettings.setArchfiendHelmet(!DyeluxeSettings.archfiendHelmet());
+			case "slayer_drops" -> {
+				DyeluxeSettings.setSlayerDrops(!DyeluxeSettings.slayerDrops());
+				if (DyeluxeSettings.slayerDrops()) SlayerDrops.warmHeads();
+			}
+			case "slayer_names" -> DyeluxeSettings.setSlayerNames(!DyeluxeSettings.slayerNames());
 			case "aura" -> DyeluxeSettings.setAuraParticles(!DyeluxeSettings.auraParticles());
 			case "others" -> DyeluxeSettings.setAuraOthers(!DyeluxeSettings.auraOthers());
 			case "msg" -> DyeluxeSettings.setPurchaseMessage(!DyeluxeSettings.purchaseMessage());

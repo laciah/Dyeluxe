@@ -36,6 +36,7 @@ public final class DyeDropAnimation {
 
 	public static boolean onServerMessage(Component message) {
 		if (!Hypixel.featuresOn()) return true;
+		SlayerDrops.onMessage(message);
 		fromServer = true;
 		try {
 			return onGameMessage(message);
@@ -204,7 +205,7 @@ public final class DyeDropAnimation {
 		return stack;
 	}
 
-	private static GameProfile profile(String dyeName, String texture) {
+	static GameProfile profile(String dyeName, String texture) {
 		PropertyMap properties = ExtraCodecs.PROPERTY_MAP
 				.parse(JsonOps.INSTANCE, JsonParser.parseString("[{\"name\":\"textures\",\"value\":\"" + texture + "\"}]"))
 				.getOrThrow();

@@ -3,6 +3,7 @@ package com.dyeluxe;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -82,6 +83,11 @@ public final class DyeDebug {
 														.executes(ctx -> testDye(ctx.getSource(), StringArgumentType.getString(ctx, "dye"), true, true, false))
 														.then(ClientCommands.literal("rng")
 																.executes(ctx -> testDye(ctx.getSource(), StringArgumentType.getString(ctx, "dye"), true, true, true)))))))
+						.then(ClientCommands.literal("slayer")
+								.then(ClientCommands.argument("drops", StringArgumentType.greedyString())
+										.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(SlayerDrops.Drop.values()).map(SlayerDrops.Drop::key),
+												builder.createOffset(builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1)))
+										.executes(ctx -> testSlayer(ctx.getSource(), StringArgumentType.getString(ctx, "drops")))))
 						.then(ClientCommands.literal("testbuy")
 								.then(ClientCommands.literal("pureblack").executes(ctx -> buy(ctx.getSource(), "Pure Black Dye")))
 								.then(ClientCommands.literal("purewhite").executes(ctx -> buy(ctx.getSource(), "Pure White Dye")))
@@ -116,6 +122,17 @@ public final class DyeDebug {
 		}
 		source.sendFeedback(prefix().append(Component.literal("No dye called \"" + arg + "\" in the list")));
 		return 0;
+	}
+
+	private static int testSlayer(FabricClientCommandSource source, String args) {
+		if (off(source)) return 0;
+		List<SlayerDrops.Drop> drops = new ArrayList<>();
+		for (String arg : args.strip().split("\\s+")) {
+			SlayerDrops.Drop d = SlayerDrops.byKey(arg);
+			if (d != null) drops.add(d);
+			else source.sendFeedback(prefix().append(Component.literal("No slayer drop called \"" + arg + "\" in the list")));
+		}
+		return drops.isEmpty() ? 0 : test(source, () -> drops.forEach(d -> SlayerDrops.test(source.getClient(), d)));
 	}
 
 	private static int buy(FabricClientCommandSource source, String dye) {

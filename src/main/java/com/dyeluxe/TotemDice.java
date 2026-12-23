@@ -1,19 +1,31 @@
 package com.dyeluxe;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.BiPredicate;
+
 import org.joml.Matrix3x2fStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public final class TotemDice {
-	public enum Mode { NONE, DOUBLED, DELETED }
+	public enum Mode { NONE, DOUBLED, DELETED, SMALL }
 
 	private static Mode next = Mode.NONE;
 	private static Mode mode = Mode.NONE;
@@ -22,6 +34,22 @@ public final class TotemDice {
 
 	public static final float GAP = 0.32f;
 	public static final float DOUBLE_SIZE = 0.75f;
+	static final float HEAD_SIZE = 0.75f, ITEM_SIZE = 0.9f;
+	private static final float FLAT_SIZE = 0.68f, THIN = 0.1f;
+	static final float SLOT = 0.42f;
+	static final int MAX_ROW = 5;
+	static final float NAME_IN = 0.18f, NAME_OUT = 0.84f;
+	private static List<ItemStack> row = List.of();
+	private static float reach;
+
+	public static float smallSize(ItemStackRenderState item, ItemStack stack) {
+		var box = item.getModelBoundingBox();
+		return (stack.is(Items.PLAYER_HEAD) ? HEAD_SIZE : ITEM_SIZE) * fit(Math.max(box.getXsize(), box.getYsize()));
+	}
+
+	public static float fit(double widest) {
+		return widest <= FLAT_SIZE ? 1 : (float) (FLAT_SIZE / widest);
+	}
 
 	public static float depth(int ticksLeft, float partial) {
 		return 10 - 9 * (float) Math.sin(curve((40 - ticksLeft + partial) / 40f) * Math.PI);
@@ -75,6 +103,77 @@ public final class TotemDice {
 		lastPop = mode == Mode.NONE ? dyeName : null;
 	}
 
+	static void playSmall(Minecraft client, List<ItemStack> stacks) {
+		row = stacks;
+		next = Mode.SMALL;
+		client.player.displayItemActivation(stacks.get(0));
+		reach = 0;
+		for (ItemStack stack : stacks) {
+			ItemStackRenderState item = new ItemStackRenderState();
+			client.getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.FIXED, client.level, null, 0);
+			reach = Math.max(reach, highest(outline(item)) * smallSize(item, stack));
+		}
+	}
+
+	private static Set<Vector3f> outline(ItemStackRenderState item) {
+		Set<Vector3f> points = new HashSet<>();
+		var box = item.getModelBoundingBox();
+		var skin = box.getZsize() > THIN ? null : item.pickParticleMaterial(RandomSource.create());
+		if (skin != null) {
+			SpriteContents art = skin.sprite().contents();
+			points.addAll(tops((float) box.minX, (float) box.maxX, (float) box.minY, (float) box.maxY, art.width(), art.height(),
+					(x, y) -> art.getUniqueFrames().intStream().anyMatch(frame -> !art.isTransparent(frame, x, y))));
+		}
+		if (points.isEmpty()) item.visitExtents(p -> points.add(new Vector3f(p)));
+		return points;
+	}
+
+	static Set<Vector3f> tops(float minX, float maxX, float minY, float maxY, int w, int h, BiPredicate<Integer, Integer> solid) {
+		Set<Vector3f> points = new HashSet<>();
+		for (int x = 0; x < w; x++) {
+			int y = 0;
+			while (y < h && !solid.test(x, y)) y++;
+			if (y == h) continue;
+			float top = maxY - (maxY - minY) * y / h;
+			for (int side = 0; side <= 1; side++) {
+				float across = (maxX - minX) * (x + side) / w;
+				points.add(new Vector3f(minX + across, top, 0));
+				points.add(new Vector3f(maxX - across, top, 0));
+			}
+		}
+		return points;
+	}
+
+	static float highest(Iterable<Vector3f> points) {
+		float top = 0;
+		Vector3f p = new Vector3f();
+		for (float f = NAME_IN; f <= NAME_OUT; f += 0.02f) {
+			float f5 = curve(f) * (float) Math.PI, sin = (float) Math.sin(f5), tilt = (float) Math.toRadians(6 * Math.cos(f * 8));
+			Matrix4f turn = new Matrix4f().translate(0, 0, 9 * sin - 10).scale(0.8f).rotateY((float) Math.toRadians(900 * Math.abs(sin))).rotateX(tilt).rotateZ(tilt);
+			for (Vector3f point : points) {
+				turn.transformPosition(point, p);
+				if (p.z < -0.05f) top = Math.max(top, p.y / (-2 * p.z * (float) Math.tan(Math.toRadians(35))));
+			}
+		}
+		return top;
+	}
+
+	static float reach() {
+		return reach;
+	}
+
+	public static List<ItemStack> row() {
+		return row;
+	}
+
+	public static float shrink(int n, float aspect) {
+		return n == 1 ? 1 : Math.min(1, 0.94f * aspect / (n * SLOT));
+	}
+
+	public static float shift(int i, int n, float shrink) {
+		return (i - (n - 1) / 2f) * SLOT * shrink * 2 * (float) Math.tan(Math.toRadians(35));
+	}
+
 	static boolean late(String dyeName, boolean doubled) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || mode != Mode.NONE || !dyeName.equals(lastPop)) return false;
@@ -106,7 +205,7 @@ public final class TotemDice {
 	private static volatile long shatterAt;
 	private static final float[] headX = new float[2];
 	private static float headY, headSize;
-	private static java.util.List<BlockBreak.Bit> bits;
+	private static List<BlockBreak.Bit> bits;
 
 	public static void shatter(float offX, float offY) {
 		if (shatterAt != 0) return;
@@ -181,7 +280,7 @@ public final class TotemDice {
 		if (t > BlockBreak.LIFE) return;
 		float h = g.guiHeight(), size = headSize * h;
 		if (bits == null) {
-			java.util.List<BlockBreak.Bit> made = new java.util.ArrayList<>();
+			List<BlockBreak.Bit> made = new java.util.ArrayList<>();
 			java.util.Random r = new java.util.Random();
 			for (float x : headX) {
 				float cx = g.guiWidth() / 2f + x * h, cy = (0.5f + headY) * h;
