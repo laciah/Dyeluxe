@@ -745,47 +745,43 @@ final class DyeluxeScreen extends Screen {
 		}
 	}
 
-	private final Map<Identifier, int[]> nudges = new HashMap<>();
+	private final Map<Identifier, double[]> nudges = new HashMap<>();
 
-	private int[] nudge(Identifier id) {
+	private static double middle(double[] light, double total) {
+		int a = 0, b = light.length - 1;
+		double skip = total * .03, first = light[a], last = light[b];
+		while (first <= skip) first += light[++a];
+		while (last <= skip) last += light[--b];
+		return (a + b + 1) * 8.0 / light.length;
+	}
+
+	private double[] nudge(Identifier id) {
 		return nudges.computeIfAbsent(id, key -> {
 			try {
 				var res = Minecraft.getInstance().getResourceManager().getResource(key);
-				if (res.isEmpty()) return new int[] {0, 0};
+				if (res.isEmpty()) return new double[] {0, 0};
 				try (java.io.InputStream in = res.get().open(); NativeImage img = NativeImage.read(in)) {
 					int w = img.getWidth(), h = Math.min(img.getHeight(), w);
-					int t = h, b = -1, l = w, r = -1, count = 0;
-					int[] cols = new int[w];
-					double sumX = 0;
-					for (int y = 0; y < h; y++) {
-						for (int x = 0; x < w; x++) {
-							if ((img.getPixel(x, y) >>> 24) == 0) continue;
-							t = Math.min(t, y);
-							b = Math.max(b, y);
-							l = Math.min(l, x);
-							r = Math.max(r, x);
-							cols[x]++;
-							sumX += x + .5;
-							count++;
-						}
+					double[] light = new double[w * h];
+					double max = 0;
+					for (int i = 0; i < light.length; i++) {
+						int c = img.getPixel(i % w, i / w);
+						light[i] = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)) * (c >>> 24);
+						max = Math.max(max, light[i]);
 					}
-					if (b < 0) return new int[] {0, 0};
-					double scale = 16.0 / w;
-					double boxX = (l + r + 1) / 2.0, massX = sumX / count, midX = boxX;
-					if (Math.abs(boxX - massX) > .75) {
-						for (int x = 0, seen = 0; x < w; x++) {
-							seen += cols[x];
-							if (seen * 2 >= count) {
-								midX = x + .5;
-								break;
-							}
-						}
+					if (max == 0) return new double[] {0, 0};
+					double[] cols = new double[w], rows = new double[h];
+					double total = 0;
+					for (int i = 0; i < light.length; i++) {
+						if (light[i] <= max * .35) continue;
+						cols[i % w] += light[i];
+						rows[i / w] += light[i];
+						total += light[i];
 					}
-					double cx = midX * scale, cy = (t + b + 1) / 2.0 * scale;
-					return new int[] {(int) Math.round(8 - cx), (int) Math.round(7.5 - cy)};
+					return new double[] {8 - middle(cols, total), 7.5 - middle(rows, total)};
 				}
 			} catch (Exception e) {
-				return new int[] {0, 0};
+				return new double[] {0, 0};
 			}
 		});
 	}
@@ -795,13 +791,13 @@ final class DyeluxeScreen extends Screen {
 		var player = Minecraft.getInstance().player;
 		if (i == TAB_SETTINGS && player != null) {
 			Identifier skin = player.getSkin().body().texturePath();
-			int f = s * 4 / 5 / 8 * 8, o = (s - f) / 2;
-			g.blit(RenderPipelines.GUI_TEXTURED, skin, x + o, y + o, 8f, 8f, f, f, 8, 8, 64, 64, color);
-			g.blit(RenderPipelines.GUI_TEXTURED, skin, x + o, y + o, 40f, 8f, f, f, 8, 8, 64, 64, color);
+			int f = s * 4 / 5 / 8 * 8, o = (s - f) / 2, up = o - k / 2;
+			g.blit(RenderPipelines.GUI_TEXTURED, skin, x + o, y + up, 8f, 8f, f, f, 8, 8, 64, 64, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, skin, x + o, y + up, 40f, 8f, f, f, 8, 8, 64, 64, color);
 			return;
 		}
 		Identifier tex = i == TAB_COMPENDIUM ? BOOK : i == TAB_VISUALS ? STAR : i == TAB_SLAYERS ? SWORD : i == TAB_DUNGEONS ? BOW : i == TAB_EXTRAS ? ROCKET : TORCH;
-		int[] n = nudge(tex);
+		double[] n = nudge(tex);
 		g.blit(RenderPipelines.GUI_TEXTURED, tex, x + u(n[0]), y + u(n[1]), 0f, 0f, s, s, 16, 16, 16, 16, color);
 	}
 
@@ -1039,6 +1035,10 @@ final class DyeluxeScreen extends Screen {
 				anim.add(new Opt("hide", "Hide Drop Message", Kind.SWITCH, Component.literal("Holds your ").append(dyeWord())
 						.append(" drop message until the pirate token shows the ").append(dyeWord()).append(", then puts it in chat.")));
 			}
+			if (DyeluxeSettings.animation() != DyeluxeSettings.Animation.NONE) {
+				anim.add(new Opt("helmet", "High Class Archfiend Helmet", Kind.SWITCH, Component.literal("Plays a special animation when your helmet doubles or deletes your ")
+						.append(dyeWord()).append(" drop.")));
+			}
 			all.add(new Group("Animation", 0, anim));
 			all.add(new Group("Aura", 0, List.of(
 					new Opt("aura", "Custom Aura Particles", Kind.SWITCH,
@@ -1083,6 +1083,7 @@ final class DyeluxeScreen extends Screen {
 	private static boolean isOn(String key) {
 		return switch (key) {
 			case "hide" -> DyeluxeSettings.hideDropMessage();
+			case "helmet" -> DyeluxeSettings.archfiendHelmet();
 			case "aura" -> DyeluxeSettings.auraParticles();
 			case "others" -> DyeluxeSettings.auraOthers();
 			case "msg" -> DyeluxeSettings.purchaseMessage();
@@ -1099,6 +1100,7 @@ final class DyeluxeScreen extends Screen {
 	private static void flip(String key) {
 		switch (key) {
 			case "hide" -> DyeluxeSettings.setHideDropMessage(!DyeluxeSettings.hideDropMessage());
+			case "helmet" -> DyeluxeSettings.setArchfiendHelmet(!DyeluxeSettings.archfiendHelmet());
 			case "aura" -> DyeluxeSettings.setAuraParticles(!DyeluxeSettings.auraParticles());
 			case "others" -> DyeluxeSettings.setAuraOthers(!DyeluxeSettings.auraOthers());
 			case "msg" -> DyeluxeSettings.setPurchaseMessage(!DyeluxeSettings.purchaseMessage());

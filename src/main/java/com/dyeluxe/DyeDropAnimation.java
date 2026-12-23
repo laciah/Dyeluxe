@@ -165,6 +165,7 @@ public final class DyeDropAnimation {
 	private static final long DICE_WAIT = 1_000_000_000L;
 
 	private static void noteDice(String dye, boolean doubled) {
+		if (!DyeluxeSettings.archfiendHelmet()) return;
 		if (TotemDice.late(dye, doubled) || PiratePopup.late(dye, doubled)) return;
 		DICE.put(dye, new long[] {doubled ? 1 : 0, System.nanoTime()});
 	}

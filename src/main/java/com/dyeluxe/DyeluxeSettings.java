@@ -21,6 +21,7 @@ final class DyeluxeSettings {
 	private static boolean animateBought = true;
 	private static boolean purchaseMessage = true;
 	private static boolean hideDropMessage = true;
+	private static boolean archfiendHelmet = true;
 	private static boolean auraOthers = true;
 	private static boolean autoScreenshot = true;
 	private static boolean testsToOthers = false;
@@ -118,6 +119,15 @@ final class DyeluxeSettings {
 		save();
 	}
 
+	static boolean archfiendHelmet() {
+		return archfiendHelmet;
+	}
+
+	static void setArchfiendHelmet(boolean on) {
+		archfiendHelmet = on;
+		save();
+	}
+
 	static boolean purchaseMessage() {
 		return purchaseMessage;
 	}
@@ -150,6 +160,7 @@ final class DyeluxeSettings {
 		animateBought = Boolean.parseBoolean(p.getProperty("animateBought", "true"));
 		purchaseMessage = Boolean.parseBoolean(p.getProperty("purchaseMessage", "true"));
 		hideDropMessage = Boolean.parseBoolean(p.getProperty("hideDropMessage", "true"));
+		archfiendHelmet = Boolean.parseBoolean(p.getProperty("archfiendHelmet", "true"));
 		auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
 		autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
 		testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
@@ -165,6 +176,7 @@ final class DyeluxeSettings {
 		p.setProperty("animateBought", String.valueOf(animateBought));
 		p.setProperty("purchaseMessage", String.valueOf(purchaseMessage));
 		p.setProperty("hideDropMessage", String.valueOf(hideDropMessage));
+		p.setProperty("archfiendHelmet", String.valueOf(archfiendHelmet));
 		p.setProperty("auraOthers", String.valueOf(auraOthers));
 		p.setProperty("autoScreenshot", String.valueOf(autoScreenshot));
 		p.setProperty("testsToOthers", String.valueOf(testsToOthers));
