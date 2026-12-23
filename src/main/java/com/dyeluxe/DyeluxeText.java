@@ -22,15 +22,9 @@ public final class DyeluxeText {
 	public static net.minecraft.network.chat.MutableComponent prefix() {
 		return Component.empty().withStyle(ChatFormatting.GRAY)
 				.append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
-				.append(Component.literal("Dyelux").withStyle(RAINBOW))
-				.append(Component.literal("e").withStyle(RAINBOW_END))
+				.append(logo("Dyeluxe"))
 				.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
 	}
-
-	private static final Style RAINBOW = Style.EMPTY.withColor(0xFFFFFF)
-			.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("dyeluxe", "logo")));
-	private static final Style RAINBOW_END = Style.EMPTY.withColor(0xFFFFFF)
-			.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("dyeluxe", "logo_end")));
 
 	static net.minecraft.network.chat.MutableComponent logo(String word) {
 		net.minecraft.network.chat.MutableComponent c = Component.empty();
