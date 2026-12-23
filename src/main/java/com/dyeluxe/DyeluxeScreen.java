@@ -73,7 +73,7 @@ final class DyeluxeScreen extends Screen {
 	private static boolean obtainedOnly;
 
 	private final List<Choice> dyes = new ArrayList<>();
-	private int dye, dye2;
+	private int dye, dye2, switchOn;
 
 	private final List<Entry> listed = new ArrayList<>();
 	private String filteredFor;
@@ -184,6 +184,7 @@ final class DyeluxeScreen extends Screen {
 		int[] t = tones(rgb);
 		dye = t[0];
 		dye2 = t[1];
+		switchOn = deeper(dye2);
 	}
 
 	static void openNextTick() {
@@ -214,6 +215,28 @@ final class DyeluxeScreen extends Screen {
 	static int[] tones(int rgb) {
 		double r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
 		return new int[] {rgbOf(r, g, b), rgbOf(r + (255 - r) * 0.35, g + (255 - g) * 0.35, b + (255 - b) * 0.35)};
+	}
+
+	private static final double KNOB_CONTRAST = 3;
+
+	static int deeper(int argb) {
+		int out = argb;
+		for (int i = 1; i <= 100 && contrast(C_KNOB_ON, out) < KNOB_CONTRAST; i++) out = mix(argb, 0xFF000000, i / 100.0);
+		return out;
+	}
+
+	static double contrast(int a, int b) {
+		double la = brightness(a), lb = brightness(b);
+		return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+	}
+
+	private static double brightness(int argb) {
+		return 0.2126 * linear(argb >> 16 & 255) + 0.7152 * linear(argb >> 8 & 255) + 0.0722 * linear(argb & 255);
+	}
+
+	private static double linear(int channel) {
+		double v = channel / 255.0;
+		return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
 	}
 
 	private static int rgbOf(double r, double g, double b) {
@@ -1131,7 +1154,7 @@ final class DyeluxeScreen extends Screen {
 	private void toggle(GuiGraphicsExtractor g, int x, int y, double t) {
 		double e = t * t * (3 - 2 * t);
 		int w = u(26), h = u(14), pad = u(2), knob = u(10);
-		fillRound(g, x, y, x + w, y + h, h / 2.0, mix(C_SW_OFF, dye2, e));
+		fillRound(g, x, y, x + w, y + h, h / 2.0, mix(C_SW_OFF, switchOn, e));
 		int kx = (int) Math.round(x + pad + u(12) * e);
 		fillRound(g, kx, y + pad, kx + knob, y + pad + knob, knob / 2.0, mix(C_KNOB_OFF, C_KNOB_ON, e));
 	}
