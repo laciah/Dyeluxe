@@ -1,7 +1,9 @@
 package com.dyeluxe;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.IntBuffer;
+import java.nio.file.Files;
 import java.util.Locale;
 
 import org.slf4j.Logger;
@@ -100,34 +102,25 @@ public final class AutoScreenshot {
 		File abs = f.getAbsoluteFile();
 		if (!SAVED.contains(abs)) return false;
 		if (!abs.isFile()) return true;
-		String path = abs.getPath();
 		Util.ioPool().execute(() -> {
 			try {
-				String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-				ProcessBuilder pb;
-				if (os.contains("win")) {
-					String ps = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
-							+ "$p=$env:DYELUXE_SHOT;"
-							+ "$img=[System.Drawing.Image]::FromFile($p);"
-							+ "$d=New-Object System.Windows.Forms.DataObject;$d.SetImage($img);"
-							+ "$l=New-Object System.Collections.Specialized.StringCollection;[void]$l.Add($p);$d.SetFileDropList($l);"
-							+ "[System.Windows.Forms.Clipboard]::SetDataObject($d,$true);$img.Dispose()";
-					String enc = java.util.Base64.getEncoder().encodeToString(ps.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
-					String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
-					pb = new ProcessBuilder(root + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-EncodedCommand", enc);
-					pb.environment().put("DYELUXE_SHOT", path);
-				} else if (os.contains("mac")) {
-					pb = new ProcessBuilder("osascript", "-e", "set the clipboard to (read (POSIX file \"" + path.replace("\\", "\\\\").replace("\"", "\\\"") + "\") as «class PNGf»)");
-				} else {
-					pb = new ProcessBuilder("sh", "-c", "wl-copy --type image/png < \"$0\" 2>/dev/null || xclip -selection clipboard -t image/png -i \"$0\"", path);
-				}
-				Process p = pb.redirectErrorStream(true).start();
-				p.getInputStream().readAllBytes();
-				if (p.waitFor() != 0) LOGGER.warn("[Dyeluxe] Auto screenshot: couldn't copy {} to the clipboard", path);
+				byte[] png = Files.readAllBytes(abs.toPath());
+				boolean windows = Util.getPlatform() == Util.OS.WINDOWS;
+				byte[] data = windows ? bmp(png) : png;
+				Minecraft.getInstance().execute(() -> ImageClipboard.set(windows ? "image/bmp" : "image/png", data));
 			} catch (Exception e) {
 				LOGGER.error("[Dyeluxe] Auto screenshot: couldn't copy it to the clipboard", e);
 			}
 		});
 		return true;
+	}
+
+	private static byte[] bmp(byte[] png) throws IOException {
+		try (NativeImage img = NativeImage.read(png)) {
+			int w = img.getWidth(), h = img.getHeight();
+			int[] px = new int[w * h];
+			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getPixel(x, y);
+			return ImageClipboard.bmp(w, h, px);
+		}
 	}
 }

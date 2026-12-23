@@ -999,11 +999,11 @@ final class DyeluxeScreen extends Screen {
 		return (int) Math.round(s);
 	}
 
-	private enum Kind { SWITCH, ANIMATION, ACCENT }
+	enum Kind { SWITCH, ANIMATION, ACCENT }
 
-	private record Opt(String key, String name, Kind kind, Component hint) {}
+	record Opt(String key, String name, Kind kind, Component hint) {}
 
-	private record Group(String title, int col, List<Opt> opts) {}
+	record Group(String title, int col, List<Opt> opts) {}
 
 	private static Component animHint(DyeluxeSettings.Animation a) {
 		return switch (a) {
@@ -1063,16 +1063,8 @@ final class DyeluxeScreen extends Screen {
 		} else {
 			all.add(new Group("Menu", 0, List.of(new Opt("accent", "Accent Colour", Kind.ACCENT,
 					Component.literal("Choose a ").append(dyeWord()).append(" colour for the menu's accent colour.")))));
-			List<Opt> dev = new ArrayList<>();
-			dev.add(new Opt("dev", "Debug Options", Kind.SWITCH,
-					Component.literal("For debugging and lets you test ").append(dyeWord()).append(" drop effects.")));
-			if (DyeluxeSettings.devMode()) {
-				dev.add(new Opt("others_tests", "Tests to Other Mods", Kind.SWITCH,
-						Component.literal("Lets other mods see /dyeluxe test drops. They count them as real drops.")));
-				dev.add(new Opt("work_outside", "Work Outside of SkyBlock", Kind.SWITCH,
-						Component.literal("Lets the features work in singleplayer and on other servers too.")));
-			}
-			all.add(new Group("Developer", 1, dev));
+			all.add(new Group("Servers", 1, List.of(new Opt("work_outside", "Work Outside of SkyBlock", Kind.SWITCH,
+					Component.literal("Lets the features work in singleplayer and on other servers too.")))));
 		}
 		String q = query(t).trim().toLowerCase(Locale.ROOT);
 		if (q.isEmpty()) return all;
@@ -1098,9 +1090,7 @@ final class DyeluxeScreen extends Screen {
 			case "others" -> DyeluxeSettings.auraOthers();
 			case "msg" -> DyeluxeSettings.purchaseMessage();
 			case "bought" -> DyeluxeSettings.animateBought();
-			case "dev" -> DyeluxeSettings.devMode();
-			case "others_tests" -> DyeluxeSettings.testsToOthersSwitch();
-			case "work_outside" -> DyeluxeSettings.workOutsideSwitch();
+			case "work_outside" -> DyeluxeSettings.workOutside();
 			case "shot" -> DyeluxeSettings.autoScreenshot();
 			case "obtained" -> obtainedOnly;
 			default -> false;
@@ -1120,9 +1110,7 @@ final class DyeluxeScreen extends Screen {
 			case "others" -> DyeluxeSettings.setAuraOthers(!DyeluxeSettings.auraOthers());
 			case "msg" -> DyeluxeSettings.setPurchaseMessage(!DyeluxeSettings.purchaseMessage());
 			case "bought" -> DyeluxeSettings.setAnimateBought(!DyeluxeSettings.animateBought());
-			case "dev" -> DyeluxeSettings.setDevMode(!DyeluxeSettings.devMode());
-			case "others_tests" -> DyeluxeSettings.setTestsToOthers(!DyeluxeSettings.testsToOthersSwitch());
-			case "work_outside" -> DyeluxeSettings.setWorkOutside(!DyeluxeSettings.workOutsideSwitch());
+			case "work_outside" -> DyeluxeSettings.setWorkOutside(!DyeluxeSettings.workOutside());
 			case "shot" -> DyeluxeSettings.setAutoScreenshot(!DyeluxeSettings.autoScreenshot());
 			case "obtained" -> obtainedOnly = !obtainedOnly;
 			default -> { }

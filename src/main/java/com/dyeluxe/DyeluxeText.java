@@ -92,34 +92,16 @@ public final class DyeluxeText {
 		}
 	}
 
-	static boolean testing;
-
-	static String legacy(Component message) {
-		StringBuilder out = new StringBuilder();
-		String[] last = {null};
-		message.visit((style, text) -> {
-			if (text.isEmpty()) return java.util.Optional.empty();
-			TextColor color = style.getColor();
-			ChatFormatting f = null;
-			if (color != null) {
-				for (ChatFormatting c : ChatFormatting.values()) {
-					TextColor tc = TextColor.fromLegacyFormat(c);
-					if (tc != null && tc.getValue() == color.getValue()) { f = c; break; }
-				}
-			}
-			String code = (f == null ? "" : f.toString()) + (style.isBold() ? "§l" : "");
-			if (!code.isEmpty() && !code.equals(last[0])) out.append(code);
-			last[0] = code;
-			out.append(text);
-			return java.util.Optional.empty();
-		}, Style.EMPTY);
-		return out.toString();
-	}
-
 	public static void sendQuiet(Component message) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null) return;
 		client.gui.hud.getChat().addServerSystemMessage(message);
+	}
+
+	private static final int LONGEST = 1024;
+
+	static boolean tooLong(String plain) {
+		return plain.length() > LONGEST;
 	}
 
 	public static boolean isOwn(String plain) {

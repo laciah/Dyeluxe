@@ -60,7 +60,7 @@ public final class DyeDropAnimation {
 			if (client.player == null) return true;
 
 			String plain = DyeluxeText.plain(message);
-			if (DyeluxeText.isOwn(plain)) return true;
+			if (DyeluxeText.tooLong(plain) || DyeluxeText.isOwn(plain)) return true;
 			boolean hiding = DyeluxeSettings.animation() == DyeluxeSettings.Animation.PIRATE && DyeluxeSettings.hideDropMessage();
 			if (plain.isBlank()) {
 				if (!hiding) return true;
@@ -97,15 +97,6 @@ public final class DyeDropAnimation {
 						if (p != client.player && name.equals(p.getGameProfile().name())) {
 							found = p;
 							break;
-						}
-					}
-					if (found == null && client.hasSingleplayerServer()) {
-						for (var e : client.level.entitiesForRendering()) {
-							if (e instanceof net.minecraft.world.entity.decoration.Mannequin && e.hasCustomName()
-									&& name.equals(e.getCustomName().getString())) {
-								found = e;
-								break;
-							}
 						}
 					}
 					Auras.startOn(dye, found);

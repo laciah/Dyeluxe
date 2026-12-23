@@ -163,10 +163,10 @@ public final class PiratePopup {
 		if (HELD.isEmpty() || Minecraft.getInstance().player == null) return;
 		boolean found = playing && start >= heldAt && time() >= REVEAL_T;
 		if (!found && (frame || System.nanoTime() - heldAt < HOLD_MAX_NANOS)) return;
-		if (addLead && !lastShownBlank) put(Component.literal(""));
+		if (addLead && !lastShownBlank) DyeluxeText.send(Component.literal(""));
 		while (!HELD.isEmpty()) {
 			Component line = HELD.poll();
-			put(line);
+			DyeluxeText.send(line);
 			noteShown(DyeluxeText.plain(line));
 		}
 		expect = EXPECT_NONE;
@@ -212,22 +212,19 @@ public final class PiratePopup {
 
 	private static Component pendingBlank;
 	private static long pendingAt;
-	private static boolean pendingTest;
 	private static final long BLANK_WAIT = 100_000_000L;
 
 	static void pendBlank(Component message) {
 		flushBlank();
 		pendingBlank = message;
 		pendingAt = System.nanoTime();
-		pendingTest = DyeluxeText.testing;
 	}
 
 	static void flushBlank() {
 		Component line = pendingBlank;
 		if (line == null) return;
 		pendingBlank = null;
-		if (pendingTest) DyeluxeText.sendQuiet(line);
-		else DyeluxeText.send(line);
+		DyeluxeText.send(line);
 		noteShown("");
 	}
 
@@ -235,19 +232,11 @@ public final class PiratePopup {
 		expect = EXPECT_NONE;
 	}
 
-	private static boolean heldTest;
-
-	private static void put(Component line) {
-		if (heldTest) DyeluxeText.sendQuiet(line);
-		else DyeluxeText.send(line);
-	}
-
 	static void noteShown(String plain) {
 		lastShownBlank = plain.isBlank() || plain.endsWith("\n");
 	}
 
 	static void holdMessage(Component message, String plain) {
-		heldTest = DyeluxeText.testing;
 		pendingBlank = null;
 		if (!PRE.isEmpty() && System.nanoTime() - diceAt <= DICE_WAIT) HELD.addAll(PRE);
 		PRE.clear();
@@ -259,7 +248,6 @@ public final class PiratePopup {
 
 	private static final List<Component> PRE = new ArrayList<>();
 	private static long diceAt;
-	private static boolean diceTest;
 	private static final long DICE_WAIT = 1_000_000_000L;
 
 	static void holdDice(Component message) {
@@ -271,20 +259,18 @@ public final class PiratePopup {
 		if (!PRE.isEmpty() && System.nanoTime() - diceAt > DICE_WAIT) releaseDice();
 		PRE.add(message);
 		diceAt = System.nanoTime();
-		diceTest = DyeluxeText.testing;
 	}
 
 	private static void releaseDice() {
 		while (!PRE.isEmpty()) {
 			Component line = PRE.remove(0);
-			if (diceTest) DyeluxeText.sendQuiet(line);
-			else DyeluxeText.send(line);
+			DyeluxeText.send(line);
 			noteShown(DyeluxeText.plain(line));
 		}
 	}
 
 	static void releaseNow() {
-		while (!HELD.isEmpty()) put(HELD.poll());
+		while (!HELD.isEmpty()) DyeluxeText.send(HELD.poll());
 		expect = EXPECT_NONE;
 	}
 

@@ -5,7 +5,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Future;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -96,12 +95,6 @@ final class SlayerDrops {
 			this.skin = skin;
 		}
 
-		String key() {
-			if (this == ENCHANTED_BOOK_BUNDLE_THE_ONE) return "theone";
-			if (this == EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER) return "enderartifactupgrade";
-			return label.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-		}
-
 		private GameProfile profile() {
 			String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + skin + "\"}}}";
 			return DyeDropAnimation.profile(name(), Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8)));
@@ -169,8 +162,15 @@ final class SlayerDrops {
 		}
 	}
 
+	private static final Pattern GAPS = Pattern.compile("[ \\t]+");
+
+	private static String line(Component message) {
+		String plain = DyeluxeText.plain(message);
+		return DyeluxeText.tooLong(plain) ? "" : GAPS.matcher(plain.strip()).replaceAll(" ");
+	}
+
 	static Drop read(Component message) {
-		Matcher m = DROP.matcher(DyeluxeText.plain(message).strip());
+		Matcher m = DROP.matcher(line(message));
 		if (!m.matches()) return null;
 		String item = m.group("item").replace('\u2019', '\'').replaceFirst("^(?:\\d+x\\s+)?[^A-Za-z0-9]*", "").strip();
 		Matcher book = BOOK.matcher(item);
@@ -190,31 +190,8 @@ final class SlayerDrops {
 		return false;
 	}
 
-	static Component testMessage(Drop d) {
-		String tier = switch (d) {
-			case WARDEN_HEART, PRIMORDIAL_EYE, PLASMA_NUCLEUS -> "§c§lINSANE DROP!";
-			case ENCHANTED_BOOK_BUNDLE_THE_ONE, UNFANGED_VAMPIRE_PART, MCGRUBBER_BURGER -> "§5§lVERY RARE DROP!";
-			default -> "§d§lCRAZY RARE DROP!";
-		};
-		String name = d == Drop.SHARPNESS_VII || d == Drop.SMOLDERING_VI ? "§r" + d.color + d.label : "§r§f§r" + d.color + d.label;
-		return Component.literal(tier + " §r§7(" + name + "§r§7) §r§b(§r§b+170\uE01A Magic Find§r§b)");
-	}
-
-	static Drop byKey(String key) {
-		for (Drop d : Drop.values()) if (d.key().equalsIgnoreCase(key)) return d;
-		return null;
-	}
-
-	static void test(Minecraft client, Drop d) {
-		if (client.player == null) return;
-		Component line = testMessage(d);
-		if (DyeluxeSettings.testsToOthers()) client.gui.chatListener().handleSystemMessage(line, false);
-		else DyeluxeText.sendQuiet(line);
-		play(line);
-	}
-
 	static Title title(Component message) {
-		Matcher m = DROP.matcher(DyeluxeText.plain(message).strip());
+		Matcher m = DROP.matcher(line(message));
 		String text = m.matches() ? m.group("title") : "RARE DROP!";
 		for (DyeluxeText.Run r : DyeluxeText.styledPieces(message)) {
 			if (!r.text().contains("DROP!") || r.color() == null) continue;

@@ -4,7 +4,6 @@ import java.util.Properties;
 
 final class DyeluxeSettings {
 	private static final String FILE = "settings.properties";
-	private static boolean devMode;
 
 	enum Animation {
 		TOTEM("Totem Pop"), PIRATE("Pirate Token"), NONE("None");
@@ -26,15 +25,10 @@ final class DyeluxeSettings {
 	private static boolean slayerNames = true;
 	private static boolean auraOthers = true;
 	private static boolean autoScreenshot = true;
-	private static boolean testsToOthers = false;
 	private static boolean workOutside = false;
 	private static String accentDye = "";
 
 	private DyeluxeSettings() {}
-
-	static boolean devMode() {
-		return devMode;
-	}
 
 	static String accentDye() {
 		return accentDye;
@@ -42,11 +36,6 @@ final class DyeluxeSettings {
 
 	static void setAccentDye(String dye) {
 		accentDye = dye == null ? "" : dye;
-		save();
-	}
-
-	static void setDevMode(boolean on) {
-		devMode = on;
 		save();
 	}
 
@@ -68,24 +57,7 @@ final class DyeluxeSettings {
 		save();
 	}
 
-	static boolean testsToOthers() {
-		return devMode && testsToOthers;
-	}
-
-	static boolean testsToOthersSwitch() {
-		return testsToOthers;
-	}
-
-	static void setTestsToOthers(boolean on) {
-		testsToOthers = on;
-		save();
-	}
-
 	static boolean workOutside() {
-		return devMode && workOutside;
-	}
-
-	static boolean workOutsideSwitch() {
 		return workOutside;
 	}
 
@@ -168,8 +140,10 @@ final class DyeluxeSettings {
 
 	static void load() {
 		Properties p = SafeFile.load(SafeFile.config(FILE));
-		if (p == null) return;
-		devMode = Boolean.parseBoolean(p.getProperty("devMode", "false"));
+		if (p != null && read(p)) save();
+	}
+
+	static boolean read(Properties p) {
 		accentDye = p.getProperty("accentDye", "");
 		try {
 			animation = Animation.valueOf(p.getProperty("dropAnimation", "TOTEM").toUpperCase(java.util.Locale.ROOT));
@@ -185,13 +159,14 @@ final class DyeluxeSettings {
 		slayerNames = Boolean.parseBoolean(p.getProperty("slayerNames", "true"));
 		auraOthers = Boolean.parseBoolean(p.getProperty("auraOthers", "true"));
 		autoScreenshot = Boolean.parseBoolean(p.getProperty("autoScreenshot", "true"));
-		testsToOthers = Boolean.parseBoolean(p.getProperty("testsToOthers", "false"));
 		workOutside = Boolean.parseBoolean(p.getProperty("workOutside", "false"));
+		if (values().keySet().containsAll(p.keySet())) return false;
+		workOutside = false;
+		return true;
 	}
 
-	private static void save() {
+	static Properties values() {
 		Properties p = new Properties();
-		p.setProperty("devMode", String.valueOf(devMode));
 		p.setProperty("accentDye", accentDye);
 		p.setProperty("dropAnimation", animation.name().toLowerCase(java.util.Locale.ROOT));
 		p.setProperty("auraParticles", String.valueOf(auraParticles));
@@ -203,8 +178,11 @@ final class DyeluxeSettings {
 		p.setProperty("slayerNames", String.valueOf(slayerNames));
 		p.setProperty("auraOthers", String.valueOf(auraOthers));
 		p.setProperty("autoScreenshot", String.valueOf(autoScreenshot));
-		p.setProperty("testsToOthers", String.valueOf(testsToOthers));
 		p.setProperty("workOutside", String.valueOf(workOutside));
-		SafeFile.save(SafeFile.config(FILE), p, "Dyeluxe settings (change them in game with /dyeluxe)");
+		return p;
+	}
+
+	private static void save() {
+		SafeFile.save(SafeFile.config(FILE), values(), "Dyeluxe settings (change them in game with /dyeluxe)");
 	}
 }

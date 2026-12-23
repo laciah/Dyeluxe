@@ -108,10 +108,11 @@ public final class TotemDice {
 		next = Mode.SMALL;
 		client.player.displayItemActivation(stacks.get(0));
 		reach = 0;
+		float rise = client.player.itemActivation().offY();
 		for (ItemStack stack : stacks) {
 			ItemStackRenderState item = new ItemStackRenderState();
 			client.getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.FIXED, client.level, null, 0);
-			reach = Math.max(reach, highest(outline(item)) * smallSize(item, stack));
+			reach = Math.max(reach, highest(outline(item), rise) * smallSize(item, stack));
 		}
 	}
 
@@ -144,12 +145,12 @@ public final class TotemDice {
 		return points;
 	}
 
-	static float highest(Iterable<Vector3f> points) {
+	static float highest(Iterable<Vector3f> points, float rise) {
 		float top = 0;
 		Vector3f p = new Vector3f();
 		for (float f = NAME_IN; f <= NAME_OUT; f += 0.02f) {
 			float f5 = curve(f) * (float) Math.PI, sin = (float) Math.sin(f5), tilt = (float) Math.toRadians(6 * Math.cos(f * 8));
-			Matrix4f turn = new Matrix4f().translate(0, 0, 9 * sin - 10).scale(0.8f).rotateY((float) Math.toRadians(900 * Math.abs(sin))).rotateX(tilt).rotateZ(tilt);
+			Matrix4f turn = new Matrix4f().translate(0, rise * 0.3f * (float) Math.abs(Math.sin(2 * f5)), 9 * sin - 10).scale(0.8f).rotateY((float) Math.toRadians(900 * Math.abs(sin))).rotateX(tilt).rotateZ(tilt);
 			for (Vector3f point : points) {
 				turn.transformPosition(point, p);
 				if (p.z < -0.05f) top = Math.max(top, p.y / (-2 * p.z * (float) Math.tan(Math.toRadians(35))));

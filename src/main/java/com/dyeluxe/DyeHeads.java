@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -178,7 +179,15 @@ final class DyeHeads {
 		return res.body();
 	}
 
+	static boolean skinSized(byte[] png) {
+		if (png.length < 24) return false;
+		ByteBuffer head = ByteBuffer.wrap(png);
+		int h = head.getInt(20);
+		return head.getLong(0) == 0x89504E470D0A1A0AL && head.getInt(16) == 64 && (h == 64 || h == 32);
+	}
+
 	private static Skin decode(byte[] bytes) throws IOException {
+		if (!skinSized(bytes)) throw new IOException("not a skin");
 		try (NativeImage img = NativeImage.read(bytes)) {
 			int w = img.getWidth(), h = img.getHeight();
 			if (w != 64 || (h != 64 && h != 32)) throw new IOException("not a skin: " + w + "x" + h);

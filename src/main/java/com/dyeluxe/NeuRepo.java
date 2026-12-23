@@ -36,7 +36,7 @@ public final class NeuRepo {
 	private static final String API = "https://api.github.com";
 	private static final String RAW = "https://raw.githubusercontent.com";
 
-	private static final int MAX_FILE = 1 << 20, MAX_LIST = 32 << 20;
+	private static final int MAX_FILE = 1 << 20, MAX_LIST = 32 << 20, MAX_DYES = 500;
 
 	private static final Pattern TEXTURE_VALUE = Pattern.compile("Value:\"([A-Za-z0-9+/=]+)\"");
 	private static final Pattern HEX = Pattern.compile("#([0-9A-Fa-f]{6})");
@@ -234,6 +234,7 @@ public final class NeuRepo {
 		}
 
 		if (files.isEmpty()) throw new IOException("No dye files found in the NEU repo");
+		if (files.size() > MAX_DYES) throw new IOException("Too many dye files in the NEU repo: " + files.size());
 		return files;
 	}
 

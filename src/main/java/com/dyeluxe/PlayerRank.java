@@ -38,28 +38,32 @@ public final class PlayerRank {
 	private static volatile String learnedFor;
 	private static volatile Instant learnedAt;
 	private static volatile String learnedFrom;
-	private static boolean sessionReported;
 	private static boolean borrowed;
-	private static volatile Component pendingReport;
 
 	private PlayerRank() {}
 
 	private static final int JOIN_TRIES = 60;
-	private static int joinId;
+	private static java.lang.ref.WeakReference<Object> session = new java.lang.ref.WeakReference<>(null);
+	private static boolean checked;
 
 	public static void init() {
 		load();
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-			if (borrowed) giveBack();
-			if (!Hypixel.here()) return;
-			sessionReported = false;
-			int id = ++joinId;
-			client.execute(() -> tryTab(id, 1));
+			var connection = handler.getConnection();
+			if (firstJoin(connection)) client.execute(() -> tryTab(connection, 1));
 		});
+	}
+
+	static boolean firstJoin(Object connection) {
+		if (session.get() == connection) return false;
+		session = new java.lang.ref.WeakReference<>(connection);
+		if (borrowed) giveBack();
+		return Hypixel.here() && !checked;
 	}
 
 	static void giveBack() {
 		borrowed = false;
+		checked = false;
 		runs = null;
 		learnedFor = null;
 		learnedAt = null;
@@ -67,40 +71,22 @@ public final class PlayerRank {
 		load();
 	}
 
-	private static void tryTab(int id, int attempt) {
-		if (id != joinId) return;
-		Minecraft client = Minecraft.getInstance();
-		if (client.getConnection() == null) return;
-		boolean found = false;
-		try {
-			Component tab = tabListEntry();
-			found = tab != null && learn(tab, "tab list");
-		} catch (Exception e) {
-			LOGGER.warn("[Dyeluxe] Could not read rank from tab list", e);
-		}
-		if (!found && attempt < JOIN_TRIES) {
-			java.util.concurrent.CompletableFuture.delayedExecutor(500, java.util.concurrent.TimeUnit.MILLISECONDS)
-					.execute(() -> client.execute(() -> tryTab(id, attempt + 1)));
-			return;
-		}
-		if (!found && !sessionReported) pendingReport = notFoundReport();
-		Component report = pendingReport;
-		pendingReport = null;
-		if (report != null && client.player != null) DyeluxeText.send(report);
-	}
-
-	public static void scanTabAndNametag() {
+	private static void tryTab(net.minecraft.network.Connection connection, int attempt) {
+		if (session.get() != connection || !connection.isConnected()) return;
 		try {
 			Component tab = tabListEntry();
 			if (tab != null && learn(tab, "tab list")) return;
-
-			Component nametag = nametag();
-			if (nametag != null) learn(nametag, "nametag");
 		} catch (Exception e) {
 			LOGGER.warn("[Dyeluxe] Could not read rank from tab list", e);
-		} finally {
-			pendingReport = null;
 		}
+		Minecraft client = Minecraft.getInstance();
+		if (attempt < JOIN_TRIES) {
+			java.util.concurrent.CompletableFuture.delayedExecutor(500, java.util.concurrent.TimeUnit.MILLISECONDS)
+					.execute(() -> client.execute(() -> tryTab(connection, attempt + 1)));
+			return;
+		}
+		LOGGER.info("[Dyeluxe] No rank found after joining");
+		if (!isLearned() && client.player != null) DyeluxeText.send(DyeluxeText.prefix().append(Component.literal("Rank not found!")));
 	}
 
 	static Component tabListEntry() {
@@ -111,13 +97,6 @@ public final class PlayerRank {
 		Component shown = info.getTabListDisplayName();
 		if (shown != null) return shown;
 		PlayerTeam team = info.getTeam();
-		return team == null ? null : PlayerTeam.formatNameForTeam(team, Component.literal(myName()));
-	}
-
-	static Component nametag() {
-		Minecraft client = Minecraft.getInstance();
-		if (client.level == null) return null;
-		PlayerTeam team = client.level.getScoreboard().getPlayersTeam(myName());
 		return team == null ? null : PlayerTeam.formatNameForTeam(team, Component.literal(myName()));
 	}
 
@@ -169,73 +148,12 @@ public final class PlayerRank {
 				LOGGER.info("[Dyeluxe] Learned your rank from {}: {}", from, String.join("", found.stream().map(Run::text).toList()));
 			}
 
-			if (!sessionReported || changed) {
-				if (DyeluxeSettings.devMode()) pendingReport = detectedReport(from, changed && sessionReported);
-				sessionReported = true;
-			}
+			checked = true;
 			return true;
 		} catch (Exception e) {
 			LOGGER.warn("[Dyeluxe] Could not read rank from {}", from, e);
 			return false;
 		}
-	}
-
-	private static MutableComponent prefix() {
-		return DyeluxeText.prefix();
-	}
-
-	private static Component detectedReport(String from, boolean changed) {
-		return prefix()
-				.append(Component.literal(changed ? "Rank changed (" + from + "): " : "Rank detected (" + from + "): "))
-				.append(component())
-				.append(Component.literal("  " + describe()).withStyle(ChatFormatting.GRAY));
-	}
-
-	public static String sourcesDebug() {
-		Component tab = tabListEntry();
-		Component tag = nametag();
-		return "tab list: " + (tab == null ? "(none)" : "\"" + DyeluxeText.plain(tab) + "\"")
-				+ " | nametag: " + (tag == null ? "(no team)" : "\"" + DyeluxeText.plain(tag) + "\"");
-	}
-
-	private static boolean toldNoRank;
-
-	private static Component notFoundReport() {
-		LOGGER.info("[Dyeluxe] No rank found after joining. {}", sourcesDebug());
-		if (!DyeluxeSettings.devMode()) {
-			if (isLearned() || toldNoRank || Minecraft.getInstance().hasSingleplayerServer()) return null;
-			toldNoRank = true;
-		}
-		if (isLearned()) {
-			return prefix().append(Component.literal("Rank not shown on this server, using the one last seen in your " + learnedFrom() + ": ").withStyle(ChatFormatting.GRAY))
-					.append(component()).append(Component.literal("  " + describe()).withStyle(ChatFormatting.GRAY));
-		}
-		return prefix().append(Component.literal("No rank found yet. It's read from your tab list when you join Hypixel."));
-	}
-
-	public static String describe() {
-		return isLearned() ? describe(runs) : "no rank";
-	}
-
-	static String describe(List<Run> runs) {
-		String text = String.join("", runs.stream().map(Run::text).toList());
-		int open = text.indexOf('['), close = text.indexOf(']');
-		String rank = open >= 0 && close > open ? text.substring(open + 1, close) : "?";
-		if (rank.equals("ዞ")) rank = "ዞ (Hypixel Staff)";
-
-		String plusColor = null;
-		for (Run run : runs) {
-			if (run.text().contains("+")) { plusColor = colorName(run.color()); break; }
-		}
-		String nameColor = colorName(runs.get(runs.size() - 1).color());
-
-		return "rank " + rank
-				+ (plusColor != null ? ", + colour " + plusColor : "")
-				+ ", name colour " + nameColor;
-	}
-
-	private static String colorName(String color) {
-		return color == null ? "default" : color.replace('_', ' ');
 	}
 
 	static List<Run> extract(Component message, String name) {

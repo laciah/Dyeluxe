@@ -53,7 +53,7 @@ public final class DyePurchase {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay || !Hypixel.featuresOn()) return;
 			String plain = DyeluxeText.plain(message);
-			if (DyeluxeText.isOwn(plain)) return;
+			if (DyeluxeText.tooLong(plain) || DyeluxeText.isOwn(plain)) return;
 			onServerLine(plain);
 		});
 
@@ -139,13 +139,6 @@ public final class DyePurchase {
 		return message.append("\n");
 	}
 
-	static Component hypixelWow(String dye, String verb) {
-		String article = "AEIOU".indexOf(Character.toUpperCase(dye.charAt(0))) >= 0 ? "an" : "a";
-		return Component.literal((verb.equals("lootshared") ? "§d§lSUPER WOW! " : "§d§lWOW! ")
-				+ DyeluxeText.legacy(PlayerRank.component()) + "§f §6" + verb + " " + article + " "
-				+ dyeColor(dye) + dye + "§6!");
-	}
-
 	static Component wowMessage(String dye, String verb) {
 		String article = "AEIOU".indexOf(Character.toUpperCase(dye.charAt(0))) >= 0 ? "an" : "a";
 		MutableComponent message = Component.empty();
@@ -155,83 +148,6 @@ public final class DyePurchase {
 		message.append(Component.literal(dye).withStyle(dyeColor(dye)));
 		message.append(Component.literal("!").withStyle(ChatFormatting.GOLD));
 		return message;
-	}
-
-	static void testDrop(Minecraft client, String dye, boolean lootshare, boolean gamba, boolean rng) {
-		if (client.player == null) return;
-		java.util.List<Component> lines = new java.util.ArrayList<>(dropMessages(dye, lootshare));
-		if (rng && METERS.containsKey(dye)) lines.add(0, rngLine(dye));
-		if (gamba) {
-			var rng2 = java.util.concurrent.ThreadLocalRandom.current();
-			boolean top = rng2.nextBoolean();
-			boolean doubled = rng2.nextBoolean();
-			lines.add(lines.size() - 2, fateLine(doubled));
-			lines.add(top ? 0 : lines.size(), diceLine(dye, doubled));
-		}
-		if (DyeluxeSettings.testsToOthers() && !gamba) {
-			for (Component line : lines) {
-				if (DyeDropAnimation.onGameMessage(line)) client.gui.chatListener().handleSystemMessage(line, false);
-			}
-			DyeJingle.play();
-			return;
-		}
-		DyeluxeText.testing = true;
-		try {
-			for (Component line : lines) {
-				if (DyeDropAnimation.onGameMessage(line)) DyeluxeText.sendQuiet(line);
-			}
-		} finally {
-			DyeluxeText.testing = false;
-		}
-		DyeJingle.play();
-	}
-
-	static Component diceLine(String dye, boolean doubled) {
-		String article = "AEIOU".indexOf(Character.toUpperCase(dye.charAt(0))) >= 0 ? "an" : "a";
-		return Component.literal((doubled ? "§a§lJACKPOT! §eYou just §a§lDOUBLED" : "§c§lWOMP WOMP! §eYou just §c§lDELETED")
-				+ " §e" + article + " " + dyeColor(dye) + dye + "§e!");
-	}
-
-	static Component fateLine(boolean doubled) {
-		return Component.literal((doubled ? "§eMiraculously, this item was §a§lDOUBLED" : "§eTragically, this item was §c§lDELETED")
-				+ " §eby their §6High Class Archfiend Helmet§e!");
-	}
-
-	static final java.util.Map<String, String> METERS = java.util.Map.ofEntries(
-			java.util.Map.entry("Matcha Dye", "Revenant Horror"),
-			java.util.Map.entry("Brick Red Dye", "Tarantula Broodfather"),
-			java.util.Map.entry("Celeste Dye", "Sven Packmaster"),
-			java.util.Map.entry("Byzantium Dye", "Voidgloom Seraph"),
-			java.util.Map.entry("Sangria Dye", "Riftstalker Bloodfiend"),
-			java.util.Map.entry("Flame Dye", "Inferno Demonlord"),
-			java.util.Map.entry("Nadeshiko Dye", "Experimentation Table"),
-			java.util.Map.entry("Livid Dye", "Catacombs (M5)"),
-			java.util.Map.entry("Necron Dye", "Catacombs (M7)"),
-			java.util.Map.entry("Jade Dye", "Crystal Nucleus"),
-			java.util.Map.entry("Frostbitten Dye", "Frozen Corpses"));
-
-	static Component rngLine(String dye) {
-		return Component.literal("§d§lRNG METER! §dReselected the " + dyeColor(dye) + dye + " §dfor §5" + METERS.getOrDefault(dye, "Crystal Nucleus")
-				+ " RNG Meter! §e§lCLICK HERE §dto select a new drop!");
-	}
-
-	static java.util.List<Component> dropMessages(String dye, boolean lootshare) {
-		Component odds = Component.empty()
-				.append(Component.literal("An unbelievable ").withStyle(ChatFormatting.GRAY))
-				.append(Component.literal("1").withStyle(ChatFormatting.GREEN))
-				.append(Component.literal("/").withStyle(ChatFormatting.DARK_GRAY))
-				.append(Component.literal("1").withStyle(ChatFormatting.GREEN))
-				.append(Component.literal(" (100%)").withStyle(ChatFormatting.DARK_GRAY))
-				.append(Component.literal(" chance! ").withStyle(ChatFormatting.GRAY))
-				.append(Component.literal("(+0" + magicFindIcon() + " Magic Find)").withStyle(ChatFormatting.AQUA));
-		Component vincent = Component.literal("Talk to Vincent in the Artist's Abode to learn more about this dye!")
-				.withStyle(ChatFormatting.YELLOW);
-		return java.util.List.of(Component.literal(""), hypixelWow(dye, lootshare ? "lootshared" : "found"), odds,
-				vincent, Component.literal(""));
-	}
-
-	static String magicFindIcon() {
-		return Hypixel.here() ? String.valueOf((char) 0xE01A) : "★";
 	}
 
 	static ChatFormatting dyeColor(String dye) {

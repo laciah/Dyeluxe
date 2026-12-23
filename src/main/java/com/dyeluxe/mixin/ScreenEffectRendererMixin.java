@@ -40,7 +40,7 @@ abstract class ScreenEffectRendererMixin {
 			float shrink = TotemDice.shrink(n, client.getWindow().getWidth() / (float) Math.max(1, client.getWindow().getHeight()));
 			try {
 				for (int i = 0; i < n; i++) {
-					var each = new PlayerRenderState.ItemActivationRenderState(row.get(i), act.ticks, act.offX, 0);
+					var each = new PlayerRenderState.ItemActivationRenderState(row.get(i), act.ticks, act.offX, act.offY);
 					client.getItemModelResolver().updateForTopItem(each.itemState, each.item, ItemDisplayContext.FIXED, client.level, null, 0);
 					float size = shrink * TotemDice.smallSize(each.itemState, each.item);
 					state.itemActivation = each;
