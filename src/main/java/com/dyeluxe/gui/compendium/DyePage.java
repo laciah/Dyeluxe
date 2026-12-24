@@ -10,6 +10,7 @@ import com.dyeluxe.gui.layout.HitBox;
 import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.layout.WindowLayout;
 import com.dyeluxe.gui.motion.FrameClock;
+import com.dyeluxe.gui.page.InWorld;
 
 final class DyePage {
 	private static final int SMALL_BELOW_WIDTH = 500;
@@ -41,6 +42,7 @@ final class DyePage {
 	private final Label howToGet = new Label("HOW TO GET");
 	private final Label previewTitle = new Label("PREVIEW");
 	private final Label playText = new Label("Play Aura");
+	private final Label noPreview = new Label("Join a world first");
 
 	DyePage(Painter draw, Pointer pointer, FrameClock clock, Accent accent, DyeCounts counts) {
 		this.draw = draw;
@@ -78,6 +80,10 @@ final class DyePage {
 		int previewLeft = oddsRight + gap;
 		int playTop = bottom - draw.pixels(PLAY_HEIGHT);
 		drawHeading(previewTitle, previewLeft, headingTop, right);
+		if (!InWorld.now()) {
+			drawNoPreview(previewLeft, headingBottom, right, bottom);
+			return;
+		}
 		preview.draw(dye, previewLeft, lineTop + 1, right, bottom, headingBottom, playTop - headingBottom, isCurrentPage);
 		if (Auras.has(dye.name())) {
 			int playWidth = draw.pixels(small ? SMALL_PLAY_WIDTH : PLAY_WIDTH);
@@ -86,6 +92,14 @@ final class DyePage {
 		} else {
 			play.clear();
 		}
+	}
+
+	private void drawNoPreview(int left, int top, int right, int bottom) {
+		play.clear();
+		Label text = noPreview.fitted(draw, right - left);
+		int textLeft = left + (right - left - draw.width(text)) / 2;
+		int textTop = top + (bottom - top - draw.pixels(Painter.TEXT_HEIGHT)) / 2;
+		draw.text(text, textLeft, textTop, Palette.COUNT, true);
 	}
 
 	private void drawTitleRow(DyeEntry dye, int left, int top, int right, boolean canHover) {

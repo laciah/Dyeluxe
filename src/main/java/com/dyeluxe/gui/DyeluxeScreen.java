@@ -50,9 +50,11 @@ public final class DyeluxeScreen extends Screen {
 	private final Map<Tab, MenuPage> pages = new EnumMap<>(Tab.class);
 	private final CompendiumPage compendium;
 	private final OpenPopup popup;
+	private final Screen openedFrom;
 
-	public DyeluxeScreen() {
+	public DyeluxeScreen(Screen openedFrom) {
 		super(Component.literal("Dyeluxe"));
+		this.openedFrom = openedFrom;
 		PageScroll scroll = new PageScroll(draw, clock);
 		OptionTabs options = new OptionTabs(draw, pointer, clock, opening, accent, accents, scroll);
 		compendium = new CompendiumPage(draw, pointer, clock, opening, accent, tabs, scroll);
@@ -71,7 +73,7 @@ public final class DyeluxeScreen extends Screen {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (!openNext) return;
 			openNext = false;
-			client.gui.setScreen(new DyeluxeScreen());
+			client.gui.setScreen(new DyeluxeScreen(null));
 		});
 	}
 
@@ -99,6 +101,11 @@ public final class DyeluxeScreen extends Screen {
 		Minecraft.getInstance().textInputManager().stopTextInput(this);
 		Auras.stopPreview();
 		super.removed();
+	}
+
+	@Override
+	public void onClose() {
+		Minecraft.getInstance().gui.setScreen(openedFrom);
 	}
 
 	@Override

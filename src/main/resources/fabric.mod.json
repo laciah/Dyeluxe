@@ -15,6 +15,9 @@
   "entrypoints": {
     "client": [
       "com.dyeluxe.DyeluxeClient"
+    ],
+    "modmenu": [
+      "com.dyeluxe.modmenu.ModMenuButton"
     ]
   },
   "mixins": [

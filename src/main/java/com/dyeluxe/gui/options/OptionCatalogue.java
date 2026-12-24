@@ -4,6 +4,7 @@ import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.gui.draw.Colours;
+import com.dyeluxe.gui.page.InWorld;
 import com.dyeluxe.slayer.SlayerDrops;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,7 @@ final class OptionCatalogue {
 	private static final String NEEDS_PIRATE = "Choose Pirate Token as the drop animation first.";
 	private static final String NEEDS_ANIMATION = "Choose a drop animation first.";
 	private static final String NEEDS_SLAYER_ANIMATION = "Turn on Rare Drop Animation first.";
+	private static final String NEEDS_WORLD = "Join a world to choose drops.";
 
 	private final AnimationDropdown animations;
 	private final AccentDropdown accents;
@@ -64,7 +66,8 @@ final class OptionCatalogue {
 								.greyedOutUnless(Settings::slayerDrops, NEEDS_SLAYER_ANIMATION)),
 				new OptionGroup("Drops", OptionGroup.RIGHT,
 						new ButtonOption("Animated Drops", "Choose which slayer drops play the animation.", "Choose", openDropPicker)
-								.greyedOutUnless(Settings::slayerDrops, NEEDS_SLAYER_ANIMATION),
+								.greyedOutUnless(Settings::slayerDrops, NEEDS_SLAYER_ANIMATION)
+								.greyedOutUnless(InWorld::now, NEEDS_WORLD),
 						new SwitchOption("High Class Archfiend Helmet",
 								"Plays a special animation when your helmet doubles or deletes a slayer drop.",
 								Settings::slayerHelmet, Settings::setSlayerHelmet)
