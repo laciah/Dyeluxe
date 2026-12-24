@@ -2,7 +2,7 @@
 
 <p align="center">A mod that enhances your experience with dyes on Hypixel SkyBlock.</p>
 
-<p align="center"><img src="docs/pirate-token.png" width="640" alt="Pirate Token drop animation"></p>
+<p align="center"><img src="docs/pirate-token.webp" width="640" alt="Pirate Token drop animation"></p>
 
 - Animations and auras when you drop a dye
 - A Compendium with every dye, its odds, and how many you've dropped
