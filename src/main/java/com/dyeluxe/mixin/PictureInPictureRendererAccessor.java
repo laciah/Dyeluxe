@@ -1,9 +1,8 @@
 package com.dyeluxe.mixin;
 
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Accessor;
-
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.Mixin;
 
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 

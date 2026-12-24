@@ -1,4 +1,4 @@
-=== Aquamarine Dye
+=== Aquamarine Dye | Fishing | b | 7FFFD4 | 471915663c27fcc4eb50b334aa03fff175ed0363f4ef3e028b9cc771c81f545f
 {AAAAAA}Dropped from {AAAAAA}killing {5555FF} Aquatic Sea
 {5555FF}Creatures{AAAAAA}.
 
@@ -8,18 +8,18 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {AA00AA}Epic
 {55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FFAA00}Legendary
 {55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FF55FF}Mythic
-=== Archfiend Dye
+=== Archfiend Dye | Other | 4 | B80036 | 18d9ae6fb80377b22e12592e95cf914b88f491306035c4fbcfa286fb9d36e21e
 {AAAAAA}Dropped from {AAAAAA}rolling a fancy dice{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}6.7k {AAAAAA}from {AA00AA}Archfiend Dice
 {55FF55}1{AAAAAA}/{55FF55}666 {AAAAAA}from {FFAA00}High Class Archfiend Dice
-=== Bingo Blue Dye
+=== Bingo Blue Dye | Bought | 1 | 002FA7 | 430078d8fe96ca69f63f46b980ce137ba89e9f93f394c0bf9fecf1cd483f75de
 {AAAAAA}Can be purchased from the Bingo
 {AAAAAA}Shop.
-=== Bone Dye
+=== Bone Dye | Other | f | E3DAC9 | c71e9683e80383541ef9feff39c8f814a42684149502424c0a9341d726f40d8a
 {55FF55}1{AAAAAA}/{55FF55}3M {AAAAAA}drop from {AAAAAA}killing {FFFFFF}Skeletons{AAAAAA}.
 {555555}0.0000333% chance
-=== Brass Dye
+=== Brass Dye | Garden | 8 | B87333 | cbab9b9598c44b55db29d19a22832ea5d7e01ae922bb3c65eb8d5210834b8469
 {AAAAAA}Dropped from {AAAAAA}trading with visitors in
 {AAAAAA} {55FF55}The Garden{AAAAAA}.
 
@@ -28,7 +28,7 @@
 {55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Legendary
 {55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {FF55FF}Mythic
 {55FF55}1{AAAAAA}/{55FF55}500 {AAAAAA}from {FF5555}Special
-=== Brick Red Dye
+=== Brick Red Dye | Slayers | c | CB4154 | ce113198a558946ae36e880db9c51857221b2cbec09f4ff5192e1385e8f8ec2a
 {AAAAAA}Dropped from {AAAAAA}killing a {FF5555}Tarantula
 {FF5555}Broodfather{AAAAAA}.
 
@@ -37,7 +37,7 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Tier V
-=== Byzantium Dye
+=== Byzantium Dye | Slayers | 5 | 702963 | 9f18c05e12cfa4108ce0d9aaf9332ac3e27c883e8f4ed238349fe7fcd0ba5971
 {AAAAAA}Dropped from {AAAAAA}killing a {AA00AA}Voidgloom
 {AA00AA}Seraph{AAAAAA}.
 
@@ -45,7 +45,7 @@
 {55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
-=== Carmine Dye
+=== Carmine Dye | Fishing | 4 | 960018 | 8150b42e6497137217d5d8f56503f98d8f549cb034fbeae6fdd5431570518e38
 {AAAAAA}Dropped from {AAAAAA}killing {FF5555} Magmatic Sea
 {FF5555}Creatures{AAAAAA}.
 
@@ -55,7 +55,7 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {AA00AA}Epic
 {55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FFAA00}Legendary
 {55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FF55FF}Mythic
-=== Celadon Dye
+=== Celadon Dye | Other | a | ACE1AF | db490f36fbbe4063f46126b7e4f3ac9eb793facb8f693031f5302a84bfd15811
 {AAAAAA}Dropped from {AAAAAA}killing specific mobs in
 {FF55FF}The Rift{AAAAAA}.
 
@@ -73,7 +73,7 @@
 
 {55FF55}1{AAAAAA}/{55FF55}1k {AAAAAA}from {AAAAAA}killing {55FF55}Bacte{AAAAAA} in {FF55FF}The
 {FF55FF}Rift
-=== Celeste Dye
+=== Celeste Dye | Slayers | b | B2FFFF | 802891812a52ed6ed437672b3e6b214495b9651800aef87544ac5bd193758297
 {AAAAAA}Dropped from {AAAAAA}killing a {FFFFFF}Sven
 {FFFFFF}Packmaster{AAAAAA}.
 
@@ -82,10 +82,10 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Tier V
-=== Chocolate Dye
+=== Chocolate Dye | Bought | 6 | 7B3F00 | a15e7208539306f65d68df9be6c3124c48027e307739fc8dc35526febd643c21
 {AAAAAA}Can be purchased from the
 {AAAAAA}Chocolate Shop.
-=== Cyclamen Dye
+=== Cyclamen Dye | Other | c | F56FA1 | e679f93531ffb3d6023207763f2d7389d10de3d1c21dd76b0c12b4fec656e255
 {AAAAAA}Dropped from {AAAAAA}killing mobs in the {AAAAAA}
 {FF5555}Crimson Isle{AAAAAA}.
 
@@ -104,10 +104,10 @@
 {FF5555}Matcho{AAAAAA}, {FF5555}Hellwisp{AAAAAA}, {AA00AA}Vanquisher{AAAAAA},
 {FF5555}Ashfang{AAAAAA}, {FF5555}Bladesoul{AAAAAA}, {FF5555}Mage Outlaw{AAAAAA},
 {FF5555}Barbarian Duke X{AAAAAA}, {FF5555}Magma Boss
-=== Dark Purple Dye
+=== Dark Purple Dye | Bought | 5 | 301934 | e6182adee5276372c2258256d50e69b7d857c675f54765acf73af61690a62c7e
 {55FF55}1{AAAAAA}/{55FF55}400{AAAAAA} chance to appear in the {AA00AA}Dark
 {AA00AA}Auction{AAAAAA}.
-=== Dung Dye
+=== Dung Dye | Garden | 8 | 4F2A2A | b361e864864936e683b4fe0a4d4131e3f7ae22fe90084747173e3071ef0ddc82
 {AAAAAA}Dropped from {AAAAAA}vacuuming {00AA00} Pests{AAAAAA} in
 {AAAAAA}the {AAAAAA} {55FF55}The Garden{AAAAAA}.
 
@@ -116,7 +116,7 @@
 
 {55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {AAAAAA}vacuuming a {00AA00}Field Mouse
 {AAAAAA}or {00AA00}Lunar Moth {AAAAAA}in the {AAAAAA} {55FF55}The Garden
-=== Emerald Dye
+=== Emerald Dye | Other | 2 | 50C878 | 97a7e23ecd874d8156dd99a1aee977d691a2ac62cde09fc675295c175981680
 {AAAAAA}Dropped from {AAAAAA}capturing critters in
 {AAAAAA}the {00AA00}Critter Safari{AAAAAA}.
 
@@ -134,7 +134,7 @@
 
 {FFFF55}This dye is {55FF55}100x{FFFF55} more common from
 {FFAA00*}SPARKLING {55FF55} Critters{FFFF55}!
-=== Flame Dye
+=== Flame Dye | Slayers | 6 | E25822 | e072250c6237fba4f7ad795c54c01c02542e2d7950d39203282e0cc51095dede
 {AAAAAA}Dropped from {AAAAAA}killing an {FFAA00}Inferno
 {FFAA00}Demonlord{AAAAAA}.
 
@@ -142,21 +142,21 @@
 {55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {FFFF55}Tier II
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
-=== Fossil Dye
+=== Fossil Dye | Mining | 8 | 866F12 | 9cc61d06eecb97b6bec2fb990118223b753894c22f02e03dc335f33d0644c213
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}drop from {AAAAAA}the {FFAA00}Fossil
 {FFAA00}Excavator{AAAAAA} in the {AAAAAA} {55FFFF}Glacite Tunnels{AAAAAA}.
 {555555}0.0004% chance
-=== Frostbitten Dye
+=== Frostbitten Dye | Mining | 3 | 09D8EB | e22b92e8c9b9db35f5ac2ad1235655cead444e50753c56e9a7184bca3a745729
 {AAAAAA}Dropped from {AAAAAA}looting {55FFFF}Frozen
 {55FFFF}Corpses{AAAAAA} in the {AAAAAA} {55FFFF}Glacite Mineshafts{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {5555FF}Lapis
 {55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Umber{AAAAAA}, {AAAAAA}Tungsten
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FFFFFF}Vanguard
-=== Holly Dye
+=== Holly Dye | Other | 2 | 3C6746 | 5cf0590b3eddeaacb542636ffbe4d51c7563d9f1d9e225807ab57239d3b59ee7
 {55FF55}1{AAAAAA}/{55FF55}8k {AAAAAA}drop from {AAAAAA}opening {FF5555}Red Gifts{AAAAAA}.
 {555555}0.0125% chance
-=== Iceberg Dye
+=== Iceberg Dye | Fishing | 3 | 71A6D2 | f731caff2335970cc5c7d345900b21fc57fe79a18a7a6134a32bdf37222d32a9
 {AAAAAA}Dropped from {AAAAAA}killing {FFFFFF} Frozen Sea
 {FFFFFF}Creatures{AAAAAA}.
 
@@ -166,23 +166,23 @@
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Epic
 {55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {FFAA00}Legendary
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF}Mythic
-=== Jade Dye
+=== Jade Dye | Mining | 2 | 00A86B | 8b215ff671f111e98d17a473fda8e5e9d0425ccd6e79426654ccb55f3f0cc652
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}drop from {AAAAAA}completing {FF55FF}Crystal
 {FF55FF}Nucleus{AAAAAA} runs in the {AAAAAA} {AA00AA}Crystal
 {AA00AA}Hollows{AAAAAA}.
 {555555}0.001% chance
-=== Livid Dye
+=== Livid Dye | Dungeons | 7 | CEB7AA | 88b0214189b5af8e735c9d22ebcbf6e297a650e87ee53a9270fd724c7b328ffa
 {55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}drop from {555555}Bedrock Chests{AAAAAA} for
 {AAAAAA}completing {FF5555}Master Mode The
 {FF5555}Catacombs Floor V{AAAAAA}.
 {555555}0.02% chance
-=== Mango Dye
+=== Mango Dye | Other | 6 | FDBE02 | 857ae6f197aa2007f2d68142d5678ca9abeee252f48343d1502bf89a189e93a5
 {AAAAAA}Dropped from {00AA00}Tree Gifts{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {55FF55}Fig Tree Gifts
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {00AA00}Mangrove Tree Gifts
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFAA00}Helix Tree Gifts
-=== Matcha Dye
+=== Matcha Dye | Slayers | 2 | 74A12E | 86402b7f728ff299df1238721264131860f239cd8015e3f026005197307d53ea
 {AAAAAA}Dropped from {AAAAAA}killing a {00AA00}Revenant
 {00AA00}Horror{AAAAAA}.
 
@@ -191,7 +191,7 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FF5555}Tier III
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {AA0000}Tier IV
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {AA00AA}Tier V
-=== Midnight Dye
+=== Midnight Dye | Fishing | 5 | 50216C | 1bfc85960f4fdb57bbfa00c5ba76c21bab1b9f4fb744673e5b5e38b4f3a1a8a8
 {AAAAAA}Dropped from {AAAAAA}killing {FFAA00} Spooky Mobs
 {AAAAAA}and {FFAA00}Sea Creatures{AAAAAA}.
 
@@ -207,7 +207,7 @@
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF}Grim Reaper{AAAAAA},
 {FFAA00}Headless Horseman{AAAAAA}, {FFAA00}Mega Bat{AAAAAA}, {FFAA00}Bat
 {FFAA00}Piñata
-=== Mocha Dye
+=== Mocha Dye | Other | 8 | 967969 | 88acceffd61c972fb0986b38ad012e3ae23974e903fc6c9faa0631404968bb63
 {AAAAAA}Dropped from {AAAAAA}brewing potions{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}100M {AAAAAA}from {FFFFFF}Tier I
@@ -218,7 +218,7 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FFFFFF}Tier VI
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {FFFFFF}Tier VII
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFFFFF}Tier VIII
-=== Mythological Dye
+=== Mythological Dye | Diana | 2 | 6F6F0C | 4c542472eee1cdee78a7a17fd6ee806a146959c97177587b6e2005e874a9f71e
 {AAAAAA}Dropped from {AAAAAA}killing {00AA00}✿ Mythological
 {AAAAAA}mobs from Diana's {00AA00}Mythological Ritual{AAAAAA}.
 
@@ -232,7 +232,7 @@
 {55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FF5555}Sphinx{AAAAAA}, {FF5555}Minos Inquisitor
 
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF5555}Manticore{AAAAAA}, {FF5555}King Minos
-=== Nadeshiko Dye
+=== Nadeshiko Dye | Other | d | F6ADC6 | 34e5f13bd7f2b9e5dd8c00c1d245995d2b33ba4f841e3c37da663997ab01251f
 {AAAAAA}Dropped from {AAAAAA}completing {FF55FF}Superpairs
 {AAAAAA}in the Experimentation Table{AAAAAA}.
 
@@ -242,15 +242,15 @@
 {FF5555}Experiments
 
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF}Metaphysical Experiments
-=== Necron Dye
+=== Necron Dye | Dungeons | 6 | E7413C | 3770f6ccaf8861da3c8812825afaec5a95c5f336f728a26f135a2594b4875402
 {55FF55}1{AAAAAA}/{55FF55}2.5k {AAAAAA}drop from {FF5555}Master Mode The
 {FF5555}Catacombs Floor VII{AAAAAA}.
 {555555}0.04% chance
-=== Nyanza Dye
+=== Nyanza Dye | Mining | a | E9FFDB | 182e623be99b3771803e7896e9a58e95220e0d4b60fb88e81032155e96bbdbfa
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}drop from {AAAAAA}completing a Mining
 {AAAAAA}Commission{AAAAAA}.
 {555555}0.001% chance
-=== Pearlescent Dye
+=== Pearlescent Dye | Other | 2 | 115555 | 5396ecd3b0f9f2d64397f9c0cea4e30e278aea77bd887236302843879aa4645d
 {AAAAAA}Dropped from {AAAAAA}killing mobs in {AAAAAA} {FF55FF}The
 {FF55FF}End{AAAAAA}.
 
@@ -267,7 +267,7 @@
 {FF55FF}Dragon{AAAAAA}, {FF5555}Strong Dragon{AAAAAA}, {FFFFFF}Young Dragon
 
 {55FF55}1{AAAAAA}/{55FF55}12.5k {AAAAAA}from {FFFF55}Superior Dragon
-=== Pelt Dye
+=== Pelt Dye | Other | 7 | 50414C | 6ff0a1171af85b48605871bb66d1d04c9f60531b61cb0b181f4c096f05dc2e54
 {AAAAAA}Dropped from {AAAAAA}killing Trapper Animals
 {AAAAAA}in the {AAAAAA} {FFFF55}Mushroom Desert{AAAAAA}.
 
@@ -276,7 +276,7 @@
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {5555FF}Undetected Animals
 {55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {AA00AA}Endangered Animals
 {55FF55}1{AAAAAA}/{55FF55}2.5k {AAAAAA}from {FFAA00}Elusive Animals
-=== Periwinkle Dye
+=== Periwinkle Dye | Other | 3 | CCCCFF | fc829f56f7cf4b40221e6e5d38d457ab3cf50c073d946e128f4034843fa2f85e
 {AAAAAA}Dropped from {AAAAAA}killing {AA00AA}Runic {AAAAAA}mobs{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}400k {AAAAAA}from {AAAAAA}killing Level 1-49 {AA00AA}Runic
@@ -293,13 +293,19 @@
 
 {55FF55}1{AAAAAA}/{55FF55}25k {AAAAAA}from {AAAAAA}killing Level 200+ {AA00AA}Runic
 {AAAAAA}mobs
-=== Pure Black Dye
+=== Pure Black Dye | Bought | 8 | 000000 | fd43f9db61bee94152e163e1f3168089fa98bcf6da789fda4c96b3f69e3bed0c
 {AAAAAA}Can be purchased from the {55FFFF}Bits
 {55FFFF}Shop{AAAAAA} for {55FFFF}250,000 Bits{AAAAAA}.
-=== Pure White Dye
+=== Pure Blue Dye | Other | 1 | 0013FF | 800970cdecfa0bc53659ea28f994870155f0d4e2526a513392455939e50cc8ab | display only
+{AAAAAA}Rewarded from the {FFAA00}Raffle of the
+{FFAA00}Century{AAAAAA}.
+=== Pure White Dye | Bought | f | FFFFFF | 2013a5c3ec067c4f3765cbf0a9e1e0e7a0e1992f4e3d38d27996fdefb8c818f8
 {AAAAAA}Can be purchased from the {55FFFF}Bits
 {55FFFF}Shop{AAAAAA} for {55FFFF}250,000 Bits{AAAAAA}.
-=== Sangria Dye
+=== Pure Yellow Dye | Other | e | FFF700 | c218de2edf15bd24e75997ea33e3b946bdbe621cbd04ffd68e1cabcf7ebecea | display only
+{AAAAAA}Rewarded from the {FFAA00}Raffle of the
+{FFAA00}Century{AAAAAA}.
+=== Sangria Dye | Slayers | 4 | D40808 | e2fc1b982a6206adb80760a28cbed0a8350062768a04106519093a4de0448629
 {AAAAAA}Dropped from {AAAAAA}killing a {AA0000}Riftstalker
 {AA0000}Bloodfiend{AAAAAA}.
 
@@ -308,10 +314,10 @@
 {55FF55}1{AAAAAA}/{55FF55}15k {AAAAAA}from {FF5555}Tier III
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {AA0000}Tier IV
 {55FF55}1{AAAAAA}/{55FF55}5k {AAAAAA}from {AA00AA}Tier V
-=== Secret Dye
+=== Secret Dye | Dungeons | 7 | 7D7D7D | 282fcacb0e76b8d95e8643de7a41c94cd3a90334bc519651bd039ae1b914e41a
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}drop from {AAAAAA}Dungeon Secrets{AAAAAA}.
 {555555}0.0004% chance
-=== Tentacle Dye
+=== Tentacle Dye | Other | 5 | 324D6C | 298bba8068091bfb70d7f97983934b0dea6cf91cc99ea9d14af7e811815c4bf7
 {AAAAAA}Dropped from {AAAAAA}defeating {FF5555}Kuudra{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}50k {AAAAAA}from {FF5555}Kuudra Basic Tier
@@ -319,13 +325,13 @@
 {55FF55}1{AAAAAA}/{55FF55}30k {AAAAAA}from {FF5555}Kuudra Burning Tier
 {55FF55}1{AAAAAA}/{55FF55}20k {AAAAAA}from {FF5555}Kuudra Fiery Tier
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF5555}Kuudra Infernal Tier
-=== Treasure Dye
+=== Treasure Dye | Fishing | 6 | FCD12A | fcb8622a9ea4dc44fec8804fa075f75ff7c4d9e71de1debfd21d683975437f36
 {AAAAAA}Dropped from {AAAAAA}fishing {FFAA00}Treasure{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}1M {AAAAAA}from {AA00AA*}GOOD {AAAAAA}Catches
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFAA00*}GREAT {AAAAAA}Catches
 {55FF55}1{AAAAAA}/{55FF55}10k {AAAAAA}from {FF55FF*}OUTSTANDING {AAAAAA}Catches
-=== Wild Strawberry Dye
+=== Wild Strawberry Dye | Garden | d | FF43A4 | c9d50ab4b7dd1527f347e8c251e8ef93bf47a6465b936d413d915a85772fba9b
 {AAAAAA}Dropped from {AAAAAA}farming crops{AAAAAA}.
 
 {55FF55}1{AAAAAA}/{55FF55}150M {AAAAAA}from {FFFFFF}Wild Rose{AAAAAA}, {FFFFFF}Sunflower{AAAAAA},

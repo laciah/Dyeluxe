@@ -1,0 +1,150 @@
+package com.dyeluxe.gui.options;
+
+import com.dyeluxe.gui.draw.Painter;
+import com.dyeluxe.gui.draw.Palette;
+import com.dyeluxe.gui.layout.WindowLayout;
+import com.dyeluxe.gui.motion.OpeningAnimation;
+import com.dyeluxe.gui.page.MenuPage;
+import com.dyeluxe.gui.page.PageScroll;
+import com.dyeluxe.gui.tab.Tab;
+import com.dyeluxe.gui.widget.SearchField;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+
+final class OptionsPage implements MenuPage {
+	private static final int COLUMN_GAP = 24;
+	private static final int GROUP_GAP = 18;
+	private static final int WARNING_GAP = 14;
+	private static final int SCROLL_STEP = 20;
+	private static final int NO_MATCH_HEIGHT = 12;
+	private static final int NO_MATCH_TOP = 4;
+	private static final double WARNING_FADES_FASTER = 3;
+	private static final Component NONE = Component.literal("No options match");
+
+	private final Tab tab;
+	private final OptionSearch options;
+	private final OtherModsWarning warning;
+	private final SearchField search;
+	private final OptionRows rows;
+	private final OptionHint hint;
+	private final Painter draw;
+	private final OpeningAnimation opening;
+	private final PageScroll scroll;
+
+	private List<OptionGroup> groups = List.of();
+
+	OptionsPage(Tab tab, List<OptionGroup> all, OtherModsWarning warning, SearchField search, OptionRows rows, OptionHint hint,
+			Painter draw, OpeningAnimation opening, PageScroll scroll) {
+		this.tab = tab;
+		options = new OptionSearch(all);
+		this.warning = warning;
+		this.search = search;
+		this.rows = rows;
+		this.hint = hint;
+		this.draw = draw;
+		this.opening = opening;
+		this.scroll = scroll;
+	}
+
+	@Override
+	public void draw(boolean isCurrentPage) {
+		WindowLayout window = draw.window();
+		int left = window.pageLeft();
+		int right = window.contentRight();
+		int top = window.pageTop();
+		int height = window.pageBottom() - top;
+		if (isCurrentPage) rows.forgetHovered();
+		groups = options.matching(search.text());
+		int half = (right - left - draw.pixels(COLUMN_GAP)) / 2;
+		boolean single = rows.widest(groups) > half;
+		int columnWidth = single ? right - left : half;
+		double warned = warning == null ? 0 : warning.follow(isCurrentPage);
+		int warningHeight = warned > 0 ? warning.height(left, right) + draw.pixels(WARNING_GAP) : 0;
+		int above = (int) Math.round(warningHeight * warned);
+		int tallestColumn = Math.max(columnHeight(0, single), columnHeight(1, single));
+		int contentHeight = above + (groups.isEmpty() ? draw.pixels(NO_MATCH_HEIGHT) : tallestColumn);
+		int contentTop = top - scroll.follow(tab, contentHeight, height, isCurrentPage);
+
+		draw.clip(left - draw.pixels(OptionRows.SIDE_PADDING), top, window.pageRight(), window.pageBottom());
+		if (warned > 0) drawWarning(warned, left, right, contentTop, isCurrentPage);
+		if (groups.isEmpty()) draw.text(NONE, left, contentTop + above + draw.pixels(NO_MATCH_TOP), Palette.COUNT, false);
+		else drawColumns(left, right, columnWidth, contentTop + above, single, isCurrentPage);
+		draw.unclip();
+		if (draw.beginSlideIn(opening.page())) {
+			scroll.drawBar(tab, top, height, contentHeight);
+			draw.endSlideIn();
+		}
+	}
+
+	private static int column(OptionGroup group, boolean single) {
+		return single ? 0 : group.column();
+	}
+
+	private int columnHeight(int column, boolean single) {
+		int height = 0;
+		for (OptionGroup group : groups) {
+			if (column(group, single) != column) continue;
+			if (height > 0) height += draw.pixels(GROUP_GAP);
+			height += rows.height(group);
+		}
+		return height;
+	}
+
+	private void drawWarning(double shown, int left, int right, int contentTop, boolean isCurrentPage) {
+		double before = draw.fade();
+		draw.setFade(before * Math.max(0, 1 - (1 - shown) * WARNING_FADES_FASTER));
+		if (draw.beginSlideIn(opening.page())) {
+			warning.draw(left, right, contentTop, rows.canHover(left, right, isCurrentPage), isCurrentPage);
+			draw.endSlideIn();
+		}
+		draw.setFade(before);
+	}
+
+	private void drawColumns(int left, int right, int columnWidth, int contentTop, boolean single, boolean isCurrentPage) {
+		int[] next = {contentTop, contentTop};
+		for (OptionGroup group : groups) {
+			int column = column(group, single);
+			int columnLeft = column == 0 ? left : right - columnWidth;
+			int top = next[column];
+			next[column] += rows.height(group) + draw.pixels(GROUP_GAP);
+			if (!draw.beginSlideIn(opening.row(column))) continue;
+			rows.draw(group, columnLeft, columnLeft + columnWidth, top, isCurrentPage);
+			draw.endSlideIn();
+		}
+	}
+
+	@Override
+	public void drawOverlay(boolean canHover) {
+		if (canHover) hint.draw(rows.hovered());
+		else hint.hide();
+	}
+
+	@Override
+	public boolean click(boolean settled) {
+		if (!settled || !rows.inView()) return false;
+		return warning != null && warning.click() || rows.click(groups);
+	}
+
+	@Override
+	public boolean scroll(double amount) {
+		if (amount == 0) return false;
+		scroll.moveBy(tab, -(int) Math.round(amount * draw.pixels(SCROLL_STEP)));
+		return true;
+	}
+
+	@Override
+	public SearchField search() {
+		return search;
+	}
+
+	@Override
+	public boolean warns() {
+		return warning != null && warning.pending();
+	}
+
+	@Override
+	public void leave() {
+		hint.hide();
+	}
+}

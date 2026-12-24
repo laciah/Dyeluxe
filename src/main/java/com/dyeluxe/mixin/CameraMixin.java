@@ -1,14 +1,13 @@
 package com.dyeluxe.mixin;
 
+import com.dyeluxe.pirate.CameraJolt;
+import com.dyeluxe.pirate.PiratePopup;
+import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import com.dyeluxe.PiratePopup;
-
-import net.minecraft.client.Camera;
 
 @Mixin(Camera.class)
 abstract class CameraMixin {
@@ -25,8 +24,8 @@ abstract class CameraMixin {
 	public abstract float getFov();
 
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
-	private void dyeluxe$jolt(float partialTicks, CallbackInfo ci) {
-		float[] j = PiratePopup.jolt(getFov());
-		if (j != null) setRotation(yRot() + j[0], xRot() + j[1]);
+	private void dyeluxe$jolt(float partialTicks, CallbackInfo callback) {
+		CameraJolt.Turn turn = PiratePopup.jolt(getFov());
+		if (turn != null) setRotation(yRot() + turn.yaw(), xRot() + turn.pitch());
 	}
 }

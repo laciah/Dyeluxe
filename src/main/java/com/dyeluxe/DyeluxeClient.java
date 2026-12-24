@@ -1,40 +1,46 @@
 package com.dyeluxe;
 
+import com.dyeluxe.aura.Auras;
+import com.dyeluxe.command.DyeluxeCommand;
+import com.dyeluxe.config.OldFiles;
+import com.dyeluxe.config.Settings;
+import com.dyeluxe.drop.DyeJingle;
+import com.dyeluxe.drop.DyePurchases;
+import com.dyeluxe.dye.DyeCollection;
+import com.dyeluxe.dye.DyeLooks;
+import com.dyeluxe.dye.DyeSources;
+import com.dyeluxe.gui.DyeluxeScreen;
+import com.dyeluxe.hypixel.Hypixel;
+import com.dyeluxe.hypixel.PlayerRank;
+import com.dyeluxe.pirate.HeldChat;
+import com.dyeluxe.pirate.PiratePopup;
+import com.dyeluxe.render.Head3D;
+import com.dyeluxe.render.Entity3D;
+import com.dyeluxe.slayer.SlayerDrops;
+import com.dyeluxe.totem.TotemPop;
+
 import net.fabricmc.api.ClientModInitializer;
 
 public class DyeluxeClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		moveOldConfig();
-		DyeluxeSettings.load();
+		OldFiles.tidy();
+		Settings.load();
 		DyeCollection.load();
 		DyeSources.load();
-		NeuRepo.load(false);
+		DyeLooks.init();
 		Hypixel.init();
 		PlayerRank.init();
-		DyePurchase.init();
+		Auras.init();
+		DyePurchases.init();
 		DyeJingle.init();
 		DyeluxeCommand.init();
+		HeldChat.init();
 		PiratePopup.init();
-		TotemDice.init();
+		TotemPop.init();
 		SlayerDrops.init();
-		HeadPip.init();
-		ModelPip.init();
+		Head3D.init();
+		Entity3D.init();
 		DyeluxeScreen.register();
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-			if (NeuRepo.state() == NeuRepo.State.FAILED && !NeuRepo.isLoading()) NeuRepo.load(false);
-		});
-	}
-
-	private static void moveOldConfig() {
-		java.nio.file.Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
-		java.nio.file.Path old = dir.resolve("dyes"), now = dir.resolve("dyeluxe");
-		if (!java.nio.file.Files.isDirectory(old) || java.nio.file.Files.exists(now)) return;
-		try {
-			java.nio.file.Files.move(old, now);
-			org.slf4j.LoggerFactory.getLogger("Dyeluxe").info("[Dyeluxe] Moved config/dyes to config/dyeluxe");
-		} catch (java.io.IOException e) {
-			org.slf4j.LoggerFactory.getLogger("Dyeluxe").warn("[Dyeluxe] Could not move config/dyes to config/dyeluxe", e);
-		}
 	}
 }

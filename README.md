@@ -30,6 +30,7 @@ Every dye, how many you've dropped, and where to get them.
 
 - **Rare Drop Animation**: a small totem pop when a slayer boss drops something rare.
   - **Show Item Name**: shows the drop title and the item's name above it.
+  - **Animated Drops**: choose which of the 52 slayer drops play the animation.
   - **High Class Archfiend Helmet**: doubled drops pop twice, deleted drops break like an old pickaxe.
 
 **Extras**
