@@ -28,8 +28,6 @@ final class HeadLayer {
 	private static final TimeSpan START_FLOATING = new TimeSpan(2.05, 2.7);
 	private static final TimeSpan STOP_FLOATING = new TimeSpan(5.1, 6.0);
 	private static final double FULL_TURN = 360;
-	private static final double RESTING_YAW = 45;
-	private static final double RESTING_PITCH = 28;
 
 	private HeadLayer() {}
 
@@ -42,8 +40,8 @@ final class HeadLayer {
 		double spinLeft = FULL_TURN * (1 - easeOut(SPIN_IN.progress(time)));
 		double floating = START_FLOATING.progress(time) * (1 - easeOut(STOP_FLOATING.progress(time)));
 		double floatTime = time - START_FLOATING.start();
-		double yaw = RESTING_YAW + spinLeft + floating * YAW_SWAY * Math.sin(floatTime * YAW_SWAY_SPEED);
-		double pitch = RESTING_PITCH + floating * PITCH_SWAY * Math.sin(floatTime * PITCH_SWAY_SPEED + PITCH_SWAY_START);
+		double yaw = HeadAngle.INVENTORY.yaw() + spinLeft + floating * YAW_SWAY * Math.sin(floatTime * YAW_SWAY_SPEED);
+		double pitch = HeadAngle.INVENTORY.pitch() + floating * PITCH_SWAY * Math.sin(floatTime * PITCH_SWAY_SPEED + PITCH_SWAY_START);
 		double roll = floating * ROLL_SWAY * Math.sin(floatTime * ROLL_SWAY_SPEED);
 		double upDown = floating * BOB * Math.sin(floatTime * BOB_SPEED);
 
