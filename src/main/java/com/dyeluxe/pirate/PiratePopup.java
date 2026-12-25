@@ -1,9 +1,8 @@
 package com.dyeluxe.pirate;
 
 import com.dyeluxe.Dyeluxe;
-import com.dyeluxe.config.Settings;
 import com.dyeluxe.dye.DyeHeads;
-import com.dyeluxe.pirate.texture.PictureLoader;
+import com.dyeluxe.pirate.shape.PopupShape;
 import com.dyeluxe.totem.PopMode;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -19,32 +18,19 @@ public final class PiratePopup {
 	private PiratePopup() {}
 
 	public static void init() {
+		PopupShape.init();
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Dyeluxe.id("pirate_popup"), PiratePopup::render);
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
-			if (Settings.animation() == Settings.Animation.PIRATE) preload();
-		}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> show = null));
 		ClientTickEvents.END_CLIENT_TICK.register(PiratePopup::tick);
 	}
 
-	public static void preload() {
-		PictureLoader.load(PiratePopup::startIfReady);
-	}
-
 	public static void play(String dyeName, int dyeColour, boolean aura, PopMode result, boolean lootshared) {
 		show = new PopupShow(dyeName, dyeColour, aura, result, lootshared);
-		preload();
 		DyeHeads.whenReady(dyeName, () -> {
 			PopupShow current = show;
 			if (current == null || !current.isFor(dyeName)) return;
-			current.headIsReady();
-			startIfReady();
+			current.start();
 		});
-	}
-
-	private static void startIfReady() {
-		PopupShow current = show;
-		if (current != null) current.startIfReady(PictureLoader.pictures());
 	}
 
 	public static boolean changeResultLate(String dyeName, boolean doubled) {
@@ -74,6 +60,6 @@ public final class PiratePopup {
 
 	private static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		PopupShow current = show;
-		if (current != null) current.draw(graphics, PictureLoader.pictures());
+		if (current != null) current.draw(graphics);
 	}
 }

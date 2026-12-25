@@ -1,5 +1,7 @@
 package com.dyeluxe.config;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -22,7 +24,7 @@ public final class Settings {
 			try {
 				return valueOf(saved.toUpperCase(Locale.ROOT));
 			} catch (IllegalArgumentException error) {
-				return TOTEM;
+				return NONE;
 			}
 		}
 
@@ -34,29 +36,40 @@ public final class Settings {
 	private static final String FILE = "settings.properties";
 	private static final List<SavedValue<?>> OPTIONS = new ArrayList<>();
 
-	private static final SavedValue<String> ACCENT_DYE = add(new SavedValue<>("accentDye", "", text -> text, text -> text));
+	private static final SavedValue<String> ACCENT_DYE = add(new SavedValue<>("accentDye", "", "", text -> text, text -> text));
 	private static final SavedValue<Animation> ANIMATION = add(
-			new SavedValue<>("dropAnimation", Animation.TOTEM, Animation::read, Animation::saved));
-	private static final SavedValue<Boolean> AURA_PARTICLES = onOff("auraParticles", true);
-	private static final SavedValue<Boolean> ANIMATE_BOUGHT = onOff("animateBought", true);
-	private static final SavedValue<Boolean> PURCHASE_MESSAGE = onOff("purchaseMessage", true);
-	private static final SavedValue<Boolean> HIDE_DROP_MESSAGE = onOff("hideDropMessage", true);
-	private static final SavedValue<Boolean> ARCHFIEND_HELMET = onOff("archfiendHelmet", true);
-	private static final SavedValue<Boolean> SLAYER_DROPS = onOff("slayerDrops", false);
-	private static final SavedValue<Boolean> SLAYER_NAMES = onOff("slayerNames", true);
-	private static final SavedValue<Boolean> SLAYER_HELMET = onOff("slayerHelmet", true);
+			new SavedValue<>("dropAnimation", Animation.NONE, Animation.TOTEM, Animation::read, Animation::saved));
+	private static final SavedValue<Boolean> AURA_PARTICLES = offForNewPlayers("auraParticles");
+	private static final SavedValue<Boolean> ANIMATE_BOUGHT = offForNewPlayers("animateBought");
+	private static final SavedValue<Boolean> PURCHASE_MESSAGE = offForNewPlayers("purchaseMessage");
+	private static final SavedValue<Boolean> HIDE_DROP_MESSAGE = offForNewPlayers("hideDropMessage");
+	private static final SavedValue<Boolean> ARCHFIEND_HELMET = offForNewPlayers("archfiendHelmet");
+	private static final SavedValue<Boolean> SLAYER_DROPS = off("slayerDrops");
+	private static final SavedValue<Boolean> SLAYER_NAMES = offForNewPlayers("slayerNames");
+	private static final SavedValue<Boolean> SLAYER_HELMET = offForNewPlayers("slayerHelmet");
 	private static final SavedValue<Set<String>> SLAYER_DROPS_OFF = add(
-			new SavedValue<>("slayerDropsOff", Set.of(), Settings::readNames, names -> String.join(",", names)));
-	private static final SavedValue<Boolean> AURA_OTHERS = onOff("auraOthers", true);
-	private static final SavedValue<Boolean> AUTO_SCREENSHOT = onOff("autoScreenshot", true);
-	private static final SavedValue<Boolean> WORK_OUTSIDE = onOff("workOutside", false);
-	private static final SavedValue<Boolean> UNDERSTOOD_EFFECTS = onOff("understoodEffects", false);
-	private static final SavedValue<Boolean> UNDERSTOOD_SLAYERS = onOff("understoodSlayers", false);
+			new SavedValue<>("slayerDropsOff", Set.of(), Set.of(), Settings::readNames, names -> String.join(",", names)));
+	private static final SavedValue<Boolean> CASE_OPENING = off("caseOpening");
+	private static final SavedValue<Boolean> CASE_IN_CROESUS = offForNewPlayers("caseInCroesus");
+	private static final SavedValue<Boolean> AURA_OTHERS = offForNewPlayers("auraOthers");
+	private static final SavedValue<Boolean> AUTO_SCREENSHOT = offForNewPlayers("autoScreenshot");
+	private static final SavedValue<Boolean> WORK_OUTSIDE = off("workOutside");
+	private static final SavedValue<Boolean> UNDERSTOOD_EFFECTS = off("understoodEffects");
+	private static final SavedValue<Boolean> UNDERSTOOD_SLAYERS = off("understoodSlayers");
+	private static final SavedValue<Boolean> UNDERSTOOD_DUNGEONS = off("understoodDungeons");
 
 	private Settings() {}
 
-	private static SavedValue<Boolean> onOff(String key, boolean standard) {
-		return add(new SavedValue<>(key, standard, Boolean::parseBoolean, String::valueOf));
+	private static SavedValue<Boolean> off(String key) {
+		return onOff(key, false);
+	}
+
+	private static SavedValue<Boolean> offForNewPlayers(String key) {
+		return onOff(key, true);
+	}
+
+	private static SavedValue<Boolean> onOff(String key, boolean forCurrentPlayers) {
+		return add(new SavedValue<>(key, false, forCurrentPlayers, Boolean::parseBoolean, String::valueOf));
 	}
 
 	private static Set<String> readNames(String saved) {
@@ -111,6 +124,12 @@ public final class Settings {
 		change(SLAYER_DROPS_OFF, off);
 	}
 
+	public static boolean caseOpening() { return CASE_OPENING.get(); }
+	public static void setCaseOpening(boolean on) { change(CASE_OPENING, on); }
+
+	public static boolean caseInCroesus() { return CASE_IN_CROESUS.get(); }
+	public static void setCaseInCroesus(boolean on) { change(CASE_IN_CROESUS, on); }
+
 	public static boolean autoScreenshot() { return AUTO_SCREENSHOT.get(); }
 	public static void setAutoScreenshot(boolean on) { change(AUTO_SCREENSHOT, on); }
 
@@ -123,14 +142,29 @@ public final class Settings {
 	public static boolean understoodSlayers() { return UNDERSTOOD_SLAYERS.get(); }
 	public static void understandSlayers() { change(UNDERSTOOD_SLAYERS, true); }
 
+	public static boolean understoodDungeons() { return UNDERSTOOD_DUNGEONS.get(); }
+	public static void understandDungeons() { change(UNDERSTOOD_DUNGEONS, true); }
+
 	private static <Value> void change(SavedValue<Value> option, Value now) {
 		option.set(now);
 		save();
 	}
 
 	public static void load() {
-		Properties saved = SafeFile.load(SafeFile.config(FILE));
-		if (saved != null && read(saved)) save();
+		Path file = SafeFile.config(FILE);
+		if (!Files.exists(file)) {
+			boolean playedBefore = Files.isDirectory(file.getParent());
+			start(playedBefore);
+			save();
+			return;
+		}
+		Properties saved = SafeFile.load(file);
+		if (saved == null) start(true);
+		else if (read(saved)) save();
+	}
+
+	private static void start(boolean playedBefore) {
+		for (SavedValue<?> option : OPTIONS) option.start(playedBefore);
 	}
 
 	static boolean read(Properties saved) {

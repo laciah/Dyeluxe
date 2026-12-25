@@ -6,6 +6,8 @@ import com.dyeluxe.config.OldFiles;
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.drop.DyeJingle;
 import com.dyeluxe.drop.DyePurchases;
+import com.dyeluxe.dungeon.chest.CaseOpening;
+import com.dyeluxe.dungeon.roll.RollPipelines;
 import com.dyeluxe.dye.DyeCollection;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.dye.DyeSources;
@@ -15,6 +17,7 @@ import com.dyeluxe.hypixel.PlayerRank;
 import com.dyeluxe.pirate.HeldChat;
 import com.dyeluxe.pirate.PiratePopup;
 import com.dyeluxe.render.Head3D;
+import com.dyeluxe.render.Item3D;
 import com.dyeluxe.render.Entity3D;
 import com.dyeluxe.slayer.SlayerDrops;
 import com.dyeluxe.totem.TotemPop;
@@ -41,6 +44,9 @@ public class DyeluxeClient implements ClientModInitializer {
 		SlayerDrops.init();
 		Head3D.init();
 		Entity3D.init();
+		Item3D.init();
+		RollPipelines.init();
+		CaseOpening.init();
 		DyeluxeScreen.register();
 	}
 }

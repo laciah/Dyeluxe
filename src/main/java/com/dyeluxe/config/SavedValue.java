@@ -5,17 +5,20 @@ import java.util.function.Function;
 
 final class SavedValue<Value> {
 	private final String key;
-	private final Value standard;
+	private final Value forNewPlayers;
+	private final Value forCurrentPlayers;
 	private final Function<String, Value> reader;
 	private final Function<Value, String> writer;
 	private Value value;
 
-	SavedValue(String key, Value standard, Function<String, Value> reader, Function<Value, String> writer) {
+	SavedValue(String key, Value forNewPlayers, Value forCurrentPlayers,
+			Function<String, Value> reader, Function<Value, String> writer) {
 		this.key = key;
-		this.standard = standard;
+		this.forNewPlayers = forNewPlayers;
+		this.forCurrentPlayers = forCurrentPlayers;
 		this.reader = reader;
 		this.writer = writer;
-		value = standard;
+		value = forNewPlayers;
 	}
 
 	Value get() {
@@ -26,9 +29,13 @@ final class SavedValue<Value> {
 		value = now;
 	}
 
+	void start(boolean playedBefore) {
+		value = playedBefore ? forCurrentPlayers : forNewPlayers;
+	}
+
 	void readFrom(Properties saved) {
 		String text = saved.getProperty(key);
-		value = text == null ? standard : reader.apply(text);
+		value = text == null ? forCurrentPlayers : reader.apply(text);
 	}
 
 	void writeTo(Properties saved) {

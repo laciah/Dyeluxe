@@ -11,7 +11,6 @@ import com.dyeluxe.gui.motion.FrameClock;
 import com.dyeluxe.gui.motion.OpeningAnimation;
 import com.dyeluxe.gui.options.AccentDyes;
 import com.dyeluxe.gui.options.OptionTabs;
-import com.dyeluxe.gui.page.ComingSoonPage;
 import com.dyeluxe.gui.page.MenuPage;
 import com.dyeluxe.gui.page.PageScroll;
 import com.dyeluxe.gui.popup.OpenPopup;
@@ -61,7 +60,6 @@ public final class DyeluxeScreen extends Screen {
 		popup = options.popup();
 		pages.putAll(options.pages());
 		pages.put(Tab.COMPENDIUM, compendium);
-		pages.put(Tab.DUNGEONS, new ComingSoonPage(draw, opening, scroll));
 		accents.apply();
 	}
 

@@ -62,8 +62,14 @@ public final class AutoScreenshot {
 			} finally {
 				buffer.close();
 			}
-			Util.ioPool().execute(() -> save(pixels, width, height, dye));
+			letGameGoFirst(() -> save(pixels, width, height, dye));
 		}, 0);
+	}
+
+	private static void letGameGoFirst(Runnable work) {
+		Thread thread = new Thread(work, "Dyeluxe screenshot");
+		thread.setPriority(Thread.MIN_PRIORITY);
+		thread.start();
 	}
 
 	private static void save(int[] pixels, int width, int height, String dye) {

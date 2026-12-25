@@ -1,6 +1,5 @@
 package com.dyeluxe.pirate.layer;
 
-import com.dyeluxe.pirate.texture.PictureSet;
 import com.dyeluxe.pirate.timeline.PopupClock;
 import com.dyeluxe.totem.PopMode;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,8 +19,8 @@ public final class PopupScene {
 		title = new TitleLayer(dyeName, dyeColour, lootshared);
 	}
 
-	public void draw(GuiGraphicsExtractor graphics, PictureSet pictures, double seconds, PopMode result) {
-		frame.moveTo(seconds, pictures, result);
+	public void draw(GuiGraphicsExtractor graphics, double seconds, PopMode result) {
+		frame.moveTo(seconds, result);
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(graphics.guiWidth() / 2f, 0);

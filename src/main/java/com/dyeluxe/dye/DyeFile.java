@@ -1,17 +1,12 @@
 package com.dyeluxe.dye;
 
-import com.dyeluxe.Dyeluxe;
+import com.dyeluxe.file.ModFile;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 final class DyeFile {
-	private static final String FILE = "/assets/dyeluxe/dyes.txt";
+	private static final String FILE = "dyes.txt";
 	private static final String TITLE = "=== ";
 
 	private DyeFile() {}
@@ -20,7 +15,7 @@ final class DyeFile {
 		List<Dye> dyes = new ArrayList<>();
 		String title = null;
 		List<String> sources = new ArrayList<>();
-		for (String line : lines()) {
+		for (String line : ModFile.lines(FILE)) {
 			if (!line.startsWith(TITLE)) {
 				sources.add(line);
 				continue;
@@ -31,15 +26,5 @@ final class DyeFile {
 		}
 		if (title != null) dyes.add(Dye.read(title, sources));
 		return dyes;
-	}
-
-	private static List<String> lines() {
-		try (InputStream in = DyeFile.class.getResourceAsStream(FILE)) {
-			if (in == null) return List.of();
-			return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).lines().toList();
-		} catch (IOException error) {
-			Dyeluxe.LOGGER.warn("[Dyeluxe] Could not read the dye list", error);
-			return List.of();
-		}
 	}
 }

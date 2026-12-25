@@ -25,7 +25,9 @@ public final class Easing {
 	}
 
 	public static double smoothStep(double progress) {
-		return progress * progress * (3 - 2 * progress);
+		double slowStart = progress * progress;
+		double slowStop = 1 - (1 - progress) * (1 - progress);
+		return slowStart + (slowStop - slowStart) * progress;
 	}
 
 	public static double follow(double seconds, double speed) {

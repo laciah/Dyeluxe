@@ -22,6 +22,7 @@ public final class Auras {
 	private Auras() {}
 
 	public static void init() {
+		AuraCatalogue.init();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> reset());
 	}

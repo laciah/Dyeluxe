@@ -5,7 +5,10 @@
   "client": [
     "CameraMixin",
     "ClientPacketListenerMixin",
+    "ContainerClickMixin",
+    "ContainerTooltipMixin",
     "GuiGraphicsExtractorAccessor",
+    "GuiMixin",
     "LocalPlayerMixin",
     "ParticleAccessor",
     "ParticleEngineInvoker",

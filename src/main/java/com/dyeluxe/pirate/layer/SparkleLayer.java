@@ -1,8 +1,10 @@
 package com.dyeluxe.pirate.layer;
 
+import com.dyeluxe.pirate.shape.PopupShape;
+import com.dyeluxe.pirate.shape.ShapeBrush;
+import com.dyeluxe.pirate.shape.ShapeDetails;
 import com.dyeluxe.pirate.timeline.TimeSpan;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2fStack;
 
 import static com.dyeluxe.render.ColourMix.mix;
@@ -29,9 +31,6 @@ final class SparkleLayer {
 	private static final int MIX_UP_DISTANCES = 37;
 	private static final double GOLDEN_ANGLE = 2.399;
 	private static final double FIRST_ANGLE = .4;
-	private static final int CORE = 2;
-	private static final int HALF_BEAM = 1;
-	private static final int SOLID = 255;
 
 	private SparkleLayer() {}
 
@@ -53,23 +52,13 @@ final class SparkleLayer {
 
 		boolean pureWhite = number % STAR_SIZES == 0;
 		int rgb = pureWhite ? PopupFrame.WHITE : mix(frame.lightColour, PopupFrame.WHITE, .5);
-		int colour = ARGB.color((int) Math.round(glow * SOLID), rgb);
 		double angle = number * GOLDEN_ANGLE + FIRST_ANGLE;
 		double distance = NEAREST + number * MIX_UP_DISTANCES % EXTRA_DISTANCES;
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate((float) (Math.cos(angle) * distance * SPREAD_X), (float) (Math.sin(angle) * distance * SPREAD_Y));
 		pose.rotate((float) (time * SPIN_SPEED + number));
-		drawStar(graphics, (int) Math.round(length), colour);
+		ShapeBrush.draw(graphics, PopupShape.SPARKLE, rgb, glow, ShapeDetails.sparkle(length));
 		pose.popMatrix();
-	}
-
-	private static void drawStar(GuiGraphicsExtractor graphics, int length, int colour) {
-		graphics.fill(-CORE, -CORE, CORE, CORE, colour);
-		if (length <= CORE) return;
-		graphics.fill(-length, -HALF_BEAM, -CORE, HALF_BEAM, colour);
-		graphics.fill(CORE, -HALF_BEAM, length, HALF_BEAM, colour);
-		graphics.fill(-HALF_BEAM, -length, HALF_BEAM, -CORE, colour);
-		graphics.fill(-HALF_BEAM, CORE, HALF_BEAM, length, colour);
 	}
 }

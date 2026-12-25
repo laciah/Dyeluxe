@@ -1,7 +1,8 @@
 package com.dyeluxe.pirate.layer;
 
-import com.dyeluxe.pirate.art.StillPicture;
-import com.dyeluxe.pirate.texture.Picture;
+import com.dyeluxe.pirate.shape.PopupShape;
+import com.dyeluxe.pirate.shape.ShapeBrush;
+import com.dyeluxe.pirate.shape.ShapeDetails;
 import com.dyeluxe.pirate.timeline.CardMotion;
 import com.dyeluxe.pirate.timeline.TimeSpan;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,17 +23,19 @@ final class CardLayer {
 	private static final int SHADOW_Y = 18;
 	private static final int FULL_SHADOW = 1;
 	private static final int NOT_GROWN = 1;
+	private static final ShapeDetails RESTING = ShapeDetails.card(0, 0, 0);
 
 	private CardLayer() {}
 
 	static void drawFlying(GuiGraphicsExtractor graphics, PopupFrame frame) {
 		double time = frame.cardTime;
 		if (!FLYING.contains(time)) return;
-		Picture card = frame.pictures.card(CardMotion.pictureAt(time));
 		double height = CardMotion.flyY(time);
 		double tilt = Math.toRadians(CardMotion.shake(time) + CardMotion.kickTilt(frame.seconds));
 		double size = CardMotion.flySize(time) * (1 + KICK_GROWTH * CardMotion.kickPulse(frame.seconds));
-		double growth = CardMotion.growth(CardMotion.charge(time));
+		double charge = CardMotion.charge(time);
+		double growth = CardMotion.growth(charge);
+		ShapeDetails card = ShapeDetails.card(charge, CardMotion.bulge(time), CardMotion.whiteness(time));
 		double fadedIn = FIRST_OPACITY + (1 - FIRST_OPACITY) * FLYING_FADES_IN.progress(time);
 		double opacity = frame.fade * fadedIn * (1 - FLYING_FADES_OUT.progress(time));
 		double shadow = 1 - SHADOW_FADES_OUT.progress(time);
@@ -50,7 +53,6 @@ final class CardLayer {
 	static void drawToken(GuiGraphicsExtractor graphics, PopupFrame frame) {
 		double time = frame.cardTime;
 		if (time <= LANDED_FADES_IN.start()) return;
-		Picture card = frame.small ? frame.pictures.still(StillPicture.CARD_SMALL) : frame.pictures.card(0);
 		float size = (float) (1 + LANDING_BOUNCE * (CardMotion.tokenSize(time) - 1));
 		double opacity = frame.fade * LANDED_FADES_IN.progress(time);
 		Matrix3x2fStack pose = graphics.pose();
@@ -58,27 +60,26 @@ final class CardLayer {
 			pose.pushMatrix();
 			pose.translate((float) (side * frame.split), 0);
 			pose.scale(size, size);
-			drawWithShadow(graphics, frame, card, NOT_GROWN, opacity, FULL_SHADOW);
+			drawWithShadow(graphics, frame, RESTING, NOT_GROWN, opacity, FULL_SHADOW);
 			pose.popMatrix();
 		}
 	}
 
-	private static void drawWithShadow(GuiGraphicsExtractor graphics, PopupFrame frame, Picture card,
+	private static void drawWithShadow(GuiGraphicsExtractor graphics, PopupFrame frame, ShapeDetails card,
 			double growth, double opacity, double shadow) {
 		if (shadow > 0) {
-			Picture shadowPicture = frame.pictures.still(StillPicture.SHADOW);
-			drawGrown(graphics, frame, shadowPicture, SHADOW_X, SHADOW_Y, growth, opacity * shadow);
+			drawGrown(graphics, frame, PopupShape.SHADOW, RESTING, SHADOW_X, SHADOW_Y, growth, opacity * shadow);
 		}
-		drawGrown(graphics, frame, card, 0, 0, growth, opacity);
+		drawGrown(graphics, frame, PopupShape.CARD, card, 0, 0, growth, opacity);
 	}
 
-	private static void drawGrown(GuiGraphicsExtractor graphics, PopupFrame frame, Picture picture,
+	private static void drawGrown(GuiGraphicsExtractor graphics, PopupFrame frame, PopupShape shape, ShapeDetails details,
 			int moveRight, int moveDown, double growth, double opacity) {
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(moveRight, moveDown);
 		pose.scale((float) growth, (float) growth);
-		PictureBrush.draw(graphics, picture, frame.colour, opacity);
+		ShapeBrush.draw(graphics, shape, frame.colour, opacity, details);
 		pose.popMatrix();
 	}
 }

@@ -2,6 +2,7 @@ package com.dyeluxe.gui.options;
 
 import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.config.Settings;
+import com.dyeluxe.dungeon.chest.CaseOpening;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.gui.draw.Colours;
 import com.dyeluxe.gui.page.InWorld;
@@ -20,6 +21,7 @@ final class OptionCatalogue {
 	private static final String NEEDS_PIRATE = "Choose Pirate Token as the drop animation first.";
 	private static final String NEEDS_ANIMATION = "Choose a drop animation first.";
 	private static final String NEEDS_SLAYER_ANIMATION = "Turn on Rare Drop Animation first.";
+	private static final String NEEDS_CASE_OPENING = "Turn on Case Opening first.";
 	private static final String NEEDS_WORLD = "Join a world to choose drops.";
 
 	private final AnimationDropdown animations;
@@ -74,6 +76,15 @@ final class OptionCatalogue {
 								.greyedOutUnless(Settings::slayerDrops, NEEDS_SLAYER_ANIMATION)));
 	}
 
+	List<OptionGroup> dungeons() {
+		return List.of(new OptionGroup("Reward Chests", OptionGroup.LEFT,
+				new SwitchOption("Case Opening", "Opens Obsidian and Bedrock chests from every floor like a CS case.",
+						Settings::caseOpening, OptionCatalogue::setCaseOpening),
+				new SwitchOption("Case Opening in Croesus", "Opens cases at Croesus too, and hides what is inside until you open them.",
+						Settings::caseInCroesus, Settings::setCaseInCroesus)
+						.greyedOutUnless(Settings::caseOpening, NEEDS_CASE_OPENING)));
+	}
+
 	List<OptionGroup> extras() {
 		return List.of(new OptionGroup("Screenshot", OptionGroup.LEFT,
 				new SwitchOption("Auto Screenshot", "Takes a screenshot of your dye drop automatically.",
@@ -91,6 +102,11 @@ final class OptionCatalogue {
 	private static void setSlayerDrops(boolean on) {
 		Settings.setSlayerDrops(on);
 		if (on) SlayerDrops.warmHeads();
+	}
+
+	private static void setCaseOpening(boolean on) {
+		Settings.setCaseOpening(on);
+		CaseOpening.getReady();
 	}
 
 	private Component boughtHint() {

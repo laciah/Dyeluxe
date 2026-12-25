@@ -42,7 +42,7 @@ public final class DyeLooks {
 		return skin == null ? new ItemStack(Items.DYE.white()) : HeadItem.of(dyeName, skin);
 	}
 
-	static String skin(String dyeName) {
+	public static String skin(String dyeName) {
 		Dye dye = Dyes.named(dyeName);
 		return dye == null ? null : dye.skin();
 	}

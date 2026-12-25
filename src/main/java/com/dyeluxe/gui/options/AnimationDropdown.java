@@ -7,7 +7,6 @@ import com.dyeluxe.gui.draw.Painter;
 import com.dyeluxe.gui.draw.Palette;
 import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.popup.OpenPopup;
-import com.dyeluxe.pirate.PiratePopup;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
@@ -77,7 +76,6 @@ final class AnimationDropdown extends Dropdown {
 	private void pick(Settings.Animation animation) {
 		Settings.setAnimation(animation);
 		openPopup.close();
-		if (animation == Settings.Animation.PIRATE) PiratePopup.preload();
 	}
 
 	@Override

@@ -91,6 +91,8 @@ final class AuraCatalogue {
 
 	private AuraCatalogue() {}
 
+	static void init() {}
+
 	static DyeAura find(String dye) {
 		return BY_DYE.get(dye);
 	}

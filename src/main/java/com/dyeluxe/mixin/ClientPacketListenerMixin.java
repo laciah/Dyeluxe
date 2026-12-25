@@ -1,6 +1,7 @@
 package com.dyeluxe.mixin;
 
 import com.dyeluxe.drop.DyeDrops;
+import com.dyeluxe.dungeon.chest.CaseOpening;
 import com.dyeluxe.dye.DyeCollection;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
@@ -26,10 +27,12 @@ abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleContainerContent", at = @At("TAIL"))
 	private void dyeluxe$menuItems(ClientboundContainerSetContentPacket packet, CallbackInfo callback) {
 		DyeCollection.onItems(packet.items());
+		CaseOpening.onItemsChanged();
 	}
 
 	@Inject(method = "handleContainerSetSlot", at = @At("TAIL"))
 	private void dyeluxe$menuItem(ClientboundContainerSetSlotPacket packet, CallbackInfo callback) {
 		DyeCollection.onItem(packet.getItem());
+		CaseOpening.onItemsChanged();
 	}
 }

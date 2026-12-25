@@ -1,8 +1,7 @@
 package com.dyeluxe.pirate.layer;
 
-import com.dyeluxe.pirate.art.GlowPainter;
-import com.dyeluxe.pirate.art.RayPainter;
-import com.dyeluxe.pirate.art.StillPicture;
+import com.dyeluxe.pirate.shape.PopupShape;
+import com.dyeluxe.pirate.shape.ShapeBrush;
 import com.dyeluxe.pirate.timeline.TimeSpan;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
@@ -11,6 +10,7 @@ import static com.dyeluxe.render.Easing.easeOut;
 import static com.dyeluxe.render.Easing.progress;
 
 final class BackdropLayer {
+	private static final double WHOLE_SHAPE = 2;
 	private static final TimeSpan RAYS_FADE_IN = new TimeSpan(1.7, 1.9);
 	private static final TimeSpan RAYS_FADE_OUT = new TimeSpan(4.1, 4.7);
 	private static final int RAYS = 7;
@@ -55,13 +55,13 @@ final class BackdropLayer {
 		double angle = STRAIGHT_UP + (ray - MIDDLE_RAY) * ANGLE_BETWEEN_RAYS + sway;
 		double length = RAY_LENGTH + RAY_LENGTH_CHANGE * Math.sin(ray * LENGTH_STEP_PER_RAY);
 		double halfAngle = THINNEST_RAY + WIDER_EACH_STEP * (ray % RAY_WIDTHS);
-		double longer = length / RayPainter.LENGTH;
-		double wider = longer * Math.tan(halfAngle) / Math.tan(RayPainter.HALF_ANGLE);
+		double longer = length / PopupShape.RAY_LENGTH;
+		double wider = longer * Math.tan(halfAngle) / Math.tan(PopupShape.RAY_HALF_ANGLE);
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.rotate((float) angle);
 		pose.scale((float) longer, (float) wider);
-		PictureBrush.draw(graphics, frame.pictures.still(StillPicture.RAY), frame.colour, frame.fade * strength);
+		ShapeBrush.draw(graphics, PopupShape.RAY, frame.colour, frame.fade * strength);
 		pose.popMatrix();
 	}
 
@@ -71,8 +71,8 @@ final class BackdropLayer {
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(0, BAND_Y);
-		pose.scale((float) (BAND_WIDTH / GlowPainter.BAND_WIDTH), (float) (BAND_HEIGHT / GlowPainter.BAND_HEIGHT));
-		PictureBrush.draw(graphics, frame.pictures.still(StillPicture.BAND), frame.colour, frame.fade * strength);
+		pose.scale((float) (BAND_WIDTH / WHOLE_SHAPE), (float) (BAND_HEIGHT / WHOLE_SHAPE));
+		ShapeBrush.draw(graphics, PopupShape.BAND, frame.colour, frame.fade * strength);
 		pose.popMatrix();
 	}
 
@@ -87,8 +87,8 @@ final class BackdropLayer {
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(0, glowTop);
-		pose.scale((float) (width / GlowPainter.SIZE), (float) (height / GlowPainter.SIZE));
-		PictureBrush.draw(graphics, frame.pictures.still(StillPicture.TITLE_GLOW), frame.colour, frame.fade * strength);
+		pose.scale((float) (width / WHOLE_SHAPE), (float) (height / WHOLE_SHAPE));
+		ShapeBrush.draw(graphics, PopupShape.GLOW, frame.colour, frame.fade * strength);
 		pose.popMatrix();
 	}
 }

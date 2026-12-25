@@ -47,6 +47,8 @@ public final class OptionTabs {
 						Settings::understoodEffects, Settings::understandEffects, draw, pointer, clock)),
 				Tab.SLAYERS, page(Tab.SLAYERS, catalogue.slayers(), new OtherModsWarning("Skyblocker",
 						Settings::understoodSlayers, Settings::understandSlayers, draw, pointer, clock)),
+				Tab.DUNGEONS, page(Tab.DUNGEONS, catalogue.dungeons(), new OtherModsWarning("SkyOcean",
+						Settings::understoodDungeons, Settings::understandDungeons, draw, pointer, clock)),
 				Tab.EXTRAS, page(Tab.EXTRAS, catalogue.extras(), null),
 				Tab.SETTINGS, page(Tab.SETTINGS, catalogue.settings(), null));
 	}

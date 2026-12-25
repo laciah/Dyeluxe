@@ -2,6 +2,7 @@ package com.dyeluxe.render;
 
 import com.dyeluxe.mixin.GuiGraphicsExtractorAccessor;
 import com.dyeluxe.mixin.PictureInPictureRendererAccessor;
+import com.dyeluxe.render.ShaderPicture.TextureArea;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,7 +10,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.util.ARGB;
 
@@ -63,7 +63,8 @@ abstract class Renderer3D<Picture extends Picture3D> extends PictureInPictureRen
 		var finishedPicture = ((PictureInPictureRendererAccessor) (Object) this).dyeluxe$textureView();
 		var sharpPixels = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
 		TextureSetup texture = TextureSetup.singleTexture(finishedPicture, sharpPixels);
-		gui.addBlitToCurrentLayer(new BlitRenderState(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, texture, state.pose(),
-				state.x0(), state.y0(), state.x1(), state.y1(), 0f, 1f, 1f, 0f, state.colour(), state.scissorArea(), null));
+		ScreenRectangle area = ShaderPicture.between(state.x0(), state.y0(), state.x1(), state.y1());
+		gui.addGlyphToCurrentLayer(new ShaderPicture(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, texture, state.pose(), area,
+				TextureArea.UPSIDE_DOWN, state.colour(), state.scissorArea(), null));
 	}
 }

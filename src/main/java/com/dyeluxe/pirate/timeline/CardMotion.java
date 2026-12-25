@@ -5,9 +5,6 @@ import static com.dyeluxe.render.Easing.progress;
 import static com.dyeluxe.render.Easing.sample;
 
 public final class CardMotion {
-	public static final int PICTURES = 10;
-	private static final double FIRST_PICTURE_AT = 1.1;
-	private static final double SECONDS_PER_PICTURE = 1 / 20.0;
 	private static final double SECONDS_PER_FRAME = 1 / 60.0;
 
 	public static final double FLY_STARTS_AT = .133;
@@ -92,14 +89,5 @@ public final class CardMotion {
 
 	public static double whiteness(double time) {
 		return MOST_WHITE * TURN_WHITE.progress(time);
-	}
-
-	public static double pictureTime(int picture) {
-		return FIRST_PICTURE_AT + picture * SECONDS_PER_PICTURE;
-	}
-
-	public static int pictureAt(double time) {
-		long picture = Math.round((time - FIRST_PICTURE_AT) / SECONDS_PER_PICTURE);
-		return (int) Math.max(0, Math.min(PICTURES - 1, picture));
 	}
 }

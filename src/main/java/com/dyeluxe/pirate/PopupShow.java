@@ -2,7 +2,6 @@ package com.dyeluxe.pirate;
 
 import com.dyeluxe.aura.Auras;
 import com.dyeluxe.pirate.layer.PopupScene;
-import com.dyeluxe.pirate.texture.PictureSet;
 import com.dyeluxe.pirate.timeline.PopupClock;
 import com.dyeluxe.screenshot.AutoScreenshot;
 import com.dyeluxe.totem.PopMode;
@@ -23,7 +22,6 @@ final class PopupShow {
 	private volatile Stage stage = Stage.WAITING;
 	private volatile long startedAt;
 	private PopMode result;
-	private boolean headReady;
 	private boolean auraPending;
 	private boolean screenshotPending = true;
 
@@ -38,12 +36,8 @@ final class PopupShow {
 		return dyeName.equals(this.dyeName);
 	}
 
-	void headIsReady() {
-		headReady = true;
-	}
-
-	void startIfReady(PictureSet pictures) {
-		if (stage != Stage.WAITING || !headReady || pictures == null) return;
+	void start() {
+		if (stage != Stage.WAITING) return;
 		startedAt = System.nanoTime();
 		stage = Stage.PLAYING;
 	}
@@ -87,14 +81,14 @@ final class PopupShow {
 		}
 	}
 
-	void draw(GuiGraphicsExtractor graphics, PictureSet pictures) {
+	void draw(GuiGraphicsExtractor graphics) {
 		if (!isPlaying()) return;
 		double seconds = seconds();
-		if (pictures == null || PopupClock.isOver(seconds, result == PopMode.DELETED)) {
+		if (PopupClock.isOver(seconds, result == PopMode.DELETED)) {
 			stop();
 			return;
 		}
 		HeldChat.release(true);
-		scene.draw(graphics, pictures, seconds, result);
+		scene.draw(graphics, seconds, result);
 	}
 }

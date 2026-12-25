@@ -3,7 +3,6 @@ package com.dyeluxe.pirate.timeline;
 import static com.dyeluxe.render.Easing.sample;
 
 public final class RingMotion {
-	public static final int PICTURES = 13;
 	private static final double START = 1.516;
 	private static final double SECONDS_PER_FRAME = 1 / 60.0;
 
@@ -19,36 +18,15 @@ public final class RingMotion {
 
 	private RingMotion() {}
 
-	public static int frameOf(int picture) {
-		return 1 + 2 * picture;
+	public static double outer(double time) {
+		return sample(time, START, SECONDS_PER_FRAME, OUTER);
 	}
 
-	public static double timeOf(int frame) {
-		return START + frame * SECONDS_PER_FRAME;
+	public static double inner(double time) {
+		return sample(time, START, SECONDS_PER_FRAME, INNER);
 	}
 
-	public static double outer(int frame) {
-		return OUTER[frame];
-	}
-
-	public static double inner(int frame) {
-		return INNER[frame];
-	}
-
-	public static double strength(int frame) {
-		return STRENGTH[frame];
-	}
-
-	public static int pictureAt(double time) {
-		double frame = (time - START) / SECONDS_PER_FRAME;
-		return (int) Math.max(0, Math.min(PICTURES - 1, Math.round((frame - 1) / 2)));
-	}
-
-	public static double sizeAt(double time, int picture) {
-		return sample(time, START, SECONDS_PER_FRAME, OUTER) / OUTER[frameOf(picture)];
-	}
-
-	public static double strengthAt(double time, int picture) {
-		return Math.min(1, sample(time, START, SECONDS_PER_FRAME, STRENGTH) / STRENGTH[frameOf(picture)]);
+	public static double strength(double time) {
+		return sample(time, START, SECONDS_PER_FRAME, STRENGTH);
 	}
 }

@@ -1,7 +1,7 @@
 package com.dyeluxe.pirate.layer;
 
-import com.dyeluxe.pirate.art.StillPicture;
-import com.dyeluxe.pirate.art.WingTrailPainter;
+import com.dyeluxe.pirate.shape.PopupShape;
+import com.dyeluxe.pirate.shape.ShapeBrush;
 import com.dyeluxe.pirate.timeline.TimeSpan;
 import com.dyeluxe.totem.PopMode;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,7 +49,7 @@ final class WingLayer {
 		pose.translate((float) (side * distance), WING_Y);
 		drawTrail(graphics, frame, side, opacity);
 		pose.scale(size, size);
-		drawPicture(graphics, frame, side, StillPicture.WING, StillPicture.WING_SMALL, opacity);
+		drawShape(graphics, frame, side, PopupShape.WING, opacity);
 		pose.popMatrix();
 	}
 
@@ -59,20 +59,19 @@ final class WingLayer {
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(side * TRAIL_X, TRAIL_Y);
-		if (block > 0) drawPicture(graphics, frame, side, StillPicture.BLOCK, StillPicture.BLOCK_SMALL, opacity * block);
+		if (block > 0) drawShape(graphics, frame, side, PopupShape.WING_BLOCK, opacity * block);
 		if (streak > 0) {
-			float streakStart = (float) (side * WingTrailPainter.STREAK_START);
+			float streakStart = (float) (side * PopupShape.STREAK_START);
 			pose.translate(streakStart, 0);
 			pose.scale((float) streak, 1);
 			pose.translate(-streakStart, 0);
-			drawPicture(graphics, frame, side, StillPicture.SIDE_STREAK, StillPicture.SIDE_STREAK_SMALL, opacity);
+			drawShape(graphics, frame, side, PopupShape.WING_STREAK, opacity);
 		}
 		pose.popMatrix();
 	}
 
-	private static void drawPicture(GuiGraphicsExtractor graphics, PopupFrame frame, int side,
-			StillPicture big, StillPicture small, double opacity) {
-		boolean mirrored = side == LEFT;
-		PictureBrush.draw(graphics, frame.pictures.still(frame.small ? small : big), frame.colour, opacity, mirrored);
+	private static void drawShape(GuiGraphicsExtractor graphics, PopupFrame frame, int side, PopupShape shape, double opacity) {
+		if (side == LEFT) ShapeBrush.drawMirrored(graphics, shape, frame.colour, opacity);
+		else ShapeBrush.draw(graphics, shape, frame.colour, opacity);
 	}
 }

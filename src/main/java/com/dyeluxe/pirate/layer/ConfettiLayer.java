@@ -1,7 +1,7 @@
 package com.dyeluxe.pirate.layer;
 
-import com.dyeluxe.pirate.art.StillPicture;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.dyeluxe.pirate.shape.PopupShape;
+import com.dyeluxe.pirate.shape.ShapeBrush;import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
@@ -14,7 +14,7 @@ final class ConfettiLayer {
 	private static final double START = 1.75;
 	private static final int SHARDS = 80;
 	private static final long SEED = 11;
-	private static final double PICTURE_SIZE = 16;
+	private static final double SHAPE_SIZE = 16;
 	private static final double FADE_IN_SECONDS = .01;
 	private static final double FADE_OUT_SECONDS = .25;
 	private static final double BURST_SECONDS = .04;
@@ -79,14 +79,14 @@ final class ConfettiLayer {
 		double fadedIn = progress(age, 0, FADE_IN_SECONDS);
 		double fadedOut = progress(age, shard.life - FADE_OUT_SECONDS, shard.life);
 		double facing = Math.cos(shard.turn * FLIP_START + age * (FLIP_SPEED + Math.abs(shard.spin) * FLIP_SPEED_FROM_SPIN));
-		double size = shard.size / PICTURE_SIZE;
+		double size = shard.size / SHAPE_SIZE;
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate((float) shardX, (float) shardY);
 		pose.rotate((float) (shard.turn + shard.spin * age));
 		pose.scale((float) size, (float) (size * Math.max(THINNEST, Math.abs(facing))));
 		double opacity = fadedIn * (1 - fadedOut) * frame.fade;
-		PictureBrush.draw(graphics, frame.pictures.still(StillPicture.CONFETTI), colourOf(frame, shard, facing), opacity);
+		ShapeBrush.draw(graphics, PopupShape.CONFETTI, colourOf(frame, shard, facing), opacity);
 		pose.popMatrix();
 	}
 

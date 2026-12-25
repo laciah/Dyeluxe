@@ -16,7 +16,6 @@ final class CornerTextures {
 	private static final int MOST_INSETS = 8;
 	private static final int SOLID = 255;
 	private static final double MIDDLE_OF_SAMPLE = 0.5;
-	private static final int SQUIRCLE_POWER = 4;
 	private static final Int2ObjectMap<Identifier> ROUND = new Int2ObjectOpenHashMap<>();
 	private static final Int2ObjectMap<Identifier> SQUIRCLE = new Int2ObjectOpenHashMap<>();
 
@@ -54,13 +53,22 @@ final class CornerTextures {
 
 	private static NativeImage paint(int size, int samples, InsideShape shape) {
 		NativeImage image = new NativeImage(size, size, true);
-		for (int pixelY = 0; pixelY < size; pixelY++) {
-			for (int pixelX = 0; pixelX < size; pixelX++) {
+		int half = size / 2;
+		for (int pixelY = 0; pixelY < half; pixelY++) {
+			for (int pixelX = 0; pixelX < half; pixelX++) {
 				int opacity = (int) Math.round(howMuchInside(pixelX, pixelY, samples, shape) * SOLID);
-				image.setPixel(pixelX, pixelY, ARGB.color(opacity, WHITE));
+				paintInEveryCorner(image, pixelX, pixelY, ARGB.color(opacity, WHITE));
 			}
 		}
 		return image;
+	}
+
+	private static void paintInEveryCorner(NativeImage image, int pixelX, int pixelY, int colour) {
+		int last = image.getWidth() - 1;
+		image.setPixel(pixelX, pixelY, colour);
+		image.setPixel(last - pixelX, pixelY, colour);
+		image.setPixel(pixelX, last - pixelY, colour);
+		image.setPixel(last - pixelX, last - pixelY, colour);
 	}
 
 	private static double howMuchInside(int pixelX, int pixelY, int samples, InsideShape shape) {
@@ -84,11 +92,18 @@ final class CornerTextures {
 		double sideways = Math.abs(pixelX - nearestCentre(pixelX, size, corner));
 		double upDown = Math.abs(pixelY - nearestCentre(pixelY, size, corner));
 		if (sideways == 0 || upDown == 0) return Math.min(Math.min(pixelX, size - pixelX), Math.min(pixelY, size - pixelY));
-		double distance = Math.pow(Math.pow(sideways, SQUIRCLE_POWER) + Math.pow(upDown, SQUIRCLE_POWER), 1.0 / SQUIRCLE_POWER);
-		int slopePower = SQUIRCLE_POWER - 1;
-		double steepness = Math.hypot(Math.pow(sideways, slopePower), Math.pow(upDown, slopePower));
-		double slope = steepness / Math.pow(distance, slopePower);
+		double distance = Math.sqrt(Math.sqrt(square(square(sideways)) + square(square(upDown))));
+		double steepness = Math.sqrt(square(cube(sideways)) + square(cube(upDown)));
+		double slope = steepness / cube(distance);
 		return (corner - distance) / slope;
+	}
+
+	private static double square(double value) {
+		return value * value;
+	}
+
+	private static double cube(double value) {
+		return value * value * value;
 	}
 
 	private static Identifier register(String file, String label, NativeImage image) {

@@ -5,7 +5,6 @@ import static com.dyeluxe.render.Easing.sample;
 
 public final class StageMotion {
 	private static final double SHRINK_BY = .347;
-	public static final double SETTLED_SIZE = 1 - SHRINK_BY;
 	private static final double START_HEIGHT = 250;
 	private static final double MOVE_UP_BY = 73;
 	private static final double SETTLE_STARTS_AT = 5.1;

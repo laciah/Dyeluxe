@@ -1,5 +1,6 @@
 package com.dyeluxe.slayer;
 
+import com.dyeluxe.item.DropItem;
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.render.HeadItem;
 import net.minecraft.ChatFormatting;
@@ -46,20 +47,20 @@ public enum SlayerDrop {
 	DIGESTED_MOSQUITO(TARANTULA, "Digested Mosquito", GOLD, DropItem.plain(() -> Items.ROTTEN_FLESH)),
 	SHRIVELED_WASP(TARANTULA, "Shriveled Wasp", GOLD, DropItem.head("1ddc903ba80f44000fecef7cccf27fae6f0dcb2d094c567592bf2c1db4b2e970")),
 	VIAL_OF_VENOM(TARANTULA, "Vial of Venom", DARK_PURPLE, DropItem.head("778067c034da7bfe4988e0bf515b0499f8ac2c992fd7fd0606fa02259f5a8c6f")),
-	FLY_SWATTER(TARANTULA, "Fly Swatter", DARK_PURPLE, DropItem.fromHypixelsPack("spider/fly_swatter").shiny()),
+	FLY_SWATTER(TARANTULA, "Fly Swatter", DARK_PURPLE, DropItem.fromHypixelsPack("slayer/spider/fly_swatter").shiny()),
 	TARANTULA_TALISMAN(TARANTULA, "Tarantula Talisman", DARK_PURPLE, DropItem.head("2f0f123f10c9a19665d5561792d2c9aea067418a0f92dc20490dade70ed38cb1")),
 	BITE_RUNE(TARANTULA, "Bite Rune", GREEN, DropItem.head("43a1ad4fcc42fb63c681328e42d63c83ca193b333af2a426728a25a8cc600692")),
 	DARKNESS_WITHIN_RUNE(TARANTULA, "Darkness Within Rune", DARK_GRAY, DropItem.head("b8d05fd4fc6fd1cb32ccbabe87040a296b51427b4fa5ce57be5b411d86e234c8")),
 	BANE_OF_ARTHROPODS_VI(TARANTULA, "Bane of Arthropods VI", BLUE, DropItem.book()),
 
 	PLASMA_NUCLEUS(SVEN, "Plasma Nucleus", GOLD, DropItem.plain(() -> Items.DYE.purple())),
-	SOUL_OF_THE_OMEGA(SVEN, "Soul of the Omega", GOLD, DropItem.fromHypixelsPack("wolf/spirit_of_the_omega")),
-	POINTY_EYE(SVEN, "Pointy Eye", GOLD, DropItem.fromHypixelsPack("wolf/pointy_eye")),
-	NATURE_SPIRIT(SVEN, "Nature Spirit", GOLD, DropItem.fromHypixelsPack("wolf/nature_spirit")),
-	EVER_REGENERATING_HEART(SVEN, "Ever Regenerating Heart", GOLD, DropItem.fromHypixelsPack("wolf/ever_regenerating_heart")),
+	SOUL_OF_THE_OMEGA(SVEN, "Soul of the Omega", GOLD, DropItem.fromHypixelsPack("slayer/wolf/spirit_of_the_omega")),
+	POINTY_EYE(SVEN, "Pointy Eye", GOLD, DropItem.fromHypixelsPack("slayer/wolf/pointy_eye")),
+	NATURE_SPIRIT(SVEN, "Nature Spirit", GOLD, DropItem.fromHypixelsPack("slayer/wolf/nature_spirit")),
+	EVER_REGENERATING_HEART(SVEN, "Ever Regenerating Heart", GOLD, DropItem.fromHypixelsPack("slayer/wolf/ever_regenerating_heart")),
 	OVERFLUX_CAPACITOR(SVEN, "Overflux Capacitor", DARK_PURPLE, DropItem.plain(() -> Items.QUARTZ).shiny()),
-	SLAYENT_RING(SVEN, "Slayen't Ring", DARK_PURPLE, DropItem.fromHypixelsPack("wolf/slayent_ring")),
-	BOWL_OF_FRESH_AIR(SVEN, "Bowl of Fresh Air", DARK_PURPLE, DropItem.fromHypixelsPack("wolf/bowl_of_fresh_air")),
+	SLAYENT_RING(SVEN, "Slayen't Ring", DARK_PURPLE, DropItem.fromHypixelsPack("slayer/wolf/slayent_ring")),
+	BOWL_OF_FRESH_AIR(SVEN, "Bowl of Fresh Air", DARK_PURPLE, DropItem.fromHypixelsPack("slayer/wolf/bowl_of_fresh_air")),
 	RED_CLAW_EGG(SVEN, "Red Claw Egg", DARK_PURPLE, DropItem.plain(() -> Items.MOOSHROOM_SPAWN_EGG)),
 	GRIZZLY_BAIT(SVEN, "Grizzly Salmon", BLUE, DropItem.plain(() -> Items.SALMON)),
 	COUTURE_RUNE(SVEN, "Couture Rune", GOLD, DropItem.head("734fb3203233efbae82628bd4fca7348cd071e5b7b52407f1d1d2794e31799ff")),
@@ -78,7 +79,7 @@ public enum SlayerDrop {
 	BIG_BRAIN_III(VOIDGLOOM, "Big Brain III", BLUE, DropItem.book()),
 
 	HIGH_CLASS_ARCHFIEND_DICE(INFERNO, "High Class Archfiend Dice", GOLD, DropItem.head("165c194fac1aeefe03f73e581a6ad31f706e2a6ad25fc83d127e99e6b5eee510")),
-	SUBZERO_INVERTER(INFERNO, "Subzero Inverter", GOLD, DropItem.fromHypixelsPack("blaze/pets_related/subzero_inverter")),
+	SUBZERO_INVERTER(INFERNO, "Subzero Inverter", GOLD, DropItem.fromHypixelsPack("slayer/blaze/pets_related/subzero_inverter")),
 	WILSON_ENGINEERING_PLANS(INFERNO, "Wilson's Engineering Plans", GOLD, DropItem.plain(() -> Items.PAPER).shiny()),
 	SHARPNESS_VII(INFERNO, "Sharpness VII", DARK_PURPLE, DropItem.book()),
 	SMOLDERING_VI(INFERNO, "Smoldering VI", BLUE, DropItem.book()),
