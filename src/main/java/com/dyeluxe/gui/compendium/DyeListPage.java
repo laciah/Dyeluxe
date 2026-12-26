@@ -7,6 +7,7 @@ import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.layout.WindowLayout;
 import com.dyeluxe.gui.motion.FrameClock;
 import com.dyeluxe.gui.motion.OpeningAnimation;
+import com.dyeluxe.gui.motion.SwapFade;
 import com.dyeluxe.gui.page.PageScroll;
 import com.dyeluxe.gui.tab.Tab;
 import com.dyeluxe.gui.widget.DyeSearchText;
@@ -25,8 +26,11 @@ final class DyeListPage {
 	private static final Component NONE_OF_THESE = Component.literal("You haven't dropped any of these yet");
 	private static final Component NONE_BOUGHT = Component.literal("You haven't bought any of these yet");
 
+	private record Found(List<DyeEntry> dyes, Component whenEmpty) {}
+
 	private final Painter draw;
 	private final Pointer pointer;
+	private final FrameClock clock;
 	private final OpeningAnimation opening;
 	private final PageScroll scroll;
 	private final DyeFilter filter;
@@ -35,17 +39,20 @@ final class DyeListPage {
 	private final SourceButtons buttons;
 	private final DyeListNotice notice;
 	private final DyeGrid grid;
+	private final SwapFade swap = new SwapFade();
+	private Found found;
 
 	DyeListPage(Painter draw, Pointer pointer, FrameClock clock, OpeningAnimation opening, Accent accent, PageScroll scroll,
 			DyeFilter filter, DyeSearch dyeSearch, DyeHeadPainter heads) {
 		this.draw = draw;
 		this.pointer = pointer;
+		this.clock = clock;
 		this.opening = opening;
 		this.scroll = scroll;
 		this.filter = filter;
 		this.dyeSearch = dyeSearch;
 		heading = new CompendiumHeading(draw, pointer, clock, accent, filter, dyeSearch);
-		buttons = new SourceButtons(draw, pointer, accent, filter);
+		buttons = new SourceButtons(draw, pointer, clock, accent, filter);
 		notice = new DyeListNotice(draw);
 		grid = new DyeGrid(draw, pointer, clock, opening, dyeSearch.counts(), heads);
 	}
@@ -57,16 +64,18 @@ final class DyeListPage {
 	void draw(String typed, boolean isCurrentPage, boolean canHover) {
 		if (draw.beginSlideIn(opening.heading())) {
 			heading.draw(typed, isCurrentPage);
-			buttons.draw(isCurrentPage && !opening.running());
+			buttons.draw(isCurrentPage, isCurrentPage && !opening.running());
 			draw.endSlideIn();
 		}
 		if (isCurrentPage) grid.forgetHovered();
-		drawList(typed, isCurrentPage, canHover);
+		if (isCurrentPage && swap.swapsNow(clock.seconds())) scroll.jumpToTop(Tab.COMPENDIUM);
+		if (found == null || !swap.leaving()) found = new Found(dyeSearch.shown(typed), nothingToShow(typed));
+		drawList(isCurrentPage, canHover && !swap.leaving());
 	}
 
-	private void drawList(String typed, boolean isCurrentPage, boolean canHover) {
+	private void drawList(boolean isCurrentPage, boolean canHover) {
 		WindowLayout window = draw.window();
-		List<DyeEntry> dyes = dyeSearch.shown(typed);
+		List<DyeEntry> dyes = found.dyes();
 		int left = window.pageLeft();
 		int noticeRight = window.contentRight() - draw.pixels(NOTICE_RIGHT_GAP);
 		int top = listTop();
@@ -81,10 +90,14 @@ final class DyeListPage {
 			notice.draw(left, contentTop, noticeRight);
 			draw.endSlideIn();
 		}
-		if (dyes.isEmpty()) draw.text(nothingToShow(typed), left, contentTop + above + draw.pixels(EMPTY_TEXT_TOP), Palette.COUNT, false);
-		else grid.draw(dyes, contentTop + above, top, bottom, isCurrentPage, canHover);
+		if (draw.beginSlideIn(swap.shown())) {
+			if (dyes.isEmpty()) draw.text(found.whenEmpty(), left, contentTop + above + draw.pixels(EMPTY_TEXT_TOP), Palette.COUNT, false);
+			else grid.draw(dyes, contentTop + above, top, bottom, isCurrentPage, canHover);
+			draw.endSlideIn();
+		}
 		draw.unclip();
 		if (!dyes.isEmpty() && draw.beginSlideIn(opening.page())) {
+			draw.setFade(draw.fade() * swap.shown());
 			scroll.drawBar(Tab.COMPENDIUM, top, bottom - top, contentHeight);
 			draw.endSlideIn();
 		}
@@ -110,15 +123,15 @@ final class DyeListPage {
 	}
 
 	boolean clickSource() {
-		return buttons.click() && toTop();
+		return buttons.click() && changeList();
 	}
 
 	boolean clickObtained() {
-		return heading.click() && toTop();
+		return heading.click() && changeList();
 	}
 
-	private boolean toTop() {
-		scroll.slideToTop(Tab.COMPENDIUM);
+	private boolean changeList() {
+		swap.start();
 		return true;
 	}
 

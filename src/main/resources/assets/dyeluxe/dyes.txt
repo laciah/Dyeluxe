@@ -218,7 +218,7 @@
 {55FF55}1{AAAAAA}/{55FF55}500k {AAAAAA}from {FFFFFF}Tier VI
 {55FF55}1{AAAAAA}/{55FF55}250k {AAAAAA}from {FFFFFF}Tier VII
 {55FF55}1{AAAAAA}/{55FF55}100k {AAAAAA}from {FFFFFF}Tier VIII
-=== Mythological Dye | Diana | 2 | 6F6F0C | 4c542472eee1cdee78a7a17fd6ee806a146959c97177587b6e2005e874a9f71e
+=== Mythological Dye | Other | 2 | 6F6F0C | 4c542472eee1cdee78a7a17fd6ee806a146959c97177587b6e2005e874a9f71e
 {AAAAAA}Dropped from {AAAAAA}killing {00AA00}✿ Mythological
 {AAAAAA}mobs from Diana's {00AA00}Mythological Ritual{AAAAAA}.
 

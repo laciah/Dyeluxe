@@ -8,6 +8,9 @@ import com.dyeluxe.gui.draw.Palette;
 import com.dyeluxe.gui.layout.HitBox;
 import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.layout.WindowLayout;
+import com.dyeluxe.gui.motion.FrameClock;
+import com.dyeluxe.gui.motion.HoverGlow;
+import com.dyeluxe.gui.motion.SwitchMotion;
 import com.dyeluxe.render.ColourMix;
 
 import java.util.ArrayList;
@@ -24,22 +27,28 @@ final class SourceButtons {
 	private static final int TEXT_TOP = 4;
 	private static final double DYE_IN_CHOSEN_BUTTON = 0.26;
 
-	private record SourceButton(String source, Label label, HitBox area) {}
+	private record SourceButton(String source, Label label, HitBox area, HoverGlow glow, SwitchMotion motion) {
+		SourceButton(String source) {
+			this(source, new Label(source), new HitBox(), new HoverGlow(), new SwitchMotion());
+		}
+	}
 
 	private final Painter draw;
 	private final Pointer pointer;
+	private final FrameClock clock;
 	private final Accent accent;
 	private final DyeFilter filter;
 	private final List<SourceButton> buttons = new ArrayList<>();
 	private int bottom;
 	private int version;
 
-	SourceButtons(Painter draw, Pointer pointer, Accent accent, DyeFilter filter) {
+	SourceButtons(Painter draw, Pointer pointer, FrameClock clock, Accent accent, DyeFilter filter) {
 		this.draw = draw;
 		this.pointer = pointer;
+		this.clock = clock;
 		this.accent = accent;
 		this.filter = filter;
-		for (String source : Dyes.groups()) buttons.add(new SourceButton(source, new Label(source), new HitBox()));
+		for (String source : Dyes.groups()) buttons.add(new SourceButton(source));
 	}
 
 	private void place() {
@@ -67,17 +76,18 @@ final class SourceButtons {
 		return bottom;
 	}
 
-	void draw(boolean canHover) {
+	void draw(boolean isCurrentPage, boolean canHover) {
 		place();
+		int chosenBackground = ColourMix.mix(Palette.PILL, accent.line(), DYE_IN_CHOSEN_BUTTON);
 		for (SourceButton button : buttons) {
 			HitBox area = button.area();
-			boolean chosen = filter.isSource(button.source());
-			int background = canHover && pointer.in(area) ? Palette.PILL_HOVER : Palette.PILL;
-			if (chosen) background = ColourMix.mix(Palette.PILL, accent.line(), DYE_IN_CHOSEN_BUTTON);
+			double glow = button.glow().follow(canHover && pointer.in(area), isCurrentPage, clock.seconds());
+			double chosen = button.motion().follow(filter.isSource(button.source()), isCurrentPage, clock.seconds());
+			int background = ColourMix.mix(ColourMix.mix(Palette.PILL, Palette.PILL_HOVER, glow), chosenBackground, chosen);
 			draw.round(area.left(), area.top(), area.right(), area.bottom(), draw.pixels(CORNER_RADIUS), background);
 			int textLeft = area.left() + draw.pixels(SIDE_PADDING);
 			int textTop = area.top() + draw.pixels(TEXT_TOP);
-			draw.text(button.label(), textLeft, textTop, chosen ? Palette.WHITE : Palette.TAB_TEXT, true);
+			draw.text(button.label(), textLeft, textTop, ColourMix.mix(Palette.TAB_TEXT, Palette.WHITE, chosen), true);
 		}
 	}
 

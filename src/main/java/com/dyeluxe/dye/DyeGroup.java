@@ -3,7 +3,6 @@ package com.dyeluxe.dye;
 enum DyeGroup {
 	SLAYERS("Slayers"),
 	DUNGEONS("Dungeons"),
-	DIANA("Diana"),
 	FISHING("Fishing"),
 	GARDEN("Garden"),
 	MINING("Mining"),
