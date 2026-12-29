@@ -9,7 +9,7 @@
 - Screenshots of your dye drops, taken for you
 - And much more
 
-Open the menu with `/dyeluxe`, `/dl` or Mod Menu.
+Open the menu with `/dyeluxe` or `/dl`.
 
 <p align="center"><img src="docs/compendium.png" width="720" alt="The Compendium in the Dyeluxe menu"></p>
 
