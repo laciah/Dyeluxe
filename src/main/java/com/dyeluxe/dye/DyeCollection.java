@@ -3,27 +3,22 @@ package com.dyeluxe.dye;
 import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.config.SafeFile;
 import com.dyeluxe.hypixel.Hypixel;
+import com.dyeluxe.hypixel.ProfileId;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Properties;
-import java.util.TreeMap;
 
 public final class DyeCollection {
 	private static final String FILE = "collection.properties";
 	private static final String FILE_HEADING =
-			"Dyeluxe: how many of each dye you've dropped (read from Vincent's dye list, /dyes on SkyBlock)";
-	private static final String MENU_READ = "menuRead";
-	private static final String DROPPED = "dropped.";
+			"Dyeluxe: how many of each dye you've dropped on each profile (read from Vincent's dye list, /dyes on SkyBlock)";
 
-	private static final Map<String, Integer> COUNTS = new HashMap<>();
 	private static final DropCounter COUNTER = new DropCounter();
-	private static boolean menuRead;
+	private static DyeProfiles profiles = new DyeProfiles();
 	private static volatile int version;
 
 	private DyeCollection() {}
@@ -33,11 +28,22 @@ public final class DyeCollection {
 	}
 
 	public static synchronized int dropped(String dye) {
-		return COUNTS.getOrDefault(dye, -1);
+		return profiles.current().dropped(dye);
 	}
 
 	public static synchronized boolean menuRead() {
-		return menuRead;
+		return profiles.current().menuRead();
+	}
+
+	public static void onMessage(Component message) {
+		if (!Hypixel.canStore()) return;
+		String plain = ChatText.plain(message);
+		String profile = ChatText.tooLong(plain) ? null : ProfileId.fromChat(plain);
+		if (profile != null) switchTo(profile);
+	}
+
+	private static synchronized void switchTo(String profile) {
+		if (profiles.switchTo(profile)) save();
 	}
 
 	public static void onItems(List<ItemStack> items) {
@@ -70,49 +76,31 @@ public final class DyeCollection {
 		if (!Dyes.counted(dye)) return false;
 		int count = VincentLore.count(lore);
 		if (count == VincentLore.NO_COUNT) return false;
-		Integer before = COUNTS.put(dye, count);
-		boolean first = !menuRead;
-		menuRead = true;
 		boolean learned = DyeSources.learn(dye, lore);
-		return learned || first || before == null || before != count;
+		return profiles.current().readInMenu(dye, count) || learned;
 	}
 
 	public static synchronized void ownDrop(String dye) {
-		if (Hypixel.canStore()) add(dye, COUNTER.gainFromDrop(dye, System.nanoTime()));
+		if (Hypixel.canStore()) gain(dye, COUNTER.gainFromDrop(dye, System.nanoTime()));
 	}
 
 	public static synchronized void helmetResult(String dye, boolean doubled) {
-		if (Hypixel.canStore()) add(dye, COUNTER.gainFromHelmet(dye, doubled, System.nanoTime()));
+		if (Hypixel.canStore()) gain(dye, COUNTER.gainFromHelmet(dye, doubled, System.nanoTime()));
 	}
 
-	private static void add(String dye, int gain) {
-		if (gain != 0 && COUNTS.computeIfPresent(dye, (name, count) -> Math.max(0, count + gain)) != null) save();
+	private static void gain(String dye, int amount) {
+		if (profiles.current().gain(dye, amount)) save();
 	}
 
 	public static synchronized void load() {
 		Properties saved = SafeFile.load(SafeFile.config(FILE));
-		if (saved == null) return;
-		COUNTS.clear();
+		profiles = saved == null ? new DyeProfiles() : DyeProfiles.read(saved);
 		version++;
-		menuRead = Boolean.parseBoolean(saved.getProperty(MENU_READ, "false"));
-		for (String key : saved.stringPropertyNames()) {
-			if (!key.startsWith(DROPPED)) continue;
-			String dye = key.substring(DROPPED.length());
-			if (Dyes.displayOnly(dye)) continue;
-			try {
-				int count = Integer.parseInt(saved.getProperty(key));
-				if (count >= 0) COUNTS.put(dye, count);
-			} catch (NumberFormatException ignored) {
-			}
-		}
 	}
 
 	private static synchronized void save() {
 		version++;
-		Properties counts = new Properties();
-		counts.setProperty(MENU_READ, String.valueOf(menuRead));
-		new TreeMap<>(COUNTS).forEach((dye, count) -> counts.setProperty(DROPPED + dye, String.valueOf(count)));
-		SafeFile.save(SafeFile.config(FILE), counts, FILE_HEADING);
+		SafeFile.save(SafeFile.config(FILE), profiles.write(), FILE_HEADING);
 		DyeSources.save();
 	}
 }

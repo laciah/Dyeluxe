@@ -24,6 +24,7 @@ public final class DyeDrops {
 
 	public static boolean onServerMessage(Component message) {
 		if (!Hypixel.featuresOn()) return true;
+		DyeCollection.onMessage(message);
 		SlayerDrops.onMessage(message);
 		DungeonDrops.onMessage(message);
 		return showInChat(message, true);
