@@ -17,7 +17,7 @@ record PictureLetter(NativeImage image, Identifier sheetName, Supplier<PictureSh
 
 	@Override
 	public GlyphInfo info() {
-		return GlyphInfo.simple(Math.round(shown(image.getWidth())) + SPACE_AFTER);
+		return GlyphInfo.simple(Math.round(shown(image.getWidth())) + SPACE_AFTER - size.closerToName);
 	}
 
 	@Override
@@ -26,7 +26,7 @@ record PictureLetter(NativeImage image, Identifier sheetName, Supplier<PictureSh
 		float border = shown(PictureCopies.borderOf(image));
 		float width = shown(sheet.getTexture().getWidth(0));
 		float height = shown(sheet.getTexture().getHeight(0));
-		float left = -border;
+		float left = -border - size.closerToName;
 		float top = size.top - border;
 		return new BakedSheetGlyph(info(), GlyphRenderTypes.createForColorTexture(sheetName), sheet.getTextureView(),
 				SHEET_START, SHEET_END, SHEET_START, SHEET_END, left, left + width, top, top + height);
