@@ -30,7 +30,7 @@ public final class WindowFrame {
 		int sidebarRight = window.sidebarRight();
 
 		draw.setFade(opening.window());
-		layer(0, left - LINE, top - LINE, right + LINE, bottom + LINE, Corners.ALL, Palette.PANEL_LINE);
+		layer(0, left - LINE, top - LINE, right + LINE, bottom + LINE, Corners.ALL, Palette.WINDOW_LINE);
 		layer(LINE, left, top, right, bottom, Corners.ALL, Palette.BACKGROUND);
 		layer(LINE, left, top, right, headerBottom, Corners.TOP, Palette.HEADER);
 		layer(LINE, left, window.sidebarTop(), sidebarRight, bottom, LEFT_BOTTOM, Palette.HEADER);

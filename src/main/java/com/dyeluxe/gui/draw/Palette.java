@@ -4,6 +4,7 @@ public final class Palette {
 	public static final int WHITE = 0xFFFFFFFF;
 
 	public static final int BORDER = 0xFF2A2D32;
+	public static final int WINDOW_LINE = 0xFF1F2125;
 	public static final int BACKGROUND = 0xFF0E0F11;
 	public static final int HEADER = 0xFF0A0B0C;
 	public static final int SIDEBAR_EDGE = 0xFF1F2125;
