@@ -19,10 +19,9 @@ final class SidebarLayout {
 	private static final Spacing NORMAL = new Spacing(TOP_GAP, LABEL_ROOM, LABEL_ABOVE_TAB, GROUP_GAP, TAB_GAP);
 	private static final Spacing TIGHT = new Spacing(
 			TIGHT_TOP_GAP, TIGHT_LABEL_ROOM, TIGHT_LABEL_ABOVE_TAB, TIGHT_GROUP_GAP, TIGHT_TAB_GAP);
-	private static final int TIGHT_BELOW = 190;
-	private static final int TIGHT_ROOM_BESIDES_TABS = 52;
-	private static final int TABS_ABOVE_SETTINGS = 5;
-	static final int TABS_PER_GROUP = 2;
+	private static final int TIGHT_BELOW = 242;
+	private static final int TIGHT_ROOM_BESIDES_TABS = 54;
+	private static final int TABS_ABOVE_SETTINGS = 7;
 	private static final int TAB_HEIGHT = 24;
 	private static final int SMALLEST_TAB_HEIGHT = 16;
 	private static final int SIDE_GAP = 5;
@@ -45,16 +44,16 @@ final class SidebarLayout {
 		return Math.max(SMALLEST_TAB_HEIGHT, Math.min(TAB_HEIGHT, fits));
 	}
 
-	static int tabTop(int room, int index) {
+	static int tabTop(int room, Tab tab) {
 		Spacing spacing = spacing(room);
-		int groupsAbove = index / TABS_PER_GROUP;
+		int groupsAbove = tab.group.ordinal();
 		int labels = (groupsAbove + 1) * spacing.label() + groupsAbove * spacing.betweenGroups();
-		int tabsAbove = index * (tabHeight(room) + spacing.betweenTabs());
+		int tabsAbove = tab.ordinal() * (tabHeight(room) + spacing.betweenTabs());
 		return spacing.top() + labels + tabsAbove;
 	}
 
-	static int labelTop(int room, int group) {
-		return tabTop(room, group * TABS_PER_GROUP) - spacing(room).labelAboveTab();
+	static int labelTop(int room, TabGroup group) {
+		return tabTop(room, group.firstTab()) - spacing(room).labelAboveTab();
 	}
 
 	private int room() {
@@ -75,10 +74,10 @@ final class SidebarLayout {
 
 	int top(Tab tab) {
 		if (tab == Tab.SETTINGS) return window.bottom() - window.pixels(SETTINGS_BOTTOM + TAB_HEIGHT);
-		return window.sidebarTop() + window.pixels(tabTop(room(), tab.ordinal()));
+		return window.sidebarTop() + window.pixels(tabTop(room(), tab));
 	}
 
-	int labelTop(int group) {
+	int labelTop(TabGroup group) {
 		return window.sidebarTop() + window.pixels(labelTop(room(), group));
 	}
 

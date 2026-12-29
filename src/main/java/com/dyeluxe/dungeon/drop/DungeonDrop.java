@@ -41,7 +41,7 @@ public enum DungeonDrop implements RareDrop {
 	FIRST_MASTER_STAR("First Master Star", DARK_PURPLE, Drop.FIRST_MASTER_STAR.item()),
 
 	ICE_SPRAY_WAND("Ice Spray Wand", GOLD,
-			DropItem.fromHypixelsPack("island_relevant/winter/weapons/ice_spray_wand").withoutPack(() -> Items.STICK)),
+			DropItem.fromHypixelsPack("island_relevant/winter/weapons/ice_spray_wand").withoutPack(() -> Items.STICK).shiny()),
 
 	SHINY_WITHER_HELMET(DropPopup.SPRITE_GIZMO, "Shiny Wither Helmet", GOLD, Drop.SHINY_WITHER_HELMET.item()),
 	SHINY_WITHER_LEGGINGS(DropPopup.SPRITE_GIZMO, "Shiny Wither Leggings", GOLD, Drop.SHINY_WITHER_LEGGINGS.item()),

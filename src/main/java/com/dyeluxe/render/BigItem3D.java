@@ -10,6 +10,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -20,15 +21,10 @@ public final class BigItem3D {
 	private record Drawing(Object model, HeadAngle angle, float size, float offsetX, float offsetY) {}
 
 	private record State(Drawing drawing, TrackingItemStackRenderState item, int colour,
-			int x0, int y0, int x1, int y1, ScreenRectangle bounds) implements Picture3D {
+			int x0, int y0, int x1, int y1, ScreenRectangle scissorArea, ScreenRectangle bounds) implements Picture3D {
 		@Override
 		public float scale() {
 			return 1f;
-		}
-
-		@Override
-		public ScreenRectangle scissorArea() {
-			return null;
 		}
 	}
 
@@ -45,18 +41,30 @@ public final class BigItem3D {
 		return item;
 	}
 
+	public static TrackingItemStackRenderState lookWithoutWorld(Identifier model) {
+		Minecraft client = Minecraft.getInstance();
+		TrackingItemStackRenderState item = new TrackingItemStackRenderState();
+		client.getModelManager().getItemModel(model).update(item, ItemStack.EMPTY, client.getItemModelResolver(),
+				ItemDisplayContext.GUI, client.level, null, 0);
+		return item;
+	}
+
 	public static void draw(GuiGraphicsExtractor graphics, ItemStack stack, float size, float box,
 			HeadAngle angle, double opacity) {
+		draw(graphics, look(stack), size, box, angle, opacity, WHITE, null);
+	}
+
+	public static void draw(GuiGraphicsExtractor graphics, TrackingItemStackRenderState item, float size, float box,
+			HeadAngle angle, double opacity, int rgb, ScreenRectangle clip) {
 		int opacityOutOf255 = Renderer3D.opacityOutOf255(opacity);
 		if (opacityOutOf255 == 0 || size <= 0) return;
-		Place3D place = Place3D.around(graphics, box, null);
+		Place3D place = Place3D.around(graphics, box, clip);
 		if (place == null) return;
-		TrackingItemStackRenderState item = look(stack);
 		Drawing drawing = new Drawing(item.getModelIdentity(), angle, size * place.zoom(),
 				place.offsetX(), place.offsetY());
-		int colour = Renderer3D.tint(opacityOutOf255, WHITE);
+		int colour = Renderer3D.tint(opacityOutOf255, rgb);
 		Renderer3D.add(graphics, new State(drawing, item, colour,
-				place.left(), place.top(), place.right(), place.bottom(), place.visible()));
+				place.left(), place.top(), place.right(), place.bottom(), clip, place.visible()));
 	}
 
 	private static final class Renderer extends Renderer3D<State> {

@@ -7,7 +7,9 @@ import net.minecraft.resources.Identifier;
 
 public final class HeadPainter {
 	private static final double PIXELS_ACROSS_ITEM_HEAD = 15.49;
-	private static final double HEAD_WIDTH = InventoryHead.CORNER_TO_CORNER_PIXELS / PIXELS_ACROSS_ITEM_HEAD;
+	private static final double HEAD_PIXELS = 8;
+	private static final double CORNER_TO_CORNER_PIXELS = HEAD_PIXELS * Math.sqrt(2);
+	private static final double HEAD_WIDTH = CORNER_TO_CORNER_PIXELS / PIXELS_ACROSS_ITEM_HEAD;
 
 	public record Spot(double centreX, double centreY, double size, double box) {}
 

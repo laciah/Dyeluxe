@@ -20,9 +20,13 @@ final class OptionSearch {
 	List<OptionGroup> matching(String typed) {
 		if (descriptionsChanged() || found == null || !typed.equals(foundFor)) {
 			foundFor = typed;
-			found = find(typed.trim().toLowerCase(Locale.ROOT));
+			found = find(cleaned(typed));
 		}
 		return found;
+	}
+
+	static String cleaned(String typed) {
+		return typed.trim().toLowerCase(Locale.ROOT);
 	}
 
 	private boolean descriptionsChanged() {

@@ -24,7 +24,7 @@ final class OptionRows {
 	private static final int NAME_TOP = 5;
 	private static final int GLOW_CORNER = 3;
 	private static final int BUTTON_TOP = 1;
-	private static final double GREYED_OUT = 0.32;
+	static final double GREYED_OUT = 0.32;
 
 	private final Painter draw;
 	private final Pointer pointer;

@@ -6,9 +6,11 @@ import com.dyeluxe.gui.draw.Painter;
 import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.motion.FrameClock;
 import com.dyeluxe.gui.motion.OpeningAnimation;
+import com.dyeluxe.gui.page.ComingSoonPage;
 import com.dyeluxe.gui.page.MenuPage;
 import com.dyeluxe.gui.page.PageScroll;
-import com.dyeluxe.gui.picker.DropPicker;
+import com.dyeluxe.gui.picker.OtherDropPicker;
+import com.dyeluxe.gui.picker.SlayerPicker;
 import com.dyeluxe.gui.popup.ConfirmBox;
 import com.dyeluxe.gui.popup.OpenPopup;
 import com.dyeluxe.gui.popup.SliderPopup;
@@ -43,7 +45,6 @@ public final class OptionTabs {
 		this.scroll = scroll;
 		rows = new OptionRows(draw, pointer, clock, accent, popup);
 		hint = new HoverHint(draw, pointer, clock);
-		DropPicker dropPicker = new DropPicker(draw, pointer, clock, accent, popup);
 		SliderPopup volume = new SliderPopup(draw, pointer, clock, accent, popup,
 				new SliderValue(Settings::animationVolume, Settings::setAnimationVolume));
 		ConfirmBox disconnect = new ConfirmBox(draw, pointer, clock, popup,
@@ -52,22 +53,31 @@ public final class OptionTabs {
 				new AnimationDropdown(AnimationChoice.DYES, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.SLAYERS, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.DUNGEONS, draw, pointer, accent, popup),
+				new AnimationDropdown(AnimationChoice.OTHERS, draw, pointer, accent, popup),
 				new AccentDropdown(draw, pointer, accent, popup, accents),
-				dropPicker::open, volume::open, disconnect::ask);
+				volume::open, disconnect::ask);
+		PickerSection slayerDrops = new PickerSection(draw, pointer, clock, accent, popup,
+				new SlayerPicker(draw, pointer, clock, accent, popup), Settings::slayersAnimated,
+				"Choose which slayer drops play the animation.");
+		PickerSection otherDrops = new PickerSection(draw, pointer, clock, accent, popup,
+				new OtherDropPicker(draw, pointer, clock, accent), Settings::othersAnimated,
+				"Choose which fishing and Diana drops play the animation.");
 		pages = Map.of(
-				Tab.EFFECTS, page(Tab.EFFECTS, catalogue.effects(), new OtherModsWarning("Skyblocker, DyeAddons",
+				Tab.EFFECTS, page(Tab.EFFECTS, catalogue.effects(), null, new OtherModsWarning("Skyblocker, DyeAddons",
 						Settings::understoodEffects, Settings::understandEffects, draw, pointer, clock)),
-				Tab.SLAYERS, page(Tab.SLAYERS, catalogue.slayers(), new OtherModsWarning("Skyblocker",
+				Tab.SLAYERS, page(Tab.SLAYERS, catalogue.slayers(), slayerDrops, new OtherModsWarning("Skyblocker",
 						Settings::understoodSlayers, Settings::understandSlayers, draw, pointer, clock)),
-				Tab.DUNGEONS, page(Tab.DUNGEONS, catalogue.dungeons(), new OtherModsWarning("Skyblocker, SkyOcean",
+				Tab.DUNGEONS, page(Tab.DUNGEONS, catalogue.dungeons(), null, new OtherModsWarning("Skyblocker, SkyOcean",
 						Settings::understoodDungeons, Settings::understandDungeons, draw, pointer, clock)),
-				Tab.EXTRAS, page(Tab.EXTRAS, catalogue.extras(), null),
-				Tab.SETTINGS, page(Tab.SETTINGS, catalogue.settings(), null));
+				Tab.DROPS, page(Tab.DROPS, catalogue.drops(), otherDrops, null),
+				Tab.MINING, new ComingSoonPage(draw, opening),
+				Tab.FARMING, new ComingSoonPage(draw, opening),
+				Tab.SETTINGS, page(Tab.SETTINGS, catalogue.settings(), null, null));
 	}
 
-	private MenuPage page(Tab tab, List<OptionGroup> groups, OtherModsWarning warning) {
+	private MenuPage page(Tab tab, List<OptionGroup> groups, PickerSection picker, OtherModsWarning warning) {
 		SearchField search = new SearchField(draw, accent, SEARCH_HINT, typed -> scroll.slideToTop(tab));
-		return new OptionsPage(tab, groups, warning, search, rows, hint, draw, opening, scroll);
+		return new OptionsPage(tab, groups, warning, search, picker, rows, hint, draw, opening, scroll);
 	}
 
 	public Map<Tab, MenuPage> pages() {

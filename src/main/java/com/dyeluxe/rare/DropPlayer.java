@@ -77,14 +77,14 @@ public final class DropPlayer {
 		if (!queue.tick()) return;
 		if (client.player == null || client.player.itemActivation().isActive() || PiratePopup.busy()) return;
 		if (mustWait.test(client)) return;
-		boolean spriteGizmo = queue.waiting().stream().allMatch(pop -> pop.drop().usesSpriteGizmo());
-		boolean totemPop = !spriteGizmo && animation.get() != Settings.Animation.PIRATE;
+		boolean totemPop = animation.get() != Settings.Animation.PIRATE;
+		boolean spriteGizmo = !totemPop && queue.waiting().stream().allMatch(pop -> pop.drop().usesSpriteGizmo());
 		int mostShown = totemPop ? ItemRow.MOST : DropQueue.MOST_WAITING;
 		if (!queue.skinsReady(mostShown)) return;
 		try {
 			List<DropPop> pops = queue.take(mostShown);
-			if (spriteGizmo) playSpriteGizmo(pops);
-			else if (totemPop) playTotemPop(client, pops);
+			if (totemPop) playTotemPop(client, pops);
+			else if (spriteGizmo) playSpriteGizmo(pops);
 			else playPirateToken(pops);
 		} catch (Exception error) {
 			showing = List.of();

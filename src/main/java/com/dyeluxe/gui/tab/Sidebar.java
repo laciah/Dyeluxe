@@ -7,14 +7,10 @@ import com.dyeluxe.gui.draw.Palette;
 import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.layout.WindowLayout;
 import com.dyeluxe.gui.motion.OpeningAnimation;
-import net.minecraft.network.chat.Component;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 public final class Sidebar {
-	private static final List<Component> GROUPS = List.of(
-			Component.literal("Dyes"), Component.literal("Combat"), Component.literal("Other"));
 	private static final int CORNER_RADIUS = 4;
 	private static final int BAR_LEFT = 3;
 	private static final int BAR_WIDTH = 2;
@@ -53,7 +49,7 @@ public final class Sidebar {
 		Tab hovered = canHover ? underPointer() : null;
 		if (hovered != null && hovered != current) drawHoverBackground(hovered);
 		drawChosenBackground(current);
-		for (int group = 0; group < GROUPS.size(); group++) drawGroupLabel(group);
+		for (TabGroup group : TabGroup.ALL) drawGroupLabel(group);
 		drawLineAboveSettings();
 		for (Tab tab : Tab.ALL) drawTab(tab, tab == current, tab == hovered);
 	}
@@ -82,10 +78,10 @@ public final class Sidebar {
 		draw.round(layout.left(), top, layout.right(), bottom, draw.pixels(CORNER_RADIUS), colour);
 	}
 
-	private void drawGroupLabel(int group) {
-		if (!draw.beginSlideIn(opening.tab(group * SidebarLayout.TABS_PER_GROUP))) return;
+	private void drawGroupLabel(TabGroup group) {
+		if (!draw.beginSlideIn(opening.tab(group.firstTab().ordinal()))) return;
 		int left = layout.left() + draw.pixels(LABEL_LEFT);
-		draw.text(GROUPS.get(group), left, layout.labelTop(group), Palette.COUNT, true);
+		draw.text(group.label, left, layout.labelTop(group), Palette.COUNT, true);
 		draw.endSlideIn();
 	}
 

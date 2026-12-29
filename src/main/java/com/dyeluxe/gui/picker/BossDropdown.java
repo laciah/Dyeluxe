@@ -7,13 +7,16 @@ import com.dyeluxe.gui.draw.Palette;
 import com.dyeluxe.gui.draw.PixelIcons;
 import com.dyeluxe.gui.layout.HitBox;
 import com.dyeluxe.gui.layout.Pointer;
+import com.dyeluxe.gui.popup.OpenPopup;
+import com.dyeluxe.gui.popup.Popup;
 import com.dyeluxe.slayer.SlayerBoss;
+import net.minecraft.client.input.KeyEvent;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-final class BossDropdown {
+final class BossDropdown implements Popup {
 	static final int HEIGHT = 22;
 
 	private static final List<SlayerBoss> ALL = List.of(SlayerBoss.values());
@@ -35,17 +38,18 @@ final class BossDropdown {
 	private final Painter draw;
 	private final Pointer pointer;
 	private final Accent accent;
+	private final OpenPopup openPopup;
 	private final BossFaces faces;
 	private final Map<SlayerBoss, Label> names = new EnumMap<>(SlayerBoss.class);
 	private final HitBox button = new HitBox();
 	private final HitBox menu = new HitBox();
 	private SlayerBoss chosen = SlayerBoss.REVENANT;
-	private boolean open;
 
-	BossDropdown(Painter draw, Pointer pointer, Accent accent) {
+	BossDropdown(Painter draw, Pointer pointer, Accent accent, OpenPopup openPopup) {
 		this.draw = draw;
 		this.pointer = pointer;
 		this.accent = accent;
+		this.openPopup = openPopup;
 		faces = new BossFaces(draw);
 		for (SlayerBoss boss : ALL) names.put(boss, new Label(boss.label()));
 	}
@@ -54,29 +58,22 @@ final class BossDropdown {
 		return chosen;
 	}
 
-	boolean open() {
-		return open;
-	}
-
-	void close() {
-		open = false;
-	}
-
-	void drawButton(int left, int top, int right) {
+	void drawButton(int left, int top, int right, boolean canHover) {
 		int bottom = top + draw.pixels(HEIGHT);
 		button.set(left, top, right, bottom);
-		boolean lit = open || pointer.in(button);
+		boolean isOpen = openPopup.is(this);
+		boolean lit = isOpen || canHover && pointer.in(button);
 		draw.round(left, top, right, bottom, draw.pixels(CORNER), lit ? Palette.PILL_HOVER : Palette.PILL);
 		faces.draw(chosen, left + draw.pixels(SIDE_PADDING), top + draw.pixels(FACE_TOP));
 		int arrowLeft = right - draw.pixels(ARROW_RIGHT);
 		int textLeft = left + draw.pixels(TEXT_LEFT);
 		int textRoom = arrowLeft - draw.pixels(SIDE_PADDING) - textLeft;
 		draw.text(names.get(chosen).fitted(draw, textRoom), textLeft, top + draw.pixels(TEXT_TOP), Palette.NAME, true);
-		PixelIcons.arrow(draw, arrowLeft, top + draw.pixels(ARROW_TOP), open, lit ? Palette.ARROW_HOVER : Palette.ARROW);
+		PixelIcons.arrow(draw, arrowLeft, top + draw.pixels(ARROW_TOP), isOpen, lit ? Palette.ARROW_HOVER : Palette.ARROW);
 	}
 
-	void drawMenu() {
-		if (!open) return;
+	@Override
+	public void draw() {
 		int top = button.bottom() + draw.pixels(GAP_ABOVE_MENU);
 		int height = ALL.size() * draw.pixels(ROW_HEIGHT) + 2 * (BORDER + draw.pixels(MENU_PADDING));
 		menu.set(button.left(), top, button.right(), top + height);
@@ -115,13 +112,29 @@ final class BossDropdown {
 
 	boolean clickButton() {
 		if (!pointer.in(button)) return false;
-		open = !open;
+		openPopup.open(this);
 		return true;
 	}
 
-	void clickMenu() {
+	@Override
+	public boolean contains(Pointer at) {
+		return at.in(menu);
+	}
+
+	@Override
+	public void click(boolean select) {
 		SlayerBoss boss = underPointer();
 		if (boss != null) chosen = boss;
-		open = false;
+		openPopup.close();
+	}
+
+	@Override
+	public boolean scroll(double amount) {
+		return true;
+	}
+
+	@Override
+	public void keyPressed(KeyEvent event) {
+		if (event.isEscape()) openPopup.close();
 	}
 }

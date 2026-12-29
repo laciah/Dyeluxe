@@ -17,10 +17,6 @@ final class BossView {
 		stage = new ModelStage(draw, pointer, clock);
 	}
 
-	void restart() {
-		stage.restart();
-	}
-
 	void draw(SlayerBoss boss, int left, int top, int right, int bottom) {
 		draw.round(left, top, right, bottom, draw.pixels(CORNER), Palette.BOSS_ROOM);
 		if (!BossModel.ready(boss)) return;

@@ -9,6 +9,10 @@ public final class SmoothScroll {
 	private int target;
 	private double shown;
 
+	public boolean canMoveBy(int pixels, int max) {
+		return Math.clamp((long) target + pixels, 0, max) != target;
+	}
+
 	public void moveBy(int pixels, int max) {
 		target += pixels;
 		keepTargetWithin(max);

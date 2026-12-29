@@ -2,6 +2,7 @@ package com.dyeluxe.gui.options;
 
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
+import com.dyeluxe.other.OtherDrops;
 import com.dyeluxe.slayer.SlayerDrops;
 import net.minecraft.network.chat.Component;
 
@@ -24,6 +25,11 @@ record AnimationChoice(Supplier<Settings.Animation> chosen, Consumer<Settings.An
 			"Plays the pirate token animation when you get one of the rarest dungeon drops.",
 			"No animation gets played on dungeon drops."));
 
+	static final AnimationChoice OTHERS = new AnimationChoice(Settings::otherAnimation, AnimationChoice::setOthers, hints(
+			"Plays a small totem pop when you get one of these drops.",
+			"Plays the pirate token animation when you get one of these drops.",
+			"No animation gets played on these drops."));
+
 	private static Map<Settings.Animation, Component> hints(String totem, String pirate, String none) {
 		return Map.of(
 				Settings.Animation.TOTEM, Component.literal(totem),
@@ -39,6 +45,11 @@ record AnimationChoice(Supplier<Settings.Animation> chosen, Consumer<Settings.An
 	private static void setDungeons(Settings.Animation animation) {
 		Settings.setDungeonAnimation(animation);
 		if (Settings.dungeonsAnimated()) DungeonDrops.warmHeads();
+	}
+
+	private static void setOthers(Settings.Animation animation) {
+		Settings.setOtherAnimation(animation);
+		if (Settings.othersAnimated()) OtherDrops.warmHeads();
 	}
 
 	Settings.Animation now() {

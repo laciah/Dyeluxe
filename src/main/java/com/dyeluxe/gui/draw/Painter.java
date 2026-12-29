@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 
+import java.util.ArrayDeque;
+
 public final class Painter {
 	public static final int TEXT_HEIGHT = 8;
 	private static final int THICKEST_LINE = 2;
@@ -18,6 +20,17 @@ public final class Painter {
 
 	private static final double INVISIBLE = 0.004;
 
+	private record Clip(ScreenRectangle onScreen, ScreenRectangle scissor) {
+		private Clip inside(Clip outer) {
+			return new Clip(overlap(onScreen, outer.onScreen), overlap(scissor, outer.scissor));
+		}
+
+		private static ScreenRectangle overlap(ScreenRectangle first, ScreenRectangle second) {
+			ScreenRectangle both = first.intersection(second);
+			return both == null ? ScreenRectangle.empty() : both;
+		}
+	}
+
 	private final Font font;
 	private final WindowLayout window;
 	private final double[] fadesBefore = new double[MOST_SLIDES_INSIDE_EACH_OTHER];
@@ -25,8 +38,7 @@ public final class Painter {
 	private GuiGraphicsExtractor graphics;
 	private double fade = 1;
 	private int slides;
-	private ScreenRectangle clipped;
-	private ScreenRectangle scissor;
+	private final ArrayDeque<Clip> clips = new ArrayDeque<>();
 
 	public Painter(Font font, WindowLayout window) {
 		this.font = font;
@@ -37,7 +49,7 @@ public final class Painter {
 		graphics = newGraphics;
 		fade = 1;
 		slides = 0;
-		scissor = null;
+		clips.clear();
 	}
 
 	public GuiGraphicsExtractor graphics() {
@@ -104,9 +116,11 @@ public final class Painter {
 		int guiTop = Math.floorDiv(top, step);
 		int guiRight = Math.ceilDiv(right, step);
 		int guiBottom = Math.ceilDiv(bottom, step);
-		clipped = new ScreenRectangle(guiLeft, guiTop, guiRight - guiLeft, guiBottom - guiTop);
-		scissor = new ScreenRectangle(guiLeft * step, guiTop * step, clipped.width() * step, clipped.height() * step)
+		ScreenRectangle onScreen = new ScreenRectangle(guiLeft, guiTop, guiRight - guiLeft, guiBottom - guiTop);
+		ScreenRectangle scissor = new ScreenRectangle(guiLeft * step, guiTop * step, onScreen.width() * step, onScreen.height() * step)
 				.transformAxisAligned(graphics.pose());
+		Clip clip = new Clip(onScreen, scissor);
+		clips.push(clips.isEmpty() ? clip : clip.inside(clips.peek()));
 		graphics.enableScissor(guiLeft * step, guiTop * step, guiRight * step, guiBottom * step);
 	}
 
@@ -116,12 +130,16 @@ public final class Painter {
 	}
 
 	public ScreenRectangle clipped() {
-		return clipped;
+		return clips.isEmpty() ? null : clips.peek().onScreen();
+	}
+
+	private ScreenRectangle scissor() {
+		return clips.isEmpty() ? null : clips.peek().scissor();
 	}
 
 	public void unclip() {
 		graphics.disableScissor();
-		scissor = null;
+		clips.pop();
 	}
 
 	public int width(Label label) {
@@ -166,19 +184,23 @@ public final class Painter {
 	}
 
 	public void round(int left, int top, int right, int bottom, double radius, int colour) {
-		RoundedShapes.fill(graphics, scissor, left, top, right, bottom, radius, Corners.ALL, faded(colour));
+		RoundedShapes.fill(graphics, scissor(), left, top, right, bottom, radius, Corners.ALL, faded(colour));
 	}
 
 	public void roundTop(int left, int top, int right, int bottom, double radius, int colour) {
-		RoundedShapes.fill(graphics, scissor, left, top, right, bottom, radius, Corners.TOP, faded(colour));
+		RoundedShapes.fill(graphics, scissor(), left, top, right, bottom, radius, Corners.TOP, faded(colour));
 	}
 
 	public void roundBottom(int left, int top, int right, int bottom, double radius, int colour) {
-		RoundedShapes.fill(graphics, scissor, left, top, right, bottom, radius, Corners.BOTTOM, faded(colour));
+		RoundedShapes.fill(graphics, scissor(), left, top, right, bottom, radius, Corners.BOTTOM, faded(colour));
 	}
 
 	public void roundSlice(int left, int top, int right, int bottom, double radius, int sliceLeft, int sliceRight, int colour) {
-		RoundedShapes.fillSlice(graphics, scissor, left, top, right, bottom, radius, sliceLeft, sliceRight, faded(colour));
+		RoundedShapes.fillSlice(graphics, scissor(), left, top, right, bottom, radius, sliceLeft, sliceRight, faded(colour));
+	}
+
+	public void roundTopEdge(int left, int top, int right, int height, int radius, int colour) {
+		RoundedShapes.fillTopEdge(graphics, scissor(), left, top, right, height, radius, faded(colour));
 	}
 
 	public void framed(int left, int top, int right, int bottom, double radius, int edge, int inside) {

@@ -27,6 +27,7 @@ final class OptionsPage implements MenuPage {
 	private final OptionSearch options;
 	private final OtherModsWarning warning;
 	private final SearchField search;
+	private final PickerSection picker;
 	private final OptionRows rows;
 	private final HoverHint hint;
 	private final Painter draw;
@@ -35,12 +36,13 @@ final class OptionsPage implements MenuPage {
 
 	private List<OptionGroup> groups = List.of();
 
-	OptionsPage(Tab tab, List<OptionGroup> all, OtherModsWarning warning, SearchField search, OptionRows rows, HoverHint hint,
+	OptionsPage(Tab tab, List<OptionGroup> all, OtherModsWarning warning, SearchField search, PickerSection picker, OptionRows rows, HoverHint hint,
 			Painter draw, OpeningAnimation opening, PageScroll scroll) {
 		this.tab = tab;
 		options = new OptionSearch(all);
 		this.warning = warning;
 		this.search = search;
+		this.picker = picker;
 		this.rows = rows;
 		this.hint = hint;
 		this.draw = draw;
@@ -63,19 +65,31 @@ final class OptionsPage implements MenuPage {
 		double warned = warning == null ? 0 : warning.follow(isCurrentPage);
 		int warningHeight = warned > 0 ? warning.height(left, right) + draw.pixels(WARNING_GAP) : 0;
 		int above = (int) Math.round(warningHeight * warned);
+		boolean picking = picker != null && picker.matches(search.text());
+		boolean nothingFound = groups.isEmpty() && !picking;
 		int tallestColumn = Math.max(columnHeight(0, single), columnHeight(1, single));
-		int contentHeight = above + (groups.isEmpty() ? draw.pixels(NO_MATCH_HEIGHT) : tallestColumn);
+		int abovePicker = above + tallestColumn + (groups.isEmpty() ? 0 : draw.pixels(GROUP_GAP));
+		int pickerHeight = picking ? picker.height(height - abovePicker) : 0;
+		int contentHeight = picking ? abovePicker + pickerHeight : above + (nothingFound ? draw.pixels(NO_MATCH_HEIGHT) : tallestColumn);
 		int contentTop = top - scroll.follow(tab, contentHeight, height, isCurrentPage);
 
 		draw.clip(left - draw.pixels(OptionRows.SIDE_PADDING), top, window.pageRight(), window.pageBottom());
 		if (warned > 0) drawWarning(warned, left, right, contentTop, isCurrentPage);
-		if (groups.isEmpty()) draw.text(NONE, left, contentTop + above + draw.pixels(NO_MATCH_TOP), Palette.COUNT, false);
+		if (nothingFound) draw.text(NONE, left, contentTop + above + draw.pixels(NO_MATCH_TOP), Palette.COUNT, false);
 		else drawColumns(left, right, columnWidth, contentTop + above, single, isCurrentPage);
+		if (picking) drawPicker(left, right, contentTop + abovePicker, pickerHeight, isCurrentPage);
+		else if (picker != null) picker.hide();
 		draw.unclip();
 		if (draw.beginSlideIn(opening.page())) {
 			scroll.drawBar(tab, top, height, contentHeight);
 			draw.endSlideIn();
 		}
+	}
+
+	private void drawPicker(int left, int right, int top, int height, boolean isCurrentPage) {
+		if (!draw.beginSlideIn(opening.page())) return;
+		picker.draw(left, right, top, height, isCurrentPage);
+		draw.endSlideIn();
 	}
 
 	private static int column(OptionGroup group, boolean single) {
@@ -117,19 +131,25 @@ final class OptionsPage implements MenuPage {
 
 	@Override
 	public void drawOverlay(boolean canHover) {
-		if (canHover) hint.draw(rows.hovered() == null ? null : rows.hovered().hint());
+		if (canHover) hint.draw(hoveredHint());
 		else hint.hide();
+	}
+
+	private Component hoveredHint() {
+		if (rows.hovered() != null) return rows.hovered().hint();
+		return picker == null || !rows.inView() ? null : picker.hint();
 	}
 
 	@Override
 	public boolean click(boolean settled) {
 		if (!settled || !rows.inView()) return false;
-		return warning != null && warning.click() || rows.click(groups);
+		return warning != null && warning.click() || rows.click(groups) || picker != null && picker.click();
 	}
 
 	@Override
 	public boolean scroll(double amount) {
 		if (amount == 0) return false;
+		if (picker != null && rows.inView() && picker.scroll(amount)) return true;
 		scroll.moveBy(tab, -(int) Math.round(amount * draw.pixels(SCROLL_STEP)));
 		return true;
 	}

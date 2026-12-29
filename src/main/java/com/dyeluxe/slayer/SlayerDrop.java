@@ -1,15 +1,13 @@
 package com.dyeluxe.slayer;
 
 import com.dyeluxe.item.DropItem;
-import com.dyeluxe.config.Settings;
 import com.dyeluxe.rare.DropPopup;
-import com.dyeluxe.rare.RareDrop;
+import com.dyeluxe.rare.DropSwitches;
+import com.dyeluxe.rare.PickableDrop;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.SkinManager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-
-import java.util.List;
 
 import static com.dyeluxe.slayer.SlayerBoss.INFERNO;
 import static com.dyeluxe.slayer.SlayerBoss.REVENANT;
@@ -29,7 +27,7 @@ import static net.minecraft.ChatFormatting.LIGHT_PURPLE;
 import static net.minecraft.ChatFormatting.RED;
 import static net.minecraft.ChatFormatting.WHITE;
 
-public enum SlayerDrop implements RareDrop {
+public enum SlayerDrop implements PickableDrop {
 	WARDEN_HEART(REVENANT, "Warden Heart", GOLD, DropItem.head("19a3b5fab01dfabf1f8a814440a8ce80de109b135a51aef225c9ee98fe447e0")),
 	SEVERED_HAND(DropPopup.SPRITE_GIZMO, REVENANT, "Severed Hand", GOLD, DropItem.head("111ee65b56d50cd1ef81a7d33ae2421927592ccd92ad7c2ec4fb1aac29ba422f")),
 	SHARD_OF_THE_SHREDDED(DropPopup.SPRITE_GIZMO, REVENANT, "Shredded Sinew", GOLD, DropItem.head("b10857e872711e7e6925c9ef1115353b47f58ef07eb5c2d565f1f86023e7a284")),
@@ -151,12 +149,9 @@ public enum SlayerDrop implements RareDrop {
 		return boss == onlyBoss;
 	}
 
-	public boolean animated() {
-		return Settings.slayerDropAnimated(name());
-	}
-
-	public static void setAnimated(List<SlayerDrop> drops, boolean on) {
-		Settings.setSlayerDropsAnimated(drops.stream().map(SlayerDrop::name).toList(), on);
+	@Override
+	public DropSwitches switches() {
+		return DropSwitches.SLAYERS;
 	}
 
 	static SlayerDrop named(String label) {

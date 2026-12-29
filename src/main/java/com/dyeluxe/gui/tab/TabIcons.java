@@ -1,5 +1,6 @@
 package com.dyeluxe.gui.tab;
 
+import com.dyeluxe.gui.draw.ItemIcon;
 import com.dyeluxe.gui.draw.Painter;
 import com.dyeluxe.gui.draw.Palette;
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,7 @@ final class TabIcons {
 
 	private final Painter draw;
 	private final Map<Tab, IconOffset> offsets = new EnumMap<>(Tab.class);
+	private final ItemIcon chest = ItemIcon.withoutWorld(Identifier.withDefaultNamespace("chest"));
 
 	TabIcons(Painter draw) {
 		this.draw = draw;
@@ -29,7 +31,12 @@ final class TabIcons {
 
 	void draw(Tab tab, int iconLeft, int iconTop, boolean lit) {
 		int size = draw.pixels(SIZE);
-		int colour = draw.faded(lit ? Palette.WHITE : Palette.ICON_DIM);
+		int tint = lit ? Palette.WHITE : Palette.ICON_DIM;
+		if (tab == Tab.DROPS) {
+			chest.draw(draw, iconLeft, iconTop, size, tint);
+			return;
+		}
+		int colour = draw.faded(tint);
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (tab == Tab.SETTINGS && player != null) {
 			drawFace(player.getSkin().body().texturePath(), iconLeft, iconTop, size, colour);

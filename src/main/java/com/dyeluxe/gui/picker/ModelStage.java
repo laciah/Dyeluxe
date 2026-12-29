@@ -26,11 +26,8 @@ final class ModelStage {
 		this.clock = clock;
 	}
 
-	void restart() {
-		openedAt = clock.now();
-	}
-
 	float age() {
+		if (openedAt == 0) openedAt = clock.now();
 		return (float) ((clock.now() - openedAt) / NANOS_PER_TICK);
 	}
 

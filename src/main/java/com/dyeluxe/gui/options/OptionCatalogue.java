@@ -5,7 +5,6 @@ import com.dyeluxe.config.Settings;
 import com.dyeluxe.dungeon.chest.CaseOpening;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.gui.draw.Colours;
-import com.dyeluxe.gui.page.InWorld;
 import com.dyeluxe.online.ServerConnection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -19,30 +18,29 @@ final class OptionCatalogue {
 	private static final int CHOCOLATE = 0x7B3F00;
 	private static final Component ACCENT_HINT = Component.literal("Choose a dye colour for the menu's accent colour.");
 	private static final String NEEDS_PIRATE = "Choose Pirate Token as the drop animation first.";
-	private static final String NEEDS_ANY_PIRATE = "Choose Pirate Token as a drop animation in Effects, Slayers or Dungeons first.";
+	private static final String NEEDS_ANY_PIRATE = "Choose Pirate Token as a drop animation in Effects, Slayers, Dungeons or Drops first.";
 	private static final String NEEDS_ANIMATION = "Choose a drop animation first.";
 	private static final String NEEDS_TOTEM = "Only Totem Pop needs this, Pirate Token always shows the name.";
 	private static final String NEEDS_CASE_OPENING = "Turn on Case Opening first.";
-	private static final String NEEDS_WORLD = "Join a world to choose drops.";
 
 	private final AnimationDropdown dyeAnimations;
 	private final AnimationDropdown slayerAnimations;
 	private final AnimationDropdown dungeonAnimations;
+	private final AnimationDropdown otherAnimations;
 	private final AccentDropdown accents;
-	private final Runnable openDropPicker;
 	private final Runnable openVolume;
 	private final Runnable askToDisconnect;
 	private Component boughtHint;
 	private ChatFormatting boughtPurple;
 
 	OptionCatalogue(AnimationDropdown dyeAnimations, AnimationDropdown slayerAnimations,
-			AnimationDropdown dungeonAnimations, AccentDropdown accents, Runnable openDropPicker,
+			AnimationDropdown dungeonAnimations, AnimationDropdown otherAnimations, AccentDropdown accents,
 			Runnable openVolume, Runnable askToDisconnect) {
 		this.dyeAnimations = dyeAnimations;
 		this.slayerAnimations = slayerAnimations;
 		this.dungeonAnimations = dungeonAnimations;
+		this.otherAnimations = otherAnimations;
 		this.accents = accents;
-		this.openDropPicker = openDropPicker;
 		this.openVolume = openVolume;
 		this.askToDisconnect = askToDisconnect;
 	}
@@ -78,9 +76,6 @@ final class OptionCatalogue {
 								.greyedOutUnless(Settings::slayersAnimated, NEEDS_ANIMATION)
 								.greyedOutUnless(() -> Settings.slayerAnimation() != Settings.Animation.PIRATE, NEEDS_TOTEM)),
 				new OptionGroup("Drops", OptionGroup.RIGHT,
-						new ButtonOption("Animated Drops", "Choose which slayer drops play the animation.", "Choose", openDropPicker)
-								.greyedOutUnless(Settings::slayersAnimated, NEEDS_ANIMATION)
-								.greyedOutUnless(InWorld::now, NEEDS_WORLD),
 						new SwitchOption("High Class Archfiend Helmet",
 								"Plays a special animation when your helmet doubles or deletes a slayer drop.",
 								Settings::slayerHelmet, Settings::setSlayerHelmet)
@@ -107,24 +102,38 @@ final class OptionCatalogue {
 								.greyedOutUnless(Settings::caseOpening, NEEDS_CASE_OPENING)));
 	}
 
-	List<OptionGroup> extras() {
+	List<OptionGroup> drops() {
 		return List.of(
-				new OptionGroup("Screenshot", OptionGroup.LEFT,
-						new SwitchOption("Auto Screenshot", "Takes a screenshot of your dye drop automatically.",
-								Settings::autoScreenshot, Settings::setAutoScreenshot)),
-				new OptionGroup("Sound", OptionGroup.RIGHT,
-						new ButtonOption("Animation Sound Volume", "How loud the Pirate Token and Sprite Gizmo animations are.", "Adjust", openVolume)
-								.greyedOutUnless(Settings::pirateTokenChosen, NEEDS_ANY_PIRATE)));
+				new OptionGroup("Animation", OptionGroup.LEFT,
+						new DropdownOption("Drop Animation", otherAnimations::hint, otherAnimations),
+						new SwitchOption("Show Item Name", "Shows the drop title and the item's name above it.",
+								Settings::otherNames, Settings::setOtherNames)
+								.greyedOutUnless(Settings::othersAnimated, NEEDS_ANIMATION)
+								.greyedOutUnless(() -> Settings.otherAnimation() != Settings.Animation.PIRATE, NEEDS_TOTEM)),
+				new OptionGroup("Drops", OptionGroup.RIGHT,
+						new SwitchOption("High Class Archfiend Helmet",
+								"Plays a special animation when your helmet doubles or deletes one of these drops.",
+								Settings::otherHelmet, Settings::setOtherHelmet)
+								.greyedOutUnless(Settings::othersAnimated, NEEDS_ANIMATION),
+						new SwitchOption("Hide Drop Message", "Holds the drop message until the animation shows your drop, then puts it in chat.",
+								Settings::hideOtherMessage, Settings::setHideOtherMessage)
+								.greyedOutUnless(() -> Settings.otherAnimation() == Settings.Animation.PIRATE, NEEDS_PIRATE)));
 	}
 
 	List<OptionGroup> settings() {
 		return List.of(
 				new OptionGroup("Menu", OptionGroup.LEFT, new DropdownOption("Accent Colour", () -> ACCENT_HINT, accents)),
+				new OptionGroup("Screenshot", OptionGroup.LEFT,
+						new SwitchOption("Auto Screenshot", "Takes a screenshot of your dye drop automatically.",
+								Settings::autoScreenshot, Settings::setAutoScreenshot)),
 				new OptionGroup("Servers", OptionGroup.RIGHT,
 						new SwitchOption("Work Outside of SkyBlock", "Lets the features work in singleplayer and on other servers too.",
 								Settings::workOutside, Settings::setWorkOutside),
 						new SwitchOption("Dyeluxe Server", "Downloads the list of who has a badge and shows it next to their name. Sends nothing about you.",
-								Settings::dyeluxeServer, this::setDyeluxeServer)));
+								Settings::dyeluxeServer, this::setDyeluxeServer)),
+				new OptionGroup("Sound", OptionGroup.RIGHT,
+						new ButtonOption("Animation Sound Volume", "How loud the Pirate Token and Sprite Gizmo animations are.", "Adjust", openVolume)
+								.greyedOutUnless(Settings::pirateTokenChosen, NEEDS_ANY_PIRATE)));
 	}
 
 	private void setDyeluxeServer(boolean on) {

@@ -62,6 +62,13 @@ public final class Settings {
 			new SavedValue<>("dungeonDrops", Animation.NONE, Animation.NONE, Animation::read, Animation::saved));
 	private static final SavedValue<Boolean> DUNGEON_NAMES = off("dungeonNames");
 	private static final SavedValue<Boolean> DUNGEON_HELMET = off("dungeonHelmet");
+	private static final SavedValue<Animation> OTHER_ANIMATION = add(
+			new SavedValue<>("otherDrops", Animation.NONE, Animation.NONE, Animation::read, Animation::saved));
+	private static final SavedValue<Boolean> OTHER_NAMES = off("otherNames");
+	private static final SavedValue<Boolean> OTHER_HELMET = off("otherHelmet");
+	private static final SavedValue<Boolean> HIDE_OTHER_MESSAGE = off("hideOtherMessage");
+	private static final SavedValue<Set<String>> OTHER_DROPS_OFF = add(
+			new SavedValue<>("otherDropsOff", Set.of(), Set.of(), Settings::readNames, names -> String.join(",", names)));
 	private static final SavedValue<Boolean> CASE_OPENING = off("caseOpening");
 	private static final SavedValue<Boolean> CASE_IN_CROESUS = offForNewPlayers("caseInCroesus");
 	private static final SavedValue<Boolean> AURA_OTHERS = offForNewPlayers("auraOthers");
@@ -146,12 +153,7 @@ public final class Settings {
 	public static void setSlayerHelmet(boolean on) { change(SLAYER_HELMET, on); }
 
 	public static boolean slayerDropAnimated(String drop) { return !SLAYER_DROPS_OFF.get().contains(drop); }
-	public static void setSlayerDropsAnimated(Collection<String> drops, boolean on) {
-		Set<String> off = new TreeSet<>(SLAYER_DROPS_OFF.get());
-		if (on) off.removeAll(drops);
-		else off.addAll(drops);
-		change(SLAYER_DROPS_OFF, off);
-	}
+	public static void setSlayerDropsAnimated(Collection<String> drops, boolean on) { switchDrops(SLAYER_DROPS_OFF, drops, on); }
 
 	public static Animation dungeonAnimation() { return DUNGEON_ANIMATION.get(); }
 	public static void setDungeonAnimation(Animation animation) { change(DUNGEON_ANIMATION, animation); }
@@ -162,6 +164,22 @@ public final class Settings {
 
 	public static boolean dungeonHelmet() { return DUNGEON_HELMET.get(); }
 	public static void setDungeonHelmet(boolean on) { change(DUNGEON_HELMET, on); }
+
+	public static Animation otherAnimation() { return OTHER_ANIMATION.get(); }
+	public static void setOtherAnimation(Animation animation) { change(OTHER_ANIMATION, animation); }
+	public static boolean othersAnimated() { return otherAnimation() != Animation.NONE; }
+
+	public static boolean otherNames() { return OTHER_NAMES.get(); }
+	public static void setOtherNames(boolean on) { change(OTHER_NAMES, on); }
+
+	public static boolean otherHelmet() { return OTHER_HELMET.get(); }
+	public static void setOtherHelmet(boolean on) { change(OTHER_HELMET, on); }
+
+	public static boolean hideOtherMessage() { return HIDE_OTHER_MESSAGE.get(); }
+	public static void setHideOtherMessage(boolean on) { change(HIDE_OTHER_MESSAGE, on); }
+
+	public static boolean otherDropAnimated(String drop) { return !OTHER_DROPS_OFF.get().contains(drop); }
+	public static void setOtherDropsAnimated(Collection<String> drops, boolean on) { switchDrops(OTHER_DROPS_OFF, drops, on); }
 
 	public static boolean caseOpening() { return CASE_OPENING.get(); }
 	public static void setCaseOpening(boolean on) { change(CASE_OPENING, on); }
@@ -177,7 +195,7 @@ public final class Settings {
 	public static float animationLoudness() { return animationVolume() / (float) FULL_VOLUME; }
 
 	public static boolean pirateTokenChosen() {
-		return Stream.of(animation(), slayerAnimation(), dungeonAnimation()).anyMatch(Animation.PIRATE::equals);
+		return Stream.of(animation(), slayerAnimation(), dungeonAnimation(), otherAnimation()).anyMatch(Animation.PIRATE::equals);
 	}
 
 	public static boolean workOutside() { return WORK_OUTSIDE.get(); }
@@ -194,6 +212,13 @@ public final class Settings {
 
 	public static boolean understoodDungeons() { return UNDERSTOOD_DUNGEONS.get(); }
 	public static void understandDungeons() { change(UNDERSTOOD_DUNGEONS, true); }
+
+	private static void switchDrops(SavedValue<Set<String>> switchedOff, Collection<String> drops, boolean on) {
+		Set<String> off = new TreeSet<>(switchedOff.get());
+		if (on) off.removeAll(drops);
+		else off.addAll(drops);
+		change(switchedOff, off);
+	}
 
 	private static <Value> void change(SavedValue<Value> option, Value now) {
 		option.set(now);

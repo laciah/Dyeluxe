@@ -11,7 +11,7 @@ public final class WindowLayout {
 	private static final int SMALLEST_HEIGHT = 120;
 	private static final int SMALLEST_PIXEL = 2;
 	private static final int PIXEL_IN_TINY_WINDOWS = 1;
-	private static final int HEIGHT_FOR_ALL_TABS = 198;
+	private static final int HEIGHT_FOR_ALL_TABS = 232;
 	private static final int BORDER = 1;
 	private static final int SCREEN_MARGIN = 10;
 	private static final double LEAST_EXTRA_ROOM = 4 / 3.0;
