@@ -19,6 +19,7 @@ final class OptionCatalogue {
 	private static final int CHOCOLATE = 0x7B3F00;
 	private static final Component ACCENT_HINT = Component.literal("Choose a dye colour for the menu's accent colour.");
 	private static final String NEEDS_PIRATE = "Choose Pirate Token as the drop animation first.";
+	private static final String NEEDS_ANY_PIRATE = "Choose Pirate Token as a drop animation in Effects, Slayers or Dungeons first.";
 	private static final String NEEDS_ANIMATION = "Choose a drop animation first.";
 	private static final String NEEDS_TOTEM = "Only Totem Pop needs this, Pirate Token always shows the name.";
 	private static final String NEEDS_CASE_OPENING = "Turn on Case Opening first.";
@@ -29,18 +30,20 @@ final class OptionCatalogue {
 	private final AnimationDropdown dungeonAnimations;
 	private final AccentDropdown accents;
 	private final Runnable openDropPicker;
+	private final Runnable openVolume;
 	private final Runnable askToDisconnect;
 	private Component boughtHint;
 	private ChatFormatting boughtPurple;
 
 	OptionCatalogue(AnimationDropdown dyeAnimations, AnimationDropdown slayerAnimations,
 			AnimationDropdown dungeonAnimations, AccentDropdown accents, Runnable openDropPicker,
-			Runnable askToDisconnect) {
+			Runnable openVolume, Runnable askToDisconnect) {
 		this.dyeAnimations = dyeAnimations;
 		this.slayerAnimations = slayerAnimations;
 		this.dungeonAnimations = dungeonAnimations;
 		this.accents = accents;
 		this.openDropPicker = openDropPicker;
+		this.openVolume = openVolume;
 		this.askToDisconnect = askToDisconnect;
 	}
 
@@ -105,9 +108,13 @@ final class OptionCatalogue {
 	}
 
 	List<OptionGroup> extras() {
-		return List.of(new OptionGroup("Screenshot", OptionGroup.LEFT,
-				new SwitchOption("Auto Screenshot", "Takes a screenshot of your dye drop automatically.",
-						Settings::autoScreenshot, Settings::setAutoScreenshot)));
+		return List.of(
+				new OptionGroup("Screenshot", OptionGroup.LEFT,
+						new SwitchOption("Auto Screenshot", "Takes a screenshot of your dye drop automatically.",
+								Settings::autoScreenshot, Settings::setAutoScreenshot)),
+				new OptionGroup("Sound", OptionGroup.RIGHT,
+						new ButtonOption("Animation Sound Volume", "How loud the Pirate Token and Sprite Gizmo animations are.", "Adjust", openVolume)
+								.greyedOutUnless(Settings::pirateTokenChosen, NEEDS_ANY_PIRATE)));
 	}
 
 	List<OptionGroup> settings() {

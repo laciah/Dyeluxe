@@ -1,5 +1,6 @@
 package com.dyeluxe.pirate.subject;
 
+import com.dyeluxe.config.Settings;
 import com.dyeluxe.effect.ItemBreak;
 import com.dyeluxe.render.BigItem3D;
 import com.dyeluxe.render.HeadAngle;
@@ -39,7 +40,7 @@ public final class ItemPicture implements PopupPicture {
 
 	@Override
 	public SoundInstance breakSound() {
-		return SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK.value(), 1, SOUND_VOLUME);
+		return SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK.value(), 1, SOUND_VOLUME * Settings.animationLoudness());
 	}
 
 	@Override

@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 public final class Settings {
 	public enum Animation {
@@ -40,6 +41,7 @@ public final class Settings {
 
 	private static final String FILE = "settings.properties";
 	private static final String REMOVED_BADGE = "badge";
+	private static final int FULL_VOLUME = 100;
 	private static final List<SavedValue<?>> OPTIONS = new ArrayList<>();
 
 	private static final SavedValue<String> ACCENT_DYE = add(new SavedValue<>("accentDye", "", "", text -> text, text -> text));
@@ -64,6 +66,8 @@ public final class Settings {
 	private static final SavedValue<Boolean> CASE_IN_CROESUS = offForNewPlayers("caseInCroesus");
 	private static final SavedValue<Boolean> AURA_OTHERS = offForNewPlayers("auraOthers");
 	private static final SavedValue<Boolean> AUTO_SCREENSHOT = offForNewPlayers("autoScreenshot");
+	private static final SavedValue<Integer> ANIMATION_VOLUME = add(
+			new SavedValue<>("animationVolume", FULL_VOLUME, FULL_VOLUME, Settings::readVolume, String::valueOf));
 	private static final SavedValue<Boolean> WORK_OUTSIDE = off("workOutside");
 	private static final SavedValue<Boolean> DYELUXE_SERVER = on("dyeluxeServer");
 	private static final SavedValue<Boolean> UNDERSTOOD_EFFECTS = off("understoodEffects");
@@ -86,6 +90,14 @@ public final class Settings {
 
 	private static SavedValue<Boolean> onOff(String key, boolean forNewPlayers, boolean forCurrentPlayers) {
 		return add(new SavedValue<>(key, forNewPlayers, forCurrentPlayers, Boolean::parseBoolean, String::valueOf));
+	}
+
+	private static int readVolume(String saved) {
+		try {
+			return Math.clamp(Long.parseLong(saved), 0, FULL_VOLUME);
+		} catch (NumberFormatException error) {
+			return FULL_VOLUME;
+		}
 	}
 
 	private static Set<String> readNames(String saved) {
@@ -159,6 +171,14 @@ public final class Settings {
 
 	public static boolean autoScreenshot() { return AUTO_SCREENSHOT.get(); }
 	public static void setAutoScreenshot(boolean on) { change(AUTO_SCREENSHOT, on); }
+
+	public static int animationVolume() { return ANIMATION_VOLUME.get(); }
+	public static void setAnimationVolume(int percent) { change(ANIMATION_VOLUME, percent); }
+	public static float animationLoudness() { return animationVolume() / (float) FULL_VOLUME; }
+
+	public static boolean pirateTokenChosen() {
+		return Stream.of(animation(), slayerAnimation(), dungeonAnimation()).anyMatch(Animation.PIRATE::equals);
+	}
 
 	public static boolean workOutside() { return WORK_OUTSIDE.get(); }
 	public static void setWorkOutside(boolean on) { change(WORK_OUTSIDE, on); }

@@ -16,7 +16,7 @@ record PictureProvider(PictureLetter picture) implements GlyphProvider {
 			image.close();
 			throw new IOException("picture has the wrong size");
 		}
-		return new PictureProvider(new PictureLetter(image));
+		return new PictureProvider(new PictureLetter(image, PictureSheet.nameOf(listed)));
 	}
 
 	@Override

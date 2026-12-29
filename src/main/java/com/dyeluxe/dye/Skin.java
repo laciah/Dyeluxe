@@ -1,10 +1,10 @@
 package com.dyeluxe.dye;
 
+import com.dyeluxe.file.PngSize;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.util.ARGB;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 
 final class Skin {
 	private static final int SKIN_WIDTH = 64;
@@ -14,10 +14,6 @@ final class Skin {
 	private static final int HAT_RIGHT_OF_HEAD = 32;
 	private static final int[][] FACE_CORNERS = {{8, 8}, {0, 8}, {16, 8}, {24, 8}, {8, 0}, {16, 0}};
 
-	private static final long PNG_START = 0x89504E470D0A1A0AL;
-	private static final int WIDTH_POSITION = 16;
-	private static final int HEIGHT_POSITION = 20;
-	private static final int PNG_HEADER_SIZE = 24;
 
 	private static final double RED_BRIGHTNESS = 0.2126;
 	private static final double GREEN_BRIGHTNESS = 0.7152;
@@ -46,10 +42,8 @@ final class Skin {
 	}
 
 	static boolean isSkinSized(byte[] png) {
-		if (png.length < PNG_HEADER_SIZE) return false;
-		ByteBuffer header = ByteBuffer.wrap(png);
-		boolean isPng = header.getLong(0) == PNG_START;
-		return isPng && isSkinSize(header.getInt(WIDTH_POSITION), header.getInt(HEIGHT_POSITION));
+		PngSize size = PngSize.read(png);
+		return size != null && isSkinSize(size.width(), size.height());
 	}
 
 	private static boolean isSkinSize(int width, int height) {

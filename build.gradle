@@ -49,7 +49,8 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	options.release = 25
+	options.debugOptions.debugLevel = "source,lines"
 }
 
 java {

@@ -1,5 +1,6 @@
 package com.dyeluxe.pirate.subject;
 
+import com.dyeluxe.config.Settings;
 import com.dyeluxe.dye.DyeHeads;
 import com.dyeluxe.effect.BlockBreak;
 import com.dyeluxe.render.HeadAngle;
@@ -31,7 +32,7 @@ final class DyeHeadPicture implements PopupPicture {
 
 	@Override
 	public SoundInstance breakSound() {
-		return SimpleSoundInstance.forUI(SoundEvents.GLASS_BREAK, 1, 1);
+		return SimpleSoundInstance.forUI(SoundEvents.GLASS_BREAK, 1, Settings.animationLoudness());
 	}
 
 	@Override

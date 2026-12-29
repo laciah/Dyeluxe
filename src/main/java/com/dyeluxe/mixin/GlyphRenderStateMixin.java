@@ -16,7 +16,8 @@ abstract class GlyphRenderStateMixin {
 	@Final
 	private TextRenderable renderable;
 
-	@ModifyExpressionValue(method = "textureSetup", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/SamplerCache;getClampToEdge(Lcom/mojang/renderpearl/api/textures/FilterMode;)Lcom/mojang/renderpearl/api/textures/GpuSampler;"))
+	@ModifyExpressionValue(method = "textureSetup", at = @At(value = "INVOKE",
+			target = "Lcom/mojang/blaze3d/systems/SamplerCache;getClampToEdge(Lcom/mojang/renderpearl/api/textures/FilterMode;)Lcom/mojang/renderpearl/api/textures/GpuSampler;"))
 	private GpuSampler dyeluxe$smoothBadges(GpuSampler sharp) {
 		return SmoothPictures.contains(renderable.textureView()) ? SmoothPictures.sampler() : sharp;
 	}

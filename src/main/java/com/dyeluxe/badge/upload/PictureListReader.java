@@ -22,7 +22,7 @@ final class PictureListReader {
 		if (list.size() > MOST_PICTURES) throw new IOException("picture list is too long");
 		Map<String, UploadedPicture> pictures = new HashMap<>();
 		for (Map.Entry<String, JsonElement> entry : list.entrySet()) {
-			UploadedPicture picture = pictureOf(entry.getValue());
+			UploadedPicture picture = sharpestOf(entry.getValue());
 			if (NAME.matcher(entry.getKey()).matches() && picture != null) pictures.put(entry.getKey(), picture);
 		}
 		return Map.copyOf(pictures);
@@ -38,9 +38,14 @@ final class PictureListReader {
 		throw new IOException("picture list is not a list of pictures");
 	}
 
-	private static UploadedPicture pictureOf(JsonElement value) {
+	private static UploadedPicture sharpestOf(JsonElement value) {
 		if (!value.isJsonObject()) return null;
-		JsonObject details = value.getAsJsonObject();
+		UploadedPicture big = pictureOf(value.getAsJsonObject().get("big"));
+		return big != null ? big : pictureOf(value);
+	}
+
+	private static UploadedPicture pictureOf(JsonElement value) {
+		if (!(value instanceof JsonObject details)) return null;
 		if (!(details.get("file") instanceof JsonPrimitive file) || !file.isString()) return null;
 		try {
 			UploadedPicture picture = new UploadedPicture(file.getAsString(), number(details, "width"), number(details, "height"));

@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "com.dyeluxe.mixin.skyblocker",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "DungeonPlayerWidgetMixin",
+    "PlayerElementMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

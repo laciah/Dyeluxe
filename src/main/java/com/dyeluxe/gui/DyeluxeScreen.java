@@ -98,6 +98,7 @@ public final class DyeluxeScreen extends Screen {
 	public void removed() {
 		Minecraft.getInstance().textInputManager().stopTextInput(this);
 		Auras.stopPreview();
+		popup.letGo();
 		super.removed();
 	}
 
@@ -167,6 +168,13 @@ public final class DyeluxeScreen extends Screen {
 		movePointer(event.x(), event.y());
 		boolean known = event.button() == 0 || event.button() == 1;
 		return known && click(event.hasShiftDown()) || super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		movePointer(event.x(), event.y());
+		popup.letGo();
+		return super.mouseReleased(event);
 	}
 
 	private boolean click(boolean select) {

@@ -1,6 +1,7 @@
 package com.dyeluxe.badge.upload;
 
 import com.dyeluxe.Dyeluxe;
+import com.dyeluxe.badge.PictureText;
 import com.dyeluxe.mixin.FontManagerAccessor;
 import com.dyeluxe.mixin.MinecraftAccessor;
 import com.mojang.blaze3d.font.GlyphProvider;
@@ -8,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.font.FontOption;
 import net.minecraft.client.gui.font.FontSet;
 import net.minecraft.client.gui.font.GlyphStitcher;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
@@ -20,11 +22,14 @@ import java.util.concurrent.CompletableFuture;
 final class PictureFont implements AutoCloseable {
 	private static int namesUsed;
 
+	private final Identifier sheet;
 	private final CompletableFuture<PictureProvider> provider;
 	private Identifier name;
+	private Component text;
 	private FontSet font;
 
 	PictureFont(UploadedPicture picture) {
+		sheet = PictureSheet.nameOf(picture);
 		provider = CompletableFuture.supplyAsync(() -> read(picture), Util.backgroundExecutor());
 	}
 
@@ -41,6 +46,7 @@ final class PictureFont implements AutoCloseable {
 		PictureProvider ready = provider.getNow(null);
 		if (ready == null || isInGame()) return;
 		name = Dyeluxe.id("uploaded/" + namesUsed++);
+		text = PictureText.of(PictureProvider.LETTER, name);
 		font = new FontSet(new GlyphStitcher(Minecraft.getInstance().getTextureManager(), name));
 		font.reload(List.of(new GlyphProvider.Conditional(ready, FontOption.Filter.ALWAYS_PASS)), Set.of());
 		gameFonts().put(name, font);
@@ -50,8 +56,8 @@ final class PictureFont implements AutoCloseable {
 		return font != null && gameFonts().get(name) == font;
 	}
 
-	Identifier name() {
-		return name;
+	Component text() {
+		return text;
 	}
 
 	@Override
@@ -60,6 +66,7 @@ final class PictureFont implements AutoCloseable {
 			gameFonts().remove(name);
 			font.close();
 		}
+		Minecraft.getInstance().getTextureManager().release(sheet);
 		provider.thenAccept(read -> {
 			if (read != null) read.close();
 		});

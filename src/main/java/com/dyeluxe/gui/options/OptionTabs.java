@@ -11,9 +11,11 @@ import com.dyeluxe.gui.page.PageScroll;
 import com.dyeluxe.gui.picker.DropPicker;
 import com.dyeluxe.gui.popup.ConfirmBox;
 import com.dyeluxe.gui.popup.OpenPopup;
+import com.dyeluxe.gui.popup.SliderPopup;
 import com.dyeluxe.gui.tab.Tab;
 import com.dyeluxe.gui.widget.HoverHint;
 import com.dyeluxe.gui.widget.SearchField;
+import com.dyeluxe.gui.widget.SliderValue;
 import com.dyeluxe.online.ServerConnection;
 import net.minecraft.network.chat.Component;
 
@@ -42,6 +44,8 @@ public final class OptionTabs {
 		rows = new OptionRows(draw, pointer, clock, accent, popup);
 		hint = new HoverHint(draw, pointer, clock);
 		DropPicker dropPicker = new DropPicker(draw, pointer, clock, accent, popup);
+		SliderPopup volume = new SliderPopup(draw, pointer, clock, accent, popup,
+				new SliderValue(Settings::animationVolume, Settings::setAnimationVolume));
 		ConfirmBox disconnect = new ConfirmBox(draw, pointer, clock, popup,
 				DISCONNECT_QUESTION, "Turn off", "Keep it on", () -> ServerConnection.set(false));
 		OptionCatalogue catalogue = new OptionCatalogue(
@@ -49,7 +53,7 @@ public final class OptionTabs {
 				new AnimationDropdown(AnimationChoice.SLAYERS, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.DUNGEONS, draw, pointer, accent, popup),
 				new AccentDropdown(draw, pointer, accent, popup, accents),
-				dropPicker::open, disconnect::ask);
+				dropPicker::open, volume::open, disconnect::ask);
 		pages = Map.of(
 				Tab.EFFECTS, page(Tab.EFFECTS, catalogue.effects(), new OtherModsWarning("Skyblocker, DyeAddons",
 						Settings::understoodEffects, Settings::understandEffects, draw, pointer, clock)),

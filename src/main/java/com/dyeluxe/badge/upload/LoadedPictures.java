@@ -1,7 +1,6 @@
 package com.dyeluxe.badge.upload;
 
 import com.dyeluxe.badge.Badge;
-import com.dyeluxe.badge.PictureText;
 import net.minecraft.network.chat.Component;
 
 import java.util.Collection;
@@ -34,6 +33,6 @@ public final class LoadedPictures {
 	}
 
 	static Component textOf(UploadedPicture picture) {
-		return PictureText.of(PictureProvider.LETTER, FONTS.get(picture).name());
+		return FONTS.get(picture).text();
 	}
 }

@@ -22,6 +22,7 @@ public final class OpenPopup {
 	}
 
 	public void close() {
+		letGo();
 		closing = current;
 		current = null;
 	}
@@ -34,6 +35,10 @@ public final class OpenPopup {
 	public void click(Pointer pointer, boolean select) {
 		if (current.contains(pointer)) current.click(select);
 		else close();
+	}
+
+	public void letGo() {
+		if (current != null) current.letGo();
 	}
 
 	public boolean scroll(double amount) {

@@ -15,6 +15,8 @@ public interface Popup {
 
 	void keyPressed(KeyEvent event);
 
+	default void letGo() {}
+
 	default boolean drawClosing() {
 		return false;
 	}

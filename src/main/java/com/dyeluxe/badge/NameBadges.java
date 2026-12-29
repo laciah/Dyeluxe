@@ -39,7 +39,11 @@ public final class NameBadges {
 
 	public static Component inTabList(Component entry) {
 		if (!Hypixel.featuresOn()) return entry;
-		for (OnlineBadges.Wearer wearer : ONLINE.now()) {
+		List<OnlineBadges.Wearer> wearers = ONLINE.now();
+		if (wearers.isEmpty()) return entry;
+		String text = entry.getString();
+		for (OnlineBadges.Wearer wearer : wearers) {
+			if (!text.contains(wearer.name()) || !wearer.badge().isReady()) continue;
 			Component withBadge = BadgeText.afterName(entry, wearer.name(), wearer.badge().shown());
 			if (withBadge != entry) return withBadge;
 		}

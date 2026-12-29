@@ -30,7 +30,7 @@ final class BadgeListReader {
 		Set<String> names = new HashSet<>();
 		for (JsonElement value : object(json).asMap().values()) {
 			String name = textOf(value);
-			if (!name.isEmpty() && PictureBadge.byId(name) == null) names.add(name);
+			if (!name.isEmpty()) names.add(name);
 		}
 		return names;
 	}
@@ -55,9 +55,7 @@ final class BadgeListReader {
 
 	private static Badge badgeOf(JsonElement value, Map<String, Badge> uploaded) {
 		if (value.isJsonObject()) return textBadge(value.getAsJsonObject());
-		String name = textOf(value);
-		Badge builtIn = PictureBadge.byId(name);
-		return builtIn == null ? uploaded.get(name) : builtIn;
+		return uploaded.get(textOf(value));
 	}
 
 	private static Badge textBadge(JsonObject badge) {
