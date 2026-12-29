@@ -32,7 +32,7 @@ public final class LoadedPictures {
 		return font != null && font.isInGame();
 	}
 
-	static Component textOf(UploadedPicture picture) {
-		return FONTS.get(picture).text();
+	static Component textOf(UploadedPicture picture, PictureSize size) {
+		return FONTS.get(picture).text(size);
 	}
 }

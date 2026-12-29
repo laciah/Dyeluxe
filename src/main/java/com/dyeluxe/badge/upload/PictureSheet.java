@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.textures.GpuTexture;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 
@@ -19,7 +20,13 @@ final class PictureSheet extends AbstractTexture {
 		return Dyeluxe.id("badge_picture/" + picture.file());
 	}
 
-	PictureSheet(NativeImage picture, Identifier name) {
+	static PictureSheet addToGame(NativeImage picture, Identifier name) {
+		PictureSheet sheet = new PictureSheet(picture, name);
+		Minecraft.getInstance().getTextureManager().register(name, sheet);
+		return sheet;
+	}
+
+	private PictureSheet(NativeImage picture, Identifier name) {
 		NativeImage[] copies = PictureCopies.of(picture, name);
 		GpuDevice device = RenderSystem.getDevice();
 		texture = device.createTexture(name::toString, GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,

@@ -11,6 +11,11 @@ public record UploadedBadge(UploadedPicture picture) implements Badge {
 
 	@Override
 	public Component shown() {
-		return LoadedPictures.textOf(picture);
+		return LoadedPictures.textOf(picture, PictureSize.BESIDE_NAMES);
+	}
+
+	@Override
+	public Component shownInTabList() {
+		return LoadedPictures.textOf(picture, PictureSize.IN_TAB_LIST);
 	}
 }

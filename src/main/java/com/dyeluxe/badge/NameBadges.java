@@ -62,7 +62,7 @@ public final class NameBadges {
 		String text = entry.getString();
 		for (OnlineBadges.Wearer wearer : wearers) {
 			if (!text.contains(wearer.name()) || !wearer.badge().isReady()) continue;
-			Component withBadge = BadgeText.afterName(entry, wearer.name(), wearer.badge().shown());
+			Component withBadge = BadgeText.afterName(entry, wearer.name(), wearer.badge().shownInTabList());
 			if (withBadge != entry) return withBadge;
 		}
 		return entry;
