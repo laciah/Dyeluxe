@@ -23,6 +23,7 @@
   "mixins": [
     "dyeluxe.mixins.json",
     "dyeluxe.skyblocker.mixins.json",
+    "dyeluxe.skyblockpv.mixins.json",
     "dyeluxe.skyhanni.mixins.json"
   ],
   "custom": {

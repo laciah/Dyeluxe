@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "com.dyeluxe.mixin.skyblockpv",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FakePlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
