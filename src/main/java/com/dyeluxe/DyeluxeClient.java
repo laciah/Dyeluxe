@@ -25,6 +25,7 @@ import com.dyeluxe.render.Head3D;
 import com.dyeluxe.render.Item3D;
 import com.dyeluxe.render.Entity3D;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
+import com.dyeluxe.slayer.HiddenItems;
 import com.dyeluxe.slayer.SlayerDrops;
 import com.dyeluxe.totem.TotemPop;
 
@@ -51,6 +52,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		PiratePopup.init();
 		TotemPop.init();
 		SlayerDrops.init();
+		HiddenItems.init();
 		DungeonDrops.init();
 		SkillDrops.init();
 		Head3D.init();

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 final class BossDropdown implements Popup {
-	static final int HEIGHT = 22;
+	private static final int HEIGHT = 22;
 
 	private static final List<SlayerBoss> ALL = List.of(SlayerBoss.values());
 	private static final int CORNER = 4;
@@ -110,8 +110,12 @@ final class BossDropdown implements Popup {
 		return null;
 	}
 
+	boolean hasButtonAt(Pointer at) {
+		return at.in(button);
+	}
+
 	boolean clickButton() {
-		if (!pointer.in(button)) return false;
+		if (!hasButtonAt(pointer)) return false;
 		openPopup.open(this);
 		return true;
 	}

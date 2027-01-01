@@ -11,6 +11,8 @@ public final class SlayerPicker implements DropPicker {
 	private static final int LIST_WIDTH = 205;
 	private static final double MOST_OF_WIDTH = 0.55;
 	private static final int GAP = 8;
+	private static final int TITLE_HEIGHT = 20;
+	private static final int DROPDOWN_ABOVE_LIST = 27;
 
 	private final Painter draw;
 	private final BossDropdown bosses;
@@ -26,14 +28,33 @@ public final class SlayerPicker implements DropPicker {
 	}
 
 	@Override
+	public int titleHeight() {
+		return TITLE_HEIGHT;
+	}
+
+	@Override
+	public int titleRoom(int width) {
+		return listWidth(width);
+	}
+
+	@Override
+	public boolean hasButtonAt(Pointer pointer) {
+		return bosses.hasButtonAt(pointer);
+	}
+
+	private int listWidth(int width) {
+		return (int) Math.min(draw.pixels(LIST_WIDTH), width * MOST_OF_WIDTH);
+	}
+
+	@Override
 	public void draw(HitBox area, double brightness, boolean canHover, boolean isCurrentPage) {
 		box.show(bosses.chosen().drops());
-		int width = area.right() - area.left();
-		int boxRight = area.left() + (int) Math.min(draw.pixels(LIST_WIDTH), width * MOST_OF_WIDTH);
-		view.draw(bosses.chosen(), boxRight + draw.pixels(GAP), area.top(), area.right(), area.bottom());
-		boxArea.set(area.left(), area.top() + draw.pixels(BossDropdown.HEIGHT + GAP), boxRight, area.bottom());
+		int boxRight = area.left() + listWidth(area.right() - area.left());
+		int viewLeft = boxRight + draw.pixels(GAP);
+		view.draw(bosses.chosen(), viewLeft, area.top(), area.right(), area.bottom());
+		boxArea.set(area.left(), area.top(), boxRight, area.bottom());
 		box.draw(boxArea, brightness, canHover, isCurrentPage);
-		bosses.drawButton(area.left(), area.top(), boxRight, canHover);
+		bosses.drawButton(viewLeft, area.top() - draw.pixels(DROPDOWN_ABOVE_LIST), area.right(), canHover);
 	}
 
 	@Override

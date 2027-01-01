@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import java.util.function.BooleanSupplier;
 
 final class PickerSection {
-	private static final int TITLE_HEIGHT = 16;
 	private static final int SMALLEST_HEIGHT = 150;
 	private static final int NARROWEST_BESIDE = 200;
 	private static final Label TITLE = new Label("Choose Your Drop Animations");
@@ -73,14 +72,14 @@ final class PickerSection {
 
 	void draw(int left, int right, int top, int height, boolean isCurrentPage) {
 		shown = true;
-		int insideTop = top + draw.pixels(TITLE_HEIGHT);
+		int insideTop = top + draw.pixels(picker.titleHeight());
 		whole.set(left, top, right, top + height);
 		inside.set(left, insideTop, right, top + height);
 		double awake = wakingUp.follow(usable(), isCurrentPage, clock.seconds());
 		double before = draw.fade();
 		double brightness = OptionRows.GREYED_OUT + (1 - OptionRows.GREYED_OUT) * awake;
 		draw.setFade(before * brightness);
-		draw.text(TITLE, left, top, accent.title(), true);
+		draw.text(TITLE.fitted(draw, picker.titleRoom(right - left)), left, top, accent.title(), true);
 		boolean inView = pointer.between(draw.window().pageTop(), draw.window().pageBottom());
 		boolean canHover = isCurrentPage && inView && usable() && !popup.any();
 		if (InWorld.now()) picker.draw(inside, brightness, canHover, isCurrentPage);
@@ -88,15 +87,19 @@ final class PickerSection {
 		draw.setFade(before);
 	}
 
+	private boolean onPicker() {
+		return pointer.in(inside) || picker.hasButtonAt(pointer);
+	}
+
 	Component hint() {
 		if (!shown || !pointer.in(whole)) return null;
 		if (!animated.getAsBoolean()) return NEEDS_ANIMATION;
 		if (!InWorld.now()) return NEEDS_WORLD;
-		return pointer.in(inside) ? null : description;
+		return onPicker() ? null : description;
 	}
 
 	boolean click() {
-		if (!shown || !usable() || !pointer.in(inside)) return false;
+		if (!shown || !usable() || !onPicker()) return false;
 		picker.click();
 		return true;
 	}

@@ -57,6 +57,7 @@ public final class Settings {
 	private static final SavedValue<Boolean> SLAYER_NAMES = offForNewPlayers("slayerNames");
 	private static final SavedValue<Boolean> SLAYER_HELMET = offForNewPlayers("slayerHelmet");
 	private static final SavedValue<Boolean> SLAYER_HIDE_MESSAGE = off("slayerHideMessage");
+	private static final SavedValue<Boolean> SLAYER_HIDE_ITEMS = off("slayerHideItems");
 	private static final SavedValue<Set<String>> SLAYER_DROPS_OFF = add(
 			new SavedValue<>("slayerDropsOff", Set.of(), Set.of(), Settings::readNames, names -> String.join(",", names)));
 	private static final SavedValue<Animation> DUNGEON_ANIMATION = noAnimation("dungeonDrops");
@@ -156,6 +157,9 @@ public final class Settings {
 
 	public static boolean slayerHideMessage() { return SLAYER_HIDE_MESSAGE.get(); }
 	public static void setSlayerHideMessage(boolean on) { change(SLAYER_HIDE_MESSAGE, on); }
+
+	public static boolean slayerHideItems() { return SLAYER_HIDE_ITEMS.get(); }
+	public static void setSlayerHideItems(boolean on) { change(SLAYER_HIDE_ITEMS, on); }
 
 	public static boolean slayerDropAnimated(String drop) { return !SLAYER_DROPS_OFF.get().contains(drop); }
 	public static void setSlayerDropsAnimated(Collection<String> drops, boolean on) { switchDrops(SLAYER_DROPS_OFF, drops, on); }

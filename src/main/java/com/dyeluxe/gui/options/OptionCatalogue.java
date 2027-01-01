@@ -86,7 +86,9 @@ final class OptionCatalogue {
 						new SwitchOption("Hide Drop Message",
 								"Holds your slayer drop message until the pirate token animation shows the drop, then puts it in chat.",
 								Settings::slayerHideMessage, Settings::setSlayerHideMessage)
-								.greyedOutUnless(Settings::slayersUsePirateToken, NEEDS_PIRATE)));
+								.greyedOutUnless(Settings::slayersUsePirateToken, NEEDS_PIRATE),
+						new SwitchOption("Hide Dropped Items", "Hides the items your slayer boss drops for 3 seconds.",
+								Settings::slayerHideItems, Settings::setSlayerHideItems)));
 	}
 
 	List<OptionGroup> dungeons() {
