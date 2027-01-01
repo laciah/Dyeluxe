@@ -10,7 +10,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -38,14 +37,6 @@ public final class BigItem3D {
 		Minecraft client = Minecraft.getInstance();
 		TrackingItemStackRenderState item = new TrackingItemStackRenderState();
 		client.getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.GUI, client.level, null, 0);
-		return item;
-	}
-
-	public static TrackingItemStackRenderState lookWithoutWorld(Identifier model) {
-		Minecraft client = Minecraft.getInstance();
-		TrackingItemStackRenderState item = new TrackingItemStackRenderState();
-		client.getModelManager().getItemModel(model).update(item, ItemStack.EMPTY, client.getItemModelResolver(),
-				ItemDisplayContext.GUI, client.level, null, 0);
 		return item;
 	}
 

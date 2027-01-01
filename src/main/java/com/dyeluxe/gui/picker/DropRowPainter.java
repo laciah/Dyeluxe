@@ -28,7 +28,7 @@ final class DropRowPainter {
 	void draw(DropRow row, HitBox area, boolean hovered, boolean isCurrentPage) {
 		double glow = row.glow.follow(hovered, isCurrentPage, clock.seconds());
 		if (glow > 0) {
-			int colour = ColourMix.mix(Palette.TILE, Palette.ROW_HOVER, glow);
+			int colour = ColourMix.mix(Palette.PILL, Palette.PILL_HOVER, glow);
 			draw.round(area.left(), area.top(), area.right(), area.bottom(), draw.pixels(CORNER), colour);
 		}
 		double on = row.motion.follow(row.drop.animated(), isCurrentPage, clock.seconds());

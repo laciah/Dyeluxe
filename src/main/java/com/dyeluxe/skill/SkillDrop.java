@@ -1,4 +1,4 @@
-package com.dyeluxe.other;
+package com.dyeluxe.skill;
 
 import com.dyeluxe.item.DropItem;
 import com.dyeluxe.rare.DropPopup;
@@ -9,17 +9,18 @@ import net.minecraft.client.resources.SkinManager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import static com.dyeluxe.other.OtherDropKind.DIANA;
-import static com.dyeluxe.other.OtherDropKind.FISHING;
+import static com.dyeluxe.skill.Skill.COMBAT;
+import static com.dyeluxe.skill.Skill.FISHING;
 import static com.dyeluxe.rare.DropPopup.CHOSEN;
 import static com.dyeluxe.rare.DropPopup.SPRITE_GIZMO;
 import static net.minecraft.ChatFormatting.BLUE;
 import static net.minecraft.ChatFormatting.DARK_PURPLE;
 import static net.minecraft.ChatFormatting.GOLD;
 import static net.minecraft.ChatFormatting.LIGHT_PURPLE;
+import static net.minecraft.ChatFormatting.RED;
 import static net.minecraft.ChatFormatting.WHITE;
 
-public enum OtherDrop implements PickableDrop {
+public enum SkillDrop implements PickableDrop {
 	SCUTTLER_SHELL(FISHING, CHOSEN, "Scuttler Shell", LIGHT_PURPLE, DropItem.head("74c4857e7a1996825ce8ad3658b7188800d1bbc212fa2257c75530759dc687eb")),
 	TITANOBOA_SHED(FISHING, CHOSEN, "Titanoboa Shed", GOLD,
 			DropItem.fromHypixelsPack("fishing/misc/titanboa_shed").withoutPack(() -> Items.TURTLE_SCUTE)),
@@ -46,32 +47,34 @@ public enum OtherDrop implements PickableDrop {
 	FLYING_FISH_PET(FISHING, SPRITE_GIZMO, "Flying Fish Pet", WHITE,
 			DropItem.head("b8b1bc70136d620a822d08dfc2b04abe927e1c432b256139624b00c7bf4d3c1e"), ChatWording.pet("Flying Fish")),
 
-	SHIMMERING_WOOL(DIANA, CHOSEN, "Shimmering Wool", GOLD, DropItem.plain(() -> Items.WOOL.yellow()).shiny()),
-	BRAIDED_GRIFFIN_FEATHER(DIANA, CHOSEN, "Braided Griffin Feather", DARK_PURPLE,
+	PHOENIX_PET(COMBAT, CHOSEN, "Phoenix Pet", RED,
+			DropItem.head("23aaf7b1a778949696cb99d4f04ad1aa518ceee256c72e5ed65bfa5c2d88d9e"), ChatWording.pet("Phoenix")),
+	SHIMMERING_WOOL(COMBAT, CHOSEN, "Shimmering Wool", GOLD, DropItem.plain(() -> Items.WOOL.yellow()).shiny()),
+	BRAIDED_GRIFFIN_FEATHER(COMBAT, CHOSEN, "Braided Griffin Feather", DARK_PURPLE,
 			DropItem.plain(() -> Items.STRING).shiny(), ChatWording.dugOut("Braided Griffin Feather")),
-	MANTI_CORE(DIANA, SPRITE_GIZMO, "Manti-core", GOLD, DropItem.head("d4f1eb29bf8314703394c624c5832e0dfbce8fa6c25870205d67d96ed743bf90")),
-	FATEFUL_STINGER(DIANA, SPRITE_GIZMO, "Fateful Stinger", GOLD, DropItem.head("4e2c26ad88fdd10381284650770d9b59d3688a52868b3bcc7762f88a34303de8").shiny()),
-	DAEDALUS_STICK(DIANA, SPRITE_GIZMO, "Daedalus Stick", GOLD, DropItem.plain(() -> Items.STICK).shiny()),
-	MINOS_RELIC(DIANA, SPRITE_GIZMO, "Minos Relic", DARK_PURPLE, DropItem.head("40b4648cbd817c7b5fc654c9c054e360d81bbfe1a00f214657a174e3e0d07d21")),
-	BRAIN_FOOD(DIANA, SPRITE_GIZMO, "Brain Food", DARK_PURPLE, DropItem.head("867e27a256cdb7b741dbfe8419f5f3d89bdfbd52a1b3f0fdb9c95edeeafc1f3f")),
-	LOOTING_VII(DIANA, SPRITE_GIZMO, "Looting VII", DARK_PURPLE, DropItem.book(), ChatWording.book("Looting", "VII", 7)),
-	CHIMERA_I(DIANA, SPRITE_GIZMO, "Chimera I", LIGHT_PURPLE, DropItem.book(), ChatWording.book("Chimera", "I", 1));
+	MANTI_CORE(COMBAT, SPRITE_GIZMO, "Manti-core", GOLD, DropItem.head("d4f1eb29bf8314703394c624c5832e0dfbce8fa6c25870205d67d96ed743bf90")),
+	FATEFUL_STINGER(COMBAT, SPRITE_GIZMO, "Fateful Stinger", GOLD, DropItem.head("4e2c26ad88fdd10381284650770d9b59d3688a52868b3bcc7762f88a34303de8").shiny()),
+	DAEDALUS_STICK(COMBAT, SPRITE_GIZMO, "Daedalus Stick", GOLD, DropItem.plain(() -> Items.STICK).shiny()),
+	MINOS_RELIC(COMBAT, SPRITE_GIZMO, "Minos Relic", DARK_PURPLE, DropItem.head("40b4648cbd817c7b5fc654c9c054e360d81bbfe1a00f214657a174e3e0d07d21")),
+	BRAIN_FOOD(COMBAT, SPRITE_GIZMO, "Brain Food", DARK_PURPLE, DropItem.head("867e27a256cdb7b741dbfe8419f5f3d89bdfbd52a1b3f0fdb9c95edeeafc1f3f")),
+	LOOTING_VII(COMBAT, SPRITE_GIZMO, "Looting VII", DARK_PURPLE, DropItem.book(), ChatWording.book("Looting", "VII", 7)),
+	CHIMERA_I(COMBAT, SPRITE_GIZMO, "Chimera I", LIGHT_PURPLE, DropItem.book(), ChatWording.book("Chimera", "I", 1));
 
-	private static final String PET = " Pet";
+	static final String PET = " Pet";
 
-	private final OtherDropKind kind;
+	private final Skill skill;
 	private final DropPopup popup;
 	private final String label;
 	private final ChatFormatting colour;
 	private final DropItem item;
 	private final ChatWording wording;
 
-	OtherDrop(OtherDropKind kind, DropPopup popup, String label, ChatFormatting colour, DropItem item) {
-		this(kind, popup, label, colour, item, ChatWording.item(label));
+	SkillDrop(Skill skill, DropPopup popup, String label, ChatFormatting colour, DropItem item) {
+		this(skill, popup, label, colour, item, ChatWording.item(label));
 	}
 
-	OtherDrop(OtherDropKind kind, DropPopup popup, String label, ChatFormatting colour, DropItem item, ChatWording wording) {
-		this.kind = kind;
+	SkillDrop(Skill skill, DropPopup popup, String label, ChatFormatting colour, DropItem item, ChatWording wording) {
+		this.skill = skill;
 		this.popup = popup;
 		this.label = label;
 		this.colour = colour;
@@ -79,8 +82,8 @@ public enum OtherDrop implements PickableDrop {
 		this.wording = wording;
 	}
 
-	OtherDropKind kind() {
-		return kind;
+	public Skill skill() {
+		return skill;
 	}
 
 	ChatWording wording() {
@@ -104,7 +107,7 @@ public enum OtherDrop implements PickableDrop {
 
 	@Override
 	public DropSwitches switches() {
-		return DropSwitches.OTHERS;
+		return DropSwitches.SKILLS;
 	}
 
 	public boolean isBook() {
@@ -124,8 +127,8 @@ public enum OtherDrop implements PickableDrop {
 		item.warmHead(name(), skins);
 	}
 
-	static OtherDrop named(String shown) {
-		for (OtherDrop drop : values()) {
+	static SkillDrop named(String shown) {
+		for (SkillDrop drop : values()) {
 			if (drop.label.equals(shown) || drop.isPet() && drop.label.equals(shown + PET)) return drop;
 		}
 		return null;

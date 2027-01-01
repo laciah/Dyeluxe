@@ -18,7 +18,8 @@ import java.util.function.BooleanSupplier;
 final class PickerSection {
 	private static final int TITLE_HEIGHT = 16;
 	private static final int SMALLEST_HEIGHT = 150;
-	private static final Label TITLE = new Label("Choose Your Drops");
+	private static final int NARROWEST_BESIDE = 200;
+	private static final Label TITLE = new Label("Choose Your Drop Animations");
 	private static final Component NEEDS_ANIMATION = Component.literal("Choose a drop animation first.");
 	private static final Component NEEDS_WORLD = Component.literal("Join a world to choose drops.");
 
@@ -28,6 +29,7 @@ final class PickerSection {
 	private final Accent accent;
 	private final OpenPopup popup;
 	private final DropPicker picker;
+	private final boolean besideOptions;
 	private final BooleanSupplier animated;
 	private final Component description;
 	private final SwitchMotion wakingUp = new SwitchMotion();
@@ -36,13 +38,14 @@ final class PickerSection {
 	private boolean shown;
 
 	PickerSection(Painter draw, Pointer pointer, FrameClock clock, Accent accent, OpenPopup popup,
-			DropPicker picker, BooleanSupplier animated, String description) {
+			DropPicker picker, boolean besideOptions, BooleanSupplier animated, String description) {
 		this.draw = draw;
 		this.pointer = pointer;
 		this.clock = clock;
 		this.accent = accent;
 		this.popup = popup;
 		this.picker = picker;
+		this.besideOptions = besideOptions;
 		this.animated = animated;
 		this.description = Component.literal(description);
 	}
@@ -60,6 +63,10 @@ final class PickerSection {
 		shown = false;
 	}
 
+	boolean fitsBeside(int room) {
+		return besideOptions && room >= draw.pixels(NARROWEST_BESIDE);
+	}
+
 	int height(int room) {
 		return Math.max(room, draw.pixels(SMALLEST_HEIGHT));
 	}
@@ -71,11 +78,12 @@ final class PickerSection {
 		inside.set(left, insideTop, right, top + height);
 		double awake = wakingUp.follow(usable(), isCurrentPage, clock.seconds());
 		double before = draw.fade();
-		draw.setFade(before * (OptionRows.GREYED_OUT + (1 - OptionRows.GREYED_OUT) * awake));
+		double brightness = OptionRows.GREYED_OUT + (1 - OptionRows.GREYED_OUT) * awake;
+		draw.setFade(before * brightness);
 		draw.text(TITLE, left, top, accent.title(), true);
 		boolean inView = pointer.between(draw.window().pageTop(), draw.window().pageBottom());
 		boolean canHover = isCurrentPage && inView && usable() && !popup.any();
-		if (InWorld.now()) picker.draw(inside, canHover, isCurrentPage);
+		if (InWorld.now()) picker.draw(inside, brightness, canHover, isCurrentPage);
 		else draw.text(NEEDS_WORLD, left, insideTop, Palette.NAME, true);
 		draw.setFade(before);
 	}

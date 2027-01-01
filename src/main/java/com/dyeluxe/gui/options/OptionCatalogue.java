@@ -2,14 +2,17 @@ package com.dyeluxe.gui.options;
 
 import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.config.Settings;
+import com.dyeluxe.config.SkillSettings;
 import com.dyeluxe.dungeon.chest.CaseOpening;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.gui.draw.Colours;
 import com.dyeluxe.online.ServerConnection;
+import com.dyeluxe.skill.Skill;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Map;
 
 final class OptionCatalogue {
 	private static final int BLACK = 0x000000;
@@ -18,7 +21,7 @@ final class OptionCatalogue {
 	private static final int CHOCOLATE = 0x7B3F00;
 	private static final Component ACCENT_HINT = Component.literal("Choose a dye colour for the menu's accent colour.");
 	private static final String NEEDS_PIRATE = "Choose Pirate Token as the drop animation first.";
-	private static final String NEEDS_ANY_PIRATE = "Choose Pirate Token as a drop animation in Effects, Slayers, Dungeons or Drops first.";
+	private static final String NEEDS_ANY_PIRATE = "Choose Pirate Token as a drop animation in any tab first.";
 	private static final String NEEDS_ANIMATION = "Choose a drop animation first.";
 	private static final String NEEDS_TOTEM = "Only Totem Pop needs this, Pirate Token always shows the name.";
 	private static final String NEEDS_CASE_OPENING = "Turn on Case Opening first.";
@@ -26,7 +29,7 @@ final class OptionCatalogue {
 	private final AnimationDropdown dyeAnimations;
 	private final AnimationDropdown slayerAnimations;
 	private final AnimationDropdown dungeonAnimations;
-	private final AnimationDropdown otherAnimations;
+	private final Map<Skill, AnimationDropdown> skillAnimations;
 	private final AccentDropdown accents;
 	private final Runnable openVolume;
 	private final Runnable askToDisconnect;
@@ -34,12 +37,12 @@ final class OptionCatalogue {
 	private ChatFormatting boughtPurple;
 
 	OptionCatalogue(AnimationDropdown dyeAnimations, AnimationDropdown slayerAnimations,
-			AnimationDropdown dungeonAnimations, AnimationDropdown otherAnimations, AccentDropdown accents,
+			AnimationDropdown dungeonAnimations, Map<Skill, AnimationDropdown> skillAnimations, AccentDropdown accents,
 			Runnable openVolume, Runnable askToDisconnect) {
 		this.dyeAnimations = dyeAnimations;
 		this.slayerAnimations = slayerAnimations;
 		this.dungeonAnimations = dungeonAnimations;
-		this.otherAnimations = otherAnimations;
+		this.skillAnimations = skillAnimations;
 		this.accents = accents;
 		this.openVolume = openVolume;
 		this.askToDisconnect = askToDisconnect;
@@ -49,7 +52,7 @@ final class OptionCatalogue {
 		return List.of(
 				new OptionGroup("Animation", OptionGroup.LEFT,
 						new DropdownOption("Drop Animation", dyeAnimations::hint, dyeAnimations),
-						new SwitchOption("Hide Drop Message", "Holds your dye drop message until the pirate token shows the dye, then puts it in chat.",
+						new SwitchOption("Hide Drop Message", "Holds your dye drop message until the pirate token animation shows the dye, then puts it in chat.",
 								Settings::hideDropMessage, Settings::setHideDropMessage)
 								.greyedOutUnless(() -> Settings.animation() == Settings.Animation.PIRATE, NEEDS_PIRATE),
 						new SwitchOption("High Class Archfiend Helmet",
@@ -74,12 +77,16 @@ final class OptionCatalogue {
 						new SwitchOption("Show Item Name", "Shows the drop title and the item's name above it.",
 								Settings::slayerNames, Settings::setSlayerNames)
 								.greyedOutUnless(Settings::slayersAnimated, NEEDS_ANIMATION)
-								.greyedOutUnless(() -> Settings.slayerAnimation() != Settings.Animation.PIRATE, NEEDS_TOTEM)),
+								.greyedOutUnless(() -> !Settings.slayersUsePirateToken(), NEEDS_TOTEM)),
 				new OptionGroup("Drops", OptionGroup.RIGHT,
 						new SwitchOption("High Class Archfiend Helmet",
 								"Plays a special animation when your helmet doubles or deletes a slayer drop.",
 								Settings::slayerHelmet, Settings::setSlayerHelmet)
-								.greyedOutUnless(Settings::slayersAnimated, NEEDS_ANIMATION)));
+								.greyedOutUnless(Settings::slayersAnimated, NEEDS_ANIMATION),
+						new SwitchOption("Hide Drop Message",
+								"Holds your slayer drop message until the pirate token animation shows the drop, then puts it in chat.",
+								Settings::slayerHideMessage, Settings::setSlayerHideMessage)
+								.greyedOutUnless(Settings::slayersUsePirateToken, NEEDS_PIRATE)));
 	}
 
 	List<OptionGroup> dungeons() {
@@ -102,22 +109,24 @@ final class OptionCatalogue {
 								.greyedOutUnless(Settings::caseOpening, NEEDS_CASE_OPENING)));
 	}
 
-	List<OptionGroup> drops() {
+	List<OptionGroup> skill(Skill skill) {
+		SkillSettings settings = skill.settings();
+		AnimationDropdown animations = skillAnimations.get(skill);
 		return List.of(
 				new OptionGroup("Animation", OptionGroup.LEFT,
-						new DropdownOption("Drop Animation", otherAnimations::hint, otherAnimations),
+						new DropdownOption("Drop Animation", animations::hint, animations),
 						new SwitchOption("Show Item Name", "Shows the drop title and the item's name above it.",
-								Settings::otherNames, Settings::setOtherNames)
-								.greyedOutUnless(Settings::othersAnimated, NEEDS_ANIMATION)
-								.greyedOutUnless(() -> Settings.otherAnimation() != Settings.Animation.PIRATE, NEEDS_TOTEM)),
+								settings::names, settings::setNames)
+								.greyedOutUnless(settings::animated, NEEDS_ANIMATION)
+								.greyedOutUnless(() -> !settings.usesPirateToken(), NEEDS_TOTEM)),
 				new OptionGroup("Drops", OptionGroup.RIGHT,
 						new SwitchOption("High Class Archfiend Helmet",
 								"Plays a special animation when your helmet doubles or deletes one of these drops.",
-								Settings::otherHelmet, Settings::setOtherHelmet)
-								.greyedOutUnless(Settings::othersAnimated, NEEDS_ANIMATION),
+								settings::helmet, settings::setHelmet)
+								.greyedOutUnless(settings::animated, NEEDS_ANIMATION),
 						new SwitchOption("Hide Drop Message", "Holds the drop message until the animation shows your drop, then puts it in chat.",
-								Settings::hideOtherMessage, Settings::setHideOtherMessage)
-								.greyedOutUnless(() -> Settings.otherAnimation() == Settings.Animation.PIRATE, NEEDS_PIRATE)));
+								settings::hideMessage, settings::setHideMessage)
+								.greyedOutUnless(settings::usesPirateToken, NEEDS_PIRATE)));
 	}
 
 	List<OptionGroup> settings() {
@@ -129,7 +138,7 @@ final class OptionCatalogue {
 				new OptionGroup("Servers", OptionGroup.RIGHT,
 						new SwitchOption("Work Outside of SkyBlock", "Lets the features work in singleplayer and on other servers too.",
 								Settings::workOutside, Settings::setWorkOutside),
-						new SwitchOption("Dyeluxe Server", "Downloads the list of who has a badge and shows it next to their name. Sends nothing about you.",
+						new SwitchOption("Dyeluxe Server", "See Dyeluxe cosmetics.",
 								Settings::dyeluxeServer, this::setDyeluxeServer)),
 				new OptionGroup("Sound", OptionGroup.RIGHT,
 						new ButtonOption("Animation Sound Volume", "How loud the Pirate Token and Sprite Gizmo animations are.", "Adjust", openVolume)

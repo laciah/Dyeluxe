@@ -183,6 +183,10 @@ public final class Painter {
 		graphics.fill(left, top, right, bottom, faded(colour));
 	}
 
+	public void gradient(int left, int top, int right, int bottom, int topColour, int bottomColour) {
+		graphics.fillGradient(left, top, right, bottom, faded(topColour), faded(bottomColour));
+	}
+
 	public void round(int left, int top, int right, int bottom, double radius, int colour) {
 		RoundedShapes.fill(graphics, scissor(), left, top, right, bottom, radius, Corners.ALL, faded(colour));
 	}
@@ -197,10 +201,6 @@ public final class Painter {
 
 	public void roundSlice(int left, int top, int right, int bottom, double radius, int sliceLeft, int sliceRight, int colour) {
 		RoundedShapes.fillSlice(graphics, scissor(), left, top, right, bottom, radius, sliceLeft, sliceRight, faded(colour));
-	}
-
-	public void roundTopEdge(int left, int top, int right, int height, int radius, int colour) {
-		RoundedShapes.fillTopEdge(graphics, scissor(), left, top, right, height, radius, faded(colour));
 	}
 
 	public void framed(int left, int top, int right, int bottom, double radius, int edge, int inside) {

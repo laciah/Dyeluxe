@@ -10,6 +10,8 @@ public final class HeadPainter {
 	private static final double HEAD_PIXELS = 8;
 	private static final double CORNER_TO_CORNER_PIXELS = HEAD_PIXELS * Math.sqrt(2);
 	private static final double HEAD_WIDTH = CORNER_TO_CORNER_PIXELS / PIXELS_ACROSS_ITEM_HEAD;
+	private static final double SLOT_PIXELS = 16;
+	private static final double SLOT_DRAWING_ROOM = 1.5;
 
 	public record Spot(double centreX, double centreY, double size, double box) {}
 
@@ -17,6 +19,13 @@ public final class HeadPainter {
 
 	public HeadPainter(Painter draw) {
 		this.draw = draw;
+	}
+
+	public void drawInSlot(Identifier skin, int tint, int left, int top, int slotSize) {
+		double middle = slotSize / 2.0;
+		double size = slotSize * PIXELS_ACROSS_ITEM_HEAD / SLOT_PIXELS;
+		Spot slot = new Spot(left + middle, top + middle, size, slotSize * SLOT_DRAWING_ROOM);
+		draw(skin, tint, slot, 0, draw.clipped());
 	}
 
 	public void draw(Identifier skin, int tint, Spot spot, double turn, ScreenRectangle clip) {

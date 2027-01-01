@@ -48,13 +48,6 @@ final class RoundedShapes {
 		shape.draw(graphics, scissor, CornerTextures.round(corner), colour);
 	}
 
-	static void fillTopEdge(GuiGraphicsExtractor graphics, ScreenRectangle scissor, int left, int top, int right,
-			int height, int corner, int colour) {
-		ShapeBuilder shape = new ShapeBuilder(corner);
-		shape.topEdge(left, top, right, Math.min(height, corner));
-		shape.draw(graphics, scissor, CornerTextures.round(corner), colour);
-	}
-
 	private static void addCornerSlice(ShapeBuilder shape, int cornerLeft, int top, int bottom, int corner,
 			int textureLeft, int sliceLeft, int sliceRight) {
 		int width = sliceRight - sliceLeft;

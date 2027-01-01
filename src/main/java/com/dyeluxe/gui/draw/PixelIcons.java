@@ -26,6 +26,15 @@ public final class PixelIcons {
 			"...#",
 	};
 
+	private static final String[] DOWN = {
+			"#.....#",
+			".#...#.",
+			"..#.#..",
+			"...#...",
+	};
+	public static final int DOWN_WIDTH = DOWN[0].length();
+	public static final int DOWN_HEIGHT = DOWN.length;
+
 	private PixelIcons() {}
 
 	public static void arrow(Painter draw, int iconLeft, int iconTop, boolean up, int colour) {
@@ -43,6 +52,10 @@ public final class PixelIcons {
 
 	public static void back(Painter draw, int iconLeft, int iconTop, int colour) {
 		picture(draw, BACK, iconLeft, iconTop, BACK_ICON_LEFT, BACK_ICON_TOP, colour);
+	}
+
+	public static void down(Painter draw, int iconLeft, int iconTop, int colour) {
+		picture(draw, DOWN, iconLeft, iconTop, 0, 0, colour);
 	}
 
 	public static void colourSquare(Painter draw, int iconLeft, int iconTop, int rgb) {

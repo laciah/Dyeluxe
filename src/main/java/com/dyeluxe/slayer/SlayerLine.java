@@ -34,8 +34,12 @@ public final class SlayerLine {
 		return dropLine == null ? null : dropLine.titleIn(message);
 	}
 
+	public SlayerDrop helmetDrop() {
+		return helmetLine == null ? null : named(helmetLine.item());
+	}
+
 	public HelmetResult helmetResult() {
-		SlayerDrop drop = helmetLine == null ? null : named(helmetLine.item());
+		SlayerDrop drop = helmetDrop();
 		return drop == null ? null : new HelmetResult(drop, helmetLine.doubled());
 	}
 

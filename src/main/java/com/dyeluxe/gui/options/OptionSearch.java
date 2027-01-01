@@ -17,6 +17,10 @@ final class OptionSearch {
 		descriptions = new Component[all.stream().mapToInt(group -> group.options().size()).sum()];
 	}
 
+	List<OptionGroup> all() {
+		return all;
+	}
+
 	List<OptionGroup> matching(String typed) {
 		if (descriptionsChanged() || found == null || !typed.equals(foundFor)) {
 			foundFor = typed;

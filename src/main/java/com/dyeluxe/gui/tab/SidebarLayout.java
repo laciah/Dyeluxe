@@ -11,19 +11,19 @@ final class SidebarLayout {
 	private static final int LABEL_ABOVE_TAB = 12;
 	private static final int GROUP_GAP = 5;
 	private static final int TAB_GAP = 2;
-	private static final int TIGHT_TOP_GAP = 4;
-	private static final int TIGHT_LABEL_ROOM = 12;
-	private static final int TIGHT_LABEL_ABOVE_TAB = 10;
-	private static final int TIGHT_GROUP_GAP = 2;
+	private static final int TIGHT_TOP_GAP = 2;
+	private static final int TIGHT_LABEL_ROOM = 10;
+	private static final int TIGHT_LABEL_ABOVE_TAB = 9;
+	private static final int TIGHT_GROUP_GAP = 1;
 	private static final int TIGHT_TAB_GAP = 1;
 	private static final Spacing NORMAL = new Spacing(TOP_GAP, LABEL_ROOM, LABEL_ABOVE_TAB, GROUP_GAP, TAB_GAP);
 	private static final Spacing TIGHT = new Spacing(
 			TIGHT_TOP_GAP, TIGHT_LABEL_ROOM, TIGHT_LABEL_ABOVE_TAB, TIGHT_GROUP_GAP, TIGHT_TAB_GAP);
-	private static final int TIGHT_BELOW = 242;
-	private static final int TIGHT_ROOM_BESIDES_TABS = 54;
-	private static final int TABS_ABOVE_SETTINGS = 7;
+	private static final int TIGHT_BELOW = 268;
+	private static final int TIGHT_ROOM_BESIDES_TABS = 41;
+	private static final int TABS_ABOVE_SETTINGS = 8;
 	private static final int TAB_HEIGHT = 24;
-	private static final int SMALLEST_TAB_HEIGHT = 16;
+	private static final int SMALLEST_TAB_HEIGHT = 15;
 	private static final int SIDE_GAP = 5;
 	private static final int SETTINGS_BOTTOM = 6;
 	private static final int SETTINGS_ROOM = TAB_HEIGHT + 10;

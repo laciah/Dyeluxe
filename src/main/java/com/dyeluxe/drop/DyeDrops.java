@@ -7,7 +7,7 @@ import com.dyeluxe.config.Settings;
 import com.dyeluxe.dye.DyeCollection;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.hypixel.Hypixel;
-import com.dyeluxe.other.OtherDrops;
+import com.dyeluxe.skill.SkillDrops;
 import com.dyeluxe.pirate.HeldChat;
 import com.dyeluxe.pirate.PiratePopup;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
@@ -26,9 +26,8 @@ public final class DyeDrops {
 	public static boolean onServerMessage(Component message) {
 		if (!Hypixel.featuresOn()) return true;
 		DyeCollection.onMessage(message);
-		SlayerDrops.onMessage(message);
 		DungeonDrops.onMessage(message);
-		if (!OtherDrops.showInChat(message)) return false;
+		if (!SlayerDrops.showInChat(message) || !SkillDrops.showInChat(message)) return false;
 		return showInChat(message, true);
 	}
 

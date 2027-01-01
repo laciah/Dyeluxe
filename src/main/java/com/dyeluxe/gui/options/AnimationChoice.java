@@ -2,7 +2,8 @@ package com.dyeluxe.gui.options;
 
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
-import com.dyeluxe.other.OtherDrops;
+import com.dyeluxe.skill.Skill;
+import com.dyeluxe.skill.SkillDrops;
 import com.dyeluxe.slayer.SlayerDrops;
 import net.minecraft.network.chat.Component;
 
@@ -17,18 +18,20 @@ record AnimationChoice(Supplier<Settings.Animation> chosen, Consumer<Settings.An
 			"Yes, the pirate token animation plays for the dye.",
 			"No animation gets played on dye drop."));
 	static final AnimationChoice SLAYERS = new AnimationChoice(Settings::slayerAnimation, AnimationChoice::setSlayers, hints(
-			"Plays a small totem pop when you get a rare drop from a slayer boss.",
+			"Plays the totem pop animation when you get a rare drop from a slayer boss.",
 			"Plays the pirate token animation when you get a rare drop from a slayer boss.",
 			"No animation gets played on slayer drops."));
 	static final AnimationChoice DUNGEONS = new AnimationChoice(Settings::dungeonAnimation, AnimationChoice::setDungeons, hints(
-			"Plays a small totem pop when you get one of the rarest dungeon drops.",
-			"Plays the pirate token animation when you get one of the rarest dungeon drops.",
+			"Plays the totem pop animation when you get a rare dungeon drop.",
+			"Plays the pirate token animation when you get a rare dungeon drop.",
 			"No animation gets played on dungeon drops."));
 
-	static final AnimationChoice OTHERS = new AnimationChoice(Settings::otherAnimation, AnimationChoice::setOthers, hints(
-			"Plays a small totem pop when you get one of these drops.",
-			"Plays the pirate token animation when you get one of these drops.",
-			"No animation gets played on these drops."));
+	static AnimationChoice of(Skill skill) {
+		return new AnimationChoice(skill.settings()::animation, animation -> set(skill, animation), hints(
+				"Plays the totem pop animation when you get one or more of your selected drops.",
+				"Plays the pirate token animation when you get one or more of your selected drops.",
+				"No animation gets played on these drops."));
+	}
 
 	private static Map<Settings.Animation, Component> hints(String totem, String pirate, String none) {
 		return Map.of(
@@ -47,9 +50,9 @@ record AnimationChoice(Supplier<Settings.Animation> chosen, Consumer<Settings.An
 		if (Settings.dungeonsAnimated()) DungeonDrops.warmHeads();
 	}
 
-	private static void setOthers(Settings.Animation animation) {
-		Settings.setOtherAnimation(animation);
-		if (Settings.othersAnimated()) OtherDrops.warmHeads();
+	private static void set(Skill skill, Settings.Animation animation) {
+		skill.settings().setAnimation(animation);
+		if (skill.settings().animated()) SkillDrops.warmHeads(skill);
 	}
 
 	Settings.Animation now() {

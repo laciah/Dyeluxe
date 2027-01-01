@@ -15,6 +15,8 @@ import java.util.List;
 
 final class OptionsPage implements MenuPage {
 	private static final int COLUMN_GAP = 24;
+	private static final int GAP_BEFORE_PICKER = 16;
+	private static final int PICKER_PAST_RIGHT = 5;
 	private static final int GROUP_GAP = 18;
 	private static final int WARNING_GAP = 14;
 	private static final int SCROLL_STEP = 20;
@@ -60,24 +62,32 @@ final class OptionsPage implements MenuPage {
 		if (isCurrentPage) rows.forgetHovered();
 		groups = options.matching(search.text());
 		int half = (right - left - draw.pixels(COLUMN_GAP)) / 2;
-		boolean single = rows.widest(groups) > half;
-		int columnWidth = single ? right - left : half;
+		int optionsWidth = rows.widest(options.all());
+		int besideLeft = left + optionsWidth + draw.pixels(GAP_BEFORE_PICKER);
+		int besideRight = right + draw.pixels(PICKER_PAST_RIGHT);
+		boolean beside = picker != null && picker.fitsBeside(besideRight - besideLeft);
+		boolean single = beside || rows.widest(groups) > half;
+		int wholeOrHalf = single ? right - left : half;
+		int columnWidth = beside ? optionsWidth : wholeOrHalf;
 		double warned = warning == null ? 0 : warning.follow(isCurrentPage);
 		int warningHeight = warned > 0 ? warning.height(left, right) + draw.pixels(WARNING_GAP) : 0;
 		int above = (int) Math.round(warningHeight * warned);
 		boolean picking = picker != null && picker.matches(search.text());
 		boolean nothingFound = groups.isEmpty() && !picking;
 		int tallestColumn = Math.max(columnHeight(0, single), columnHeight(1, single));
-		int abovePicker = above + tallestColumn + (groups.isEmpty() ? 0 : draw.pixels(GROUP_GAP));
+		int columnsBottom = above + tallestColumn;
+		int belowColumns = columnsBottom + (groups.isEmpty() ? 0 : draw.pixels(GROUP_GAP));
+		int abovePicker = beside ? above : belowColumns;
 		int pickerHeight = picking ? picker.height(height - abovePicker) : 0;
-		int contentHeight = picking ? abovePicker + pickerHeight : above + (nothingFound ? draw.pixels(NO_MATCH_HEIGHT) : tallestColumn);
+		int contentHeight = picking ? Math.max(abovePicker + pickerHeight, columnsBottom)
+				: nothingFound ? above + draw.pixels(NO_MATCH_HEIGHT) : columnsBottom;
 		int contentTop = top - scroll.follow(tab, contentHeight, height, isCurrentPage);
 
 		draw.clip(left - draw.pixels(OptionRows.SIDE_PADDING), top, window.pageRight(), window.pageBottom());
 		if (warned > 0) drawWarning(warned, left, right, contentTop, isCurrentPage);
 		if (nothingFound) draw.text(NONE, left, contentTop + above + draw.pixels(NO_MATCH_TOP), Palette.COUNT, false);
 		else drawColumns(left, right, columnWidth, contentTop + above, single, isCurrentPage);
-		if (picking) drawPicker(left, right, contentTop + abovePicker, pickerHeight, isCurrentPage);
+		if (picking) drawPicker(beside ? besideLeft : left, beside ? besideRight : right, contentTop + abovePicker, pickerHeight, isCurrentPage);
 		else if (picker != null) picker.hide();
 		draw.unclip();
 		if (draw.beginSlideIn(opening.page())) {

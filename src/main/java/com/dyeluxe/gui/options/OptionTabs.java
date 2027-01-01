@@ -9,7 +9,7 @@ import com.dyeluxe.gui.motion.OpeningAnimation;
 import com.dyeluxe.gui.page.ComingSoonPage;
 import com.dyeluxe.gui.page.MenuPage;
 import com.dyeluxe.gui.page.PageScroll;
-import com.dyeluxe.gui.picker.OtherDropPicker;
+import com.dyeluxe.gui.picker.SkillPicker;
 import com.dyeluxe.gui.picker.SlayerPicker;
 import com.dyeluxe.gui.popup.ConfirmBox;
 import com.dyeluxe.gui.popup.OpenPopup;
@@ -19,8 +19,10 @@ import com.dyeluxe.gui.widget.HoverHint;
 import com.dyeluxe.gui.widget.SearchField;
 import com.dyeluxe.gui.widget.SliderValue;
 import com.dyeluxe.online.ServerConnection;
+import com.dyeluxe.skill.Skill;
 import net.minecraft.network.chat.Component;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,19 +51,22 @@ public final class OptionTabs {
 				new SliderValue(Settings::animationVolume, Settings::setAnimationVolume));
 		ConfirmBox disconnect = new ConfirmBox(draw, pointer, clock, popup,
 				DISCONNECT_QUESTION, "Turn off", "Keep it on", () -> ServerConnection.set(false));
+		Map<Skill, AnimationDropdown> skillAnimations = new EnumMap<>(Skill.class);
+		for (Skill skill : Skill.values()) {
+			skillAnimations.put(skill, new AnimationDropdown(AnimationChoice.of(skill), draw, pointer, accent, popup));
+		}
 		OptionCatalogue catalogue = new OptionCatalogue(
 				new AnimationDropdown(AnimationChoice.DYES, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.SLAYERS, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.DUNGEONS, draw, pointer, accent, popup),
-				new AnimationDropdown(AnimationChoice.OTHERS, draw, pointer, accent, popup),
+				skillAnimations,
 				new AccentDropdown(draw, pointer, accent, popup, accents),
 				volume::open, disconnect::ask);
 		PickerSection slayerDrops = new PickerSection(draw, pointer, clock, accent, popup,
-				new SlayerPicker(draw, pointer, clock, accent, popup), Settings::slayersAnimated,
+				new SlayerPicker(draw, pointer, clock, accent, popup), false, Settings::slayersAnimated,
 				"Choose which slayer drops play the animation.");
-		PickerSection otherDrops = new PickerSection(draw, pointer, clock, accent, popup,
-				new OtherDropPicker(draw, pointer, clock, accent), Settings::othersAnimated,
-				"Choose which fishing and Diana drops play the animation.");
+		PickerSection combatDrops = skillDrops(Skill.COMBAT, pointer, clock);
+		PickerSection fishingDrops = skillDrops(Skill.FISHING, pointer, clock);
 		pages = Map.of(
 				Tab.EFFECTS, page(Tab.EFFECTS, catalogue.effects(), null, new OtherModsWarning("Skyblocker, DyeAddons",
 						Settings::understoodEffects, Settings::understandEffects, draw, pointer, clock)),
@@ -69,10 +74,16 @@ public final class OptionTabs {
 						Settings::understoodSlayers, Settings::understandSlayers, draw, pointer, clock)),
 				Tab.DUNGEONS, page(Tab.DUNGEONS, catalogue.dungeons(), null, new OtherModsWarning("Skyblocker, SkyOcean",
 						Settings::understoodDungeons, Settings::understandDungeons, draw, pointer, clock)),
-				Tab.DROPS, page(Tab.DROPS, catalogue.drops(), otherDrops, null),
-				Tab.MINING, new ComingSoonPage(draw, opening),
+				Tab.COMBAT, page(Tab.COMBAT, catalogue.skill(Skill.COMBAT), combatDrops, null),
 				Tab.FARMING, new ComingSoonPage(draw, opening),
+				Tab.FISHING, page(Tab.FISHING, catalogue.skill(Skill.FISHING), fishingDrops, null),
+				Tab.MINING, new ComingSoonPage(draw, opening),
 				Tab.SETTINGS, page(Tab.SETTINGS, catalogue.settings(), null, null));
+	}
+
+	private PickerSection skillDrops(Skill skill, Pointer pointer, FrameClock clock) {
+		return new PickerSection(draw, pointer, clock, accent, popup, new SkillPicker(skill, draw, pointer, clock, accent), true,
+				skill.settings()::animated, "Choose which " + skill.id() + " drops play the animation.");
 	}
 
 	private MenuPage page(Tab tab, List<OptionGroup> groups, PickerSection picker, OtherModsWarning warning) {

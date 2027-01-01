@@ -38,18 +38,8 @@ final class ShapeBuilder {
 	}
 
 	void cornerSlice(int left, int top, int textureX, int textureY, int width) {
-		cornerPiece(left, top, textureX, textureY, width, corner);
-	}
-
-	void topEdge(int left, int top, int right, int height) {
-		cornerPiece(left, top, 0, 0, corner, height);
-		solid(left + corner, top, right - corner, top + height);
-		cornerPiece(right - corner, top, farCorner, 0, corner, height);
-	}
-
-	private void cornerPiece(int left, int top, int textureX, int textureY, int width, int height) {
-		pieces.add(new Piece(left, top, left + width, top + height, textureX / textureSize, textureY / textureSize,
-				(textureX + width) / textureSize, (textureY + height) / textureSize));
+		pieces.add(new Piece(left, top, left + width, top + corner, textureX / textureSize, textureY / textureSize,
+				(textureX + width) / textureSize, (textureY + corner) / textureSize));
 	}
 
 	void solid(int left, int top, int right, int bottom) {

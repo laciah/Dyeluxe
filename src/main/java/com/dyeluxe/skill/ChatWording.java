@@ -1,4 +1,4 @@
-package com.dyeluxe.other;
+package com.dyeluxe.skill;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 record ChatWording(Pattern line) {
 	private static final String TITLE = "^(?<title>(?:(?:VERY |CRAZY )?RARE|INSANE|PET) DROP!) ";
 	private static final String MAGIC_FIND_OR_NOTHING = "(?: \\([^()]+\\))*$";
-	private static final String RARITY = "(?:(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC) )?";
+	static final String RARITY = "(?:(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|(?:VERY )?SPECIAL) )?";
 	private static final String LEVEL = "(?:\\[Lvl \\d+\\] )?";
 
 	private static ChatWording endingInMagicFind(String item) {

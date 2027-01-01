@@ -1,6 +1,6 @@
 package com.dyeluxe.gui.tab;
 
-import com.dyeluxe.gui.draw.ItemIcon;
+import com.dyeluxe.gui.draw.HeadIcon;
 import com.dyeluxe.gui.draw.Painter;
 import com.dyeluxe.gui.draw.Palette;
 import net.minecraft.client.Minecraft;
@@ -20,20 +20,26 @@ final class TabIcons {
 	private static final float HAT_X = 40;
 	private static final float FACE_Y = 8;
 	private static final double FACE_SHARE_OF_ICON = 0.8;
+	private static final String MADDOX_BATPHONE = "9336d7cc95cbf6689f5e8c954294ec8d1efc494a4031325bb427bc81d56a484d";
+	private static final String MORT = "9b56895b9659896ad647f58599238af532d46db9c1b0389b8bbeb70999dab33d";
 
 	private final Painter draw;
 	private final Map<Tab, IconOffset> offsets = new EnumMap<>(Tab.class);
-	private final ItemIcon chest = ItemIcon.withoutWorld(Identifier.withDefaultNamespace("chest"));
+	private final Map<Tab, HeadIcon> heads;
 
 	TabIcons(Painter draw) {
 		this.draw = draw;
+		heads = Map.of(
+				Tab.SLAYERS, new HeadIcon(draw, "Maddox Batphone", MADDOX_BATPHONE),
+				Tab.DUNGEONS, new HeadIcon(draw, "Mort", MORT));
 	}
 
 	void draw(Tab tab, int iconLeft, int iconTop, boolean lit) {
 		int size = draw.pixels(SIZE);
 		int tint = lit ? Palette.WHITE : Palette.ICON_DIM;
-		if (tab == Tab.DROPS) {
-			chest.draw(draw, iconLeft, iconTop, size, tint);
+		HeadIcon head = heads.get(tab);
+		if (head != null) {
+			head.draw(iconLeft, iconTop, size, tint);
 			return;
 		}
 		int colour = draw.faded(tint);

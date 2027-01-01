@@ -8,11 +8,12 @@ import java.util.List;
 public enum Tab {
 	COMPENDIUM(TabGroup.DYES, "Compendium", "item/book"),
 	EFFECTS(TabGroup.DYES, "Effects", "item/nether_star"),
-	SLAYERS(TabGroup.COMBAT, "Slayers", "item/iron_sword"),
-	DUNGEONS(TabGroup.COMBAT, "Dungeons", "item/bow"),
-	DROPS(TabGroup.OTHER, "Drops", null),
-	MINING(TabGroup.OTHER, "Mining", "item/stone_pickaxe"),
-	FARMING(TabGroup.OTHER, "Farming", "item/golden_hoe"),
+	SLAYERS(TabGroup.BOSSES, "Slayers", null),
+	DUNGEONS(TabGroup.BOSSES, "Dungeons", null),
+	COMBAT(TabGroup.SKILLS, "Combat", "item/iron_sword"),
+	FARMING(TabGroup.SKILLS, "Farming", "item/golden_hoe"),
+	FISHING(TabGroup.SKILLS, "Fishing", "item/fishing_rod"),
+	MINING(TabGroup.SKILLS, "Mining", "item/stone_pickaxe"),
 	SETTINGS(null, "Settings", "block/redstone_torch");
 
 	public static final List<Tab> ALL = List.of(values());

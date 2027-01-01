@@ -25,6 +25,7 @@ final class DropList {
 	private final RowLook look;
 	private final int narrowestColumn;
 	private final DropRowPainter painter;
+	private final ListEnds ends;
 	private final Map<PickableDrop, DropRow> rows = new HashMap<>();
 	private final SmoothScroll scroll = new SmoothScroll();
 	private final HitBox view = new HitBox();
@@ -42,6 +43,7 @@ final class DropList {
 		this.look = look;
 		this.narrowestColumn = narrowestColumn;
 		painter = new DropRowPainter(draw, clock, accent, look);
+		ends = new ListEnds(draw, pointer, accent, look);
 	}
 
 	void show(List<? extends PickableDrop> newDrops) {
@@ -50,7 +52,7 @@ final class DropList {
 		scroll.jumpToTop();
 	}
 
-	void draw(int left, int top, int right, int bottom, boolean canHover, boolean isCurrentPage) {
+	void draw(int left, int top, int right, int bottom, double brightness, boolean canHover, boolean isCurrentPage) {
 		view.set(left, top, right, bottom);
 		int padding = draw.pixels(PADDING);
 		int roomAcross = right - left - 2 * padding;
@@ -72,6 +74,7 @@ final class DropList {
 			if (visible) painter.draw(rows.computeIfAbsent(drop, DropRow::new), rowArea, drop == hovered, isCurrentPage);
 		}
 		if (scrollMax > 0) {
+			ends.draw(view, brightness, scroll.pixels(), scrollMax - scroll.pixels());
 			int barRight = right - draw.pixels(SCROLLBAR_GAP);
 			int barTop = top + padding;
 			int barHeight = bottom - top - 2 * padding;
@@ -87,7 +90,7 @@ final class DropList {
 	}
 
 	private PickableDrop underPointer() {
-		if (!pointer.in(view)) return null;
+		if (!pointer.in(view) || onArrow()) return null;
 		for (int index = 0; index < drops.size(); index++) {
 			placeRow(index);
 			if (pointer.in(rowArea)) return drops.get(index);
@@ -95,7 +98,15 @@ final class DropList {
 		return null;
 	}
 
+	private boolean onArrow() {
+		return scrollMax > 0 && ends.onArrow();
+	}
+
 	void click() {
+		if (onArrow()) {
+			scroll.moveBy(draw.pixels(look.height()), scrollMax);
+			return;
+		}
 		PickableDrop drop = underPointer();
 		if (drop != null) PickableDrop.setAnimated(List.of(drop), !drop.animated());
 	}

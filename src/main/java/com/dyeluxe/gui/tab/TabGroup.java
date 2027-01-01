@@ -6,8 +6,8 @@ import java.util.List;
 
 enum TabGroup {
 	DYES("Dyes"),
-	COMBAT("Combat"),
-	OTHER("Other");
+	BOSSES("Bosses"),
+	SKILLS("Skills");
 
 	static final List<TabGroup> ALL = List.of(values());
 

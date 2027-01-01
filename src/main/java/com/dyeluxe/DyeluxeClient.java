@@ -16,7 +16,7 @@ import com.dyeluxe.gui.DyeluxeScreen;
 import com.dyeluxe.hypixel.Hypixel;
 import com.dyeluxe.hypixel.PlayerRank;
 import com.dyeluxe.online.ServerConnection;
-import com.dyeluxe.other.OtherDrops;
+import com.dyeluxe.skill.SkillDrops;
 import com.dyeluxe.pirate.HeldChat;
 import com.dyeluxe.pirate.HeldDropLines;
 import com.dyeluxe.pirate.PiratePopup;
@@ -52,7 +52,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		TotemPop.init();
 		SlayerDrops.init();
 		DungeonDrops.init();
-		OtherDrops.init();
+		SkillDrops.init();
 		Head3D.init();
 		Entity3D.init();
 		Item3D.init();
