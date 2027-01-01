@@ -9,7 +9,7 @@ record BossSpot(Vec3 tag, long goneSince) {
 	private static final double BLOCKS_TO_EACH_SIDE = 2.5;
 	private static final double BLOCKS_BELOW_TAG = 6;
 	private static final double BLOCKS_ABOVE_TAG = 2;
-	private static final long REMEMBERED_FOR = TimeUnit.SECONDS.toNanos(3);
+	private static final long REMEMBERED_FOR = TimeUnit.MILLISECONDS.toNanos(3500);
 
 	static AABB tagsNear(Vec3 item) {
 		return new AABB(item.x - BLOCKS_TO_EACH_SIDE, item.y - BLOCKS_ABOVE_TAG, item.z - BLOCKS_TO_EACH_SIDE,

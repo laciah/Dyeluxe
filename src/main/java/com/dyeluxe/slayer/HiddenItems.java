@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class HiddenItems {
-	private static final int HIDDEN_TICKS = 60;
+	private static final int HIDDEN_TICKS = 70;
 
 	private static final Set<Entity> DROPS = new HashSet<>();
 	private static BossSpot lastBoss;
