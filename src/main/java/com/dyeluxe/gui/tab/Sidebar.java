@@ -19,7 +19,6 @@ public final class Sidebar {
 	private static final int ICON_LEFT = 8;
 	private static final int GAP_AFTER_ICON = 6;
 	private static final int WARNING_RIGHT = 8;
-	private static final int SPLIT_ABOVE_SETTINGS = 4;
 	private static final int SPLIT_SIDE_GAP = 10;
 
 	private final Painter draw;
@@ -90,7 +89,7 @@ public final class Sidebar {
 		int windowLeft = draw.window().left();
 		int left = windowLeft + draw.pixels(SPLIT_SIDE_GAP);
 		int right = windowLeft + draw.pixels(WindowLayout.SIDEBAR_WIDTH - SPLIT_SIDE_GAP);
-		int lineTop = layout.top(Tab.SETTINGS) - draw.pixels(SPLIT_ABOVE_SETTINGS);
+		int lineTop = layout.top(Tab.SETTINGS) - draw.pixels(SidebarLayout.ROOM_BELOW_LINE);
 		draw.fill(left, lineTop, right, lineTop + draw.pixels(1), Palette.SIDEBAR_SPLIT);
 		draw.endSlideIn();
 	}

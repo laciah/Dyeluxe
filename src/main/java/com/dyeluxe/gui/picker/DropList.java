@@ -46,6 +46,14 @@ final class DropList {
 		ends = new ListEnds(draw, pointer, accent, look);
 	}
 
+	boolean showsOther(List<? extends PickableDrop> newDrops) {
+		return !drops.isEmpty() && !drops.equals(newDrops);
+	}
+
+	void clear() {
+		show(List.of());
+	}
+
 	void show(List<? extends PickableDrop> newDrops) {
 		if (newDrops.equals(drops)) return;
 		drops = newDrops;

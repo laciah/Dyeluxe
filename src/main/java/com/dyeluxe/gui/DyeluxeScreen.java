@@ -31,8 +31,6 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public final class DyeluxeScreen extends Screen {
-	private static final int SLIDE = 6;
-
 	private static boolean openNext;
 
 	private final WindowLayout window = new WindowLayout();
@@ -134,22 +132,18 @@ public final class DyeluxeScreen extends Screen {
 		sidebar.draw(tabs.current(), canHover);
 		header.drawSearchAndClose(page().search(), canHover);
 
-		if (!tabs.settled()) drawPage(page(tabs.previous()), tabs.previousShown(), 0, false);
-		double shown = tabs.currentShown();
-		drawPage(page(), shown, (int) Math.round(draw.pixels(SLIDE) * (1 - shown)), true);
+		if (!tabs.settled()) drawPage(page(tabs.previous()), tabs.previousShown(), false);
+		drawPage(page(), tabs.currentShown(), true);
 		tabs.finish();
 
 		popup.draw();
 		page().drawOverlay(canHover && settled());
 	}
 
-	private void drawPage(MenuPage page, double shown, int down, boolean isCurrentPage) {
+	private void drawPage(MenuPage page, double shown, boolean isCurrentPage) {
 		if (!Painter.visible(shown)) return;
 		draw.setFade(shown);
-		draw.graphics().pose().pushMatrix();
-		draw.graphics().pose().translate(0, down);
 		page.draw(isCurrentPage);
-		draw.graphics().pose().popMatrix();
 		draw.setFade(1);
 	}
 

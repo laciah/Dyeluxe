@@ -74,6 +74,7 @@ public final class OptionTabs {
 						Settings::understoodSlayers, Settings::understandSlayers, draw, pointer, clock)),
 				Tab.DUNGEONS, page(Tab.DUNGEONS, catalogue.dungeons(), null, new OtherModsWarning("Skyblocker, SkyOcean",
 						Settings::understoodDungeons, Settings::understandDungeons, draw, pointer, clock)),
+				Tab.KUUDRA, new ComingSoonPage(draw, opening),
 				Tab.COMBAT, page(Tab.COMBAT, catalogue.skill(Skill.COMBAT), combatDrops, null),
 				Tab.FARMING, new ComingSoonPage(draw, opening),
 				Tab.FISHING, page(Tab.FISHING, catalogue.skill(Skill.FISHING), fishingDrops, null),

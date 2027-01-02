@@ -10,6 +10,7 @@ public final class Palette {
 	public static final int SIDEBAR_EDGE = 0xFF1F2125;
 	public static final int SIDEBAR_SPLIT = 0xFF26282C;
 	public static final int ICON_DIM = 0xFF808080;
+	public static final int DARK_ICON_DIM = 0xFFD0D0D0;
 	public static final int TAB_TEXT = 0xFF8A8D95;
 	public static final int TAB_TEXT_HOVER = 0xFFC9CBD1;
 	public static final int TAB_TEXT_CHOSEN = 0xFFE8E8EA;

@@ -24,7 +24,7 @@ public final class SlayerPicker implements DropPicker {
 		this.draw = draw;
 		bosses = new BossDropdown(draw, pointer, accent, openPopup);
 		view = new BossView(draw, pointer, clock);
-		box = new DropBox(draw, pointer, clock, accent, RowLook.SMALL, LIST_WIDTH);
+		box = new DropBox(draw, pointer, clock, accent, RowLook.SMALL, LIST_WIDTH, null);
 	}
 
 	@Override

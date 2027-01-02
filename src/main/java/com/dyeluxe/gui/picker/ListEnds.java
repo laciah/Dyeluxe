@@ -15,6 +15,7 @@ final class ListEnds {
 	private static final int ROOM_AROUND_ARROW = 3;
 	private static final int ARROW_STRIP = 12;
 	private static final int TOP_STRIP = 5;
+	private static final int SCROLL_UNTIL_SOLID = 8;
 
 	private final Painter draw;
 	private final Pointer pointer;
@@ -31,6 +32,7 @@ final class ListEnds {
 
 	void draw(HitBox view, double brightness, int hiddenAbove, int hiddenBelow) {
 		int height = draw.pixels(look.height());
+		double solidAfter = draw.pixels(SCROLL_UNTIL_SOLID);
 		int left = view.left() + draw.pixels(SIDE_GAP);
 		int right = view.right() - draw.pixels(SIDE_GAP);
 		int topStripBottom = view.top() + draw.pixels(TOP_STRIP);
@@ -40,11 +42,11 @@ final class ListEnds {
 		double before = draw.fade();
 		double fullFade = before / brightness;
 
-		draw.setFade(fullFade * Math.min(1, hiddenAbove / (double) height));
+		draw.setFade(fullFade * Math.min(1, hiddenAbove / solidAfter));
 		draw.fill(left, view.top(), right, topStripBottom, background);
 		draw.gradient(left, topStripBottom, right, topStripBottom + height, background, invisible);
 
-		double shownBelow = Math.min(1, hiddenBelow / (double) height);
+		double shownBelow = Math.min(1, hiddenBelow / solidAfter);
 		draw.setFade(fullFade * shownBelow);
 		draw.gradient(left, stripTop - height, right, stripTop, invisible, background);
 		draw.fill(left, stripTop, right, view.bottom(), background);

@@ -6,8 +6,10 @@ import com.dyeluxe.rare.HelmetLine;
 import com.dyeluxe.rare.HelmetResult;
 import net.minecraft.network.chat.Component;
 
+import java.util.List;
+
 public final class SkillDropLine {
-	private static final String TITLE_WORD = "DROP!";
+	private static final List<String> DROP_WORDS = List.of("DROP!", "CATCH!", "dug out");
 	private static final String PET_TITLE = "PET DROP!";
 	private static final int GOLD = 0xFFAA00;
 
@@ -19,7 +21,7 @@ public final class SkillDropLine {
 	public SkillDropLine(Component message, String ownName) {
 		String text = DropText.clean(message);
 		readHelmetResult(text);
-		if (text.contains(TITLE_WORD)) readDrop(message, text);
+		if (DROP_WORDS.stream().anyMatch(text::contains)) readDrop(message, text);
 		else readAnnouncement(text, ownName);
 	}
 
@@ -34,9 +36,13 @@ public final class SkillDropLine {
 			String titleText = candidate.wording().titleIn(text);
 			if (titleText == null) continue;
 			drop = candidate;
-			title = DropTitle.colouredLike(message, TITLE_WORD, titleText, GOLD);
+			title = DropTitle.colouredLike(message, lastWord(titleText), titleText, GOLD);
 			return;
 		}
+	}
+
+	private static String lastWord(String title) {
+		return title.substring(title.lastIndexOf(' ') + 1);
 	}
 
 	private void readAnnouncement(String text, String ownName) {

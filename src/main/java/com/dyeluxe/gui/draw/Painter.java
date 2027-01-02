@@ -126,7 +126,7 @@ public final class Painter {
 
 	public void clipInside(int left, int top, int right, int bottom) {
 		int step = Math.max(1, (int) Math.round(window.guiScale()));
-		clip(left, top, right, bottom - step + 1);
+		clip(left, top + step - 1, right, bottom - step + 1);
 	}
 
 	public ScreenRectangle clipped() {

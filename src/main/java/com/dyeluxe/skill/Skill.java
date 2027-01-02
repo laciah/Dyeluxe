@@ -25,6 +25,10 @@ public enum Skill {
 		return settings;
 	}
 
+	public List<DropGroup> groups() {
+		return Arrays.stream(DropGroup.values()).filter(group -> group.skill() == this).toList();
+	}
+
 	public List<SkillDrop> drops() {
 		return Arrays.stream(SkillDrop.values()).filter(drop -> drop.skill() == this).toList();
 	}

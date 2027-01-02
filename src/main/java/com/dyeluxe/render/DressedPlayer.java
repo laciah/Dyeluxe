@@ -82,7 +82,7 @@ final class DressedPlayer {
 	}
 
 	private static void dress(AvatarRenderState avatar, int rgb) {
-		avatar.headEquipment = leather(Items.LEATHER_HELMET, rgb);
+		avatar.headEquipment = ItemStack.EMPTY;
 		avatar.chestEquipment = leather(Items.LEATHER_CHESTPLATE, rgb);
 		avatar.legsEquipment = leather(Items.LEATHER_LEGGINGS, rgb);
 		avatar.feetEquipment = leather(Items.LEATHER_BOOTS, rgb);

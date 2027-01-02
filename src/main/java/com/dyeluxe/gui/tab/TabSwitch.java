@@ -1,20 +1,15 @@
 package com.dyeluxe.gui.tab;
 
-import com.dyeluxe.render.Easing;
-
-import java.util.concurrent.TimeUnit;
+import com.dyeluxe.gui.motion.Glide;
 
 public final class TabSwitch {
-	private static final long SWITCH_NANOS = TimeUnit.MILLISECONDS.toNanos(275);
-	private static final long OLD_PAGE_FADE_NANOS = TimeUnit.MILLISECONDS.toNanos(125);
-
-	private static final double NEW_PAGE_STARTS_AT = 0.3;
+	private static final int FADE_MILLIS = 120;
 	private static Tab saved = Tab.COMPENDIUM;
 
+	private final Glide fade = new Glide(FADE_MILLIS);
 	private Tab current = saved;
 	private Tab previous;
-	private long start;
-	private long passed;
+	private double shown = 1;
 
 	public Tab current() {
 		return current;
@@ -32,23 +27,22 @@ public final class TabSwitch {
 		previous = current;
 		current = tab;
 		saved = tab;
-		start = System.nanoTime();
+		fade.begin(System.nanoTime());
 	}
 
 	public void tick(long now) {
-		passed = previous == null ? Long.MAX_VALUE : now - start;
+		shown = fade.progress(now);
 	}
 
 	public double previousShown() {
-		return passed < OLD_PAGE_FADE_NANOS ? 1 - passed / (double) OLD_PAGE_FADE_NANOS : 0;
+		return 1 - shown;
 	}
 
 	public double currentShown() {
-		double switched = passed / (double) SWITCH_NANOS;
-		return Easing.easeOut(Easing.clamp((switched - NEW_PAGE_STARTS_AT) / (1 - NEW_PAGE_STARTS_AT)));
+		return shown;
 	}
 
 	public void finish() {
-		if (passed >= SWITCH_NANOS) previous = null;
+		if (shown == 1) previous = null;
 	}
 }

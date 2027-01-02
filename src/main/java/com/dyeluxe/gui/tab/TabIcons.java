@@ -22,6 +22,7 @@ final class TabIcons {
 	private static final double FACE_SHARE_OF_ICON = 0.8;
 	private static final String MADDOX_BATPHONE = "9336d7cc95cbf6689f5e8c954294ec8d1efc494a4031325bb427bc81d56a484d";
 	private static final String MORT = "9b56895b9659896ad647f58599238af532d46db9c1b0389b8bbeb70999dab33d";
+	private static final String MAGMA_CUBE = "38957d5023c937c4c41aa2412d43410bda23cf79a9f6ab36b76fef2d7c429";
 
 	private final Painter draw;
 	private final Map<Tab, IconOffset> offsets = new EnumMap<>(Tab.class);
@@ -31,12 +32,13 @@ final class TabIcons {
 		this.draw = draw;
 		heads = Map.of(
 				Tab.SLAYERS, new HeadIcon(draw, "Maddox Batphone", MADDOX_BATPHONE),
-				Tab.DUNGEONS, new HeadIcon(draw, "Mort", MORT));
+				Tab.DUNGEONS, new HeadIcon(draw, "Mort", MORT),
+				Tab.KUUDRA, new HeadIcon(draw, "Magma Cube", MAGMA_CUBE));
 	}
 
 	void draw(Tab tab, int iconLeft, int iconTop, boolean lit) {
 		int size = draw.pixels(SIZE);
-		int tint = lit ? Palette.WHITE : Palette.ICON_DIM;
+		int tint = lit ? Palette.WHITE : dimmed(tab);
 		HeadIcon head = heads.get(tab);
 		if (head != null) {
 			head.draw(iconLeft, iconTop, size, tint);
@@ -52,6 +54,10 @@ final class TabIcons {
 		int left = iconLeft + draw.pixels(offset.moveX());
 		int top = iconTop + draw.pixels(offset.moveY());
 		draw.graphics().blit(RenderPipelines.GUI_TEXTURED, tab.icon, left, top, 0f, 0f, size, size, SIZE, SIZE, SIZE, SIZE, colour);
+	}
+
+	private static int dimmed(Tab tab) {
+		return tab == Tab.KUUDRA ? Palette.DARK_ICON_DIM : Palette.ICON_DIM;
 	}
 
 	private void drawFace(Identifier skin, int iconLeft, int iconTop, int iconSize, int colour) {

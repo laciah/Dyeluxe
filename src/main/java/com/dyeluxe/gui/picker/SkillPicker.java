@@ -10,17 +10,17 @@ import com.dyeluxe.skill.Skill;
 public final class SkillPicker implements DropPicker {
 	private static final int NARROWEST_COLUMN = 185;
 
-	private final Skill skill;
+	private final GroupTabs groups;
 	private final DropBox box;
 
 	public SkillPicker(Skill skill, Painter draw, Pointer pointer, FrameClock clock, Accent accent) {
-		this.skill = skill;
-		box = new DropBox(draw, pointer, clock, accent, RowLook.BIG, NARROWEST_COLUMN);
+		groups = new GroupTabs(draw, pointer, clock, accent, skill.groups());
+		box = new DropBox(draw, pointer, clock, accent, RowLook.BIG, NARROWEST_COLUMN, groups);
 	}
 
 	@Override
 	public void draw(HitBox area, double brightness, boolean canHover, boolean isCurrentPage) {
-		box.show(skill.drops());
+		box.show(groups.chosen().drops());
 		box.draw(area, brightness, canHover, isCurrentPage);
 	}
 

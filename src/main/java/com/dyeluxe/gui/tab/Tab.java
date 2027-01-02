@@ -10,6 +10,7 @@ public enum Tab {
 	EFFECTS(TabGroup.DYES, "Effects", "item/nether_star"),
 	SLAYERS(TabGroup.BOSSES, "Slayers", null),
 	DUNGEONS(TabGroup.BOSSES, "Dungeons", null),
+	KUUDRA(TabGroup.BOSSES, "Kuudra", null),
 	COMBAT(TabGroup.SKILLS, "Combat", "item/iron_sword"),
 	FARMING(TabGroup.SKILLS, "Farming", "item/golden_hoe"),
 	FISHING(TabGroup.SKILLS, "Fishing", "item/fishing_rod"),

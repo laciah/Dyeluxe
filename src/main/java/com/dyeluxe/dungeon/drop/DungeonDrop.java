@@ -49,6 +49,7 @@ public enum DungeonDrop implements RareDrop {
 	WITHER_CHESTPLATE(DropPopup.SPRITE_GIZMO, "Wither Chestplate", GOLD, Drop.WITHER_CHESTPLATE.item()),
 	AUTO_RECOMBOBULATOR(DropPopup.SPRITE_GIZMO, "Auto Recombobulator", GOLD, Drop.AUTO_RECOMBOBULATOR.item()),
 	MASTER_SKULL_TIER_5(DropPopup.SPRITE_GIZMO, "Master Skull - Tier 5", BLUE, Drop.MASTER_SKULL_TIER_5.item()),
+	MASTER_SKULL_TIER_4(DropPopup.SPRITE_GIZMO, "Master Skull - Tier 4", GREEN, Drop.MASTER_SKULL_TIER_4.item()),
 	THUNDERLORD_VII(DropPopup.SPRITE_GIZMO, "Thunderlord VII", DARK_PURPLE, DropItem.book()),
 	ONE_FOR_ALL_I(DropPopup.SPRITE_GIZMO, "One For All I", LIGHT_PURPLE, DropItem.book()),
 
@@ -56,6 +57,7 @@ public enum DungeonDrop implements RareDrop {
 	NECROMANCER_LORD_CHESTPLATE(DropPopup.SPRITE_GIZMO, "Necromancer Lord Chestplate", GOLD, Drop.NECROMANCER_LORD_CHESTPLATE.item()),
 	NECROMANCER_SWORD(DropPopup.SPRITE_GIZMO, "Necromancer Sword", GOLD, Drop.NECROMANCER_SWORD.item()),
 	SUMMONING_RING(DropPopup.SPRITE_GIZMO, "Summoning Ring", BLUE, Drop.SUMMONING_RING.item()),
+	SOULWEAVER_GLOVES(DropPopup.SPRITE_GIZMO, "Soulweaver Gloves", DARK_PURPLE, Drop.SOULWEAVER_GLOVES.item()),
 
 	LAST_BREATH(DropPopup.SPRITE_GIZMO, "Last Breath", GOLD, Drop.LAST_BREATH.item()),
 	LIVID_DAGGER(DropPopup.SPRITE_GIZMO, "Livid Dagger", GOLD, Drop.LIVID_DAGGER.item()),
