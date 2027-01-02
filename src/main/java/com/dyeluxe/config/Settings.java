@@ -63,12 +63,15 @@ public final class Settings {
 	private static final SavedValue<Animation> DUNGEON_ANIMATION = noAnimation("dungeonDrops");
 	private static final SavedValue<Boolean> DUNGEON_NAMES = off("dungeonNames");
 	private static final SavedValue<Boolean> DUNGEON_HELMET = off("dungeonHelmet");
+	public static final DropSettings KUUDRA = new DropSettings("kuudra");
 	public static final SkillSettings COMBAT = new SkillSettings("combat");
 	public static final SkillSettings FISHING = new SkillSettings("fishing");
 	private static final SavedValue<Set<String>> SKILL_DROPS_OFF = add(
 			new SavedValue<>("skillDropsOff", Set.of(), Set.of(), Settings::readNames, names -> String.join(",", names)));
 	private static final SavedValue<Boolean> CASE_OPENING = off("caseOpening");
 	private static final SavedValue<Boolean> CASE_IN_CROESUS = offForNewPlayers("caseInCroesus");
+	private static final SavedValue<Boolean> KUUDRA_CASE_OPENING = off("kuudraCaseOpening");
+	private static final SavedValue<Boolean> KUUDRA_CASE_IN_VESUVIUS = off("kuudraCaseInVesuvius");
 	private static final SavedValue<Boolean> AURA_OTHERS = offForNewPlayers("auraOthers");
 	private static final SavedValue<Boolean> AUTO_SCREENSHOT = offForNewPlayers("autoScreenshot");
 	private static final SavedValue<Integer> ANIMATION_VOLUME = add(
@@ -183,6 +186,12 @@ public final class Settings {
 	public static boolean caseInCroesus() { return CASE_IN_CROESUS.get(); }
 	public static void setCaseInCroesus(boolean on) { change(CASE_IN_CROESUS, on); }
 
+	public static boolean kuudraCaseOpening() { return KUUDRA_CASE_OPENING.get(); }
+	public static void setKuudraCaseOpening(boolean on) { change(KUUDRA_CASE_OPENING, on); }
+
+	public static boolean kuudraCaseInVesuvius() { return KUUDRA_CASE_IN_VESUVIUS.get(); }
+	public static void setKuudraCaseInVesuvius(boolean on) { change(KUUDRA_CASE_IN_VESUVIUS, on); }
+
 	public static boolean autoScreenshot() { return AUTO_SCREENSHOT.get(); }
 	public static void setAutoScreenshot(boolean on) { change(AUTO_SCREENSHOT, on); }
 
@@ -191,7 +200,7 @@ public final class Settings {
 	public static float animationLoudness() { return animationVolume() / (float) FULL_VOLUME; }
 
 	public static boolean pirateTokenChosen() {
-		return Stream.of(animation(), slayerAnimation(), dungeonAnimation(), COMBAT.animation(), FISHING.animation()).anyMatch(Animation.PIRATE::equals);
+		return Stream.of(animation(), slayerAnimation(), dungeonAnimation(), KUUDRA.animation(), COMBAT.animation(), FISHING.animation()).anyMatch(Animation.PIRATE::equals);
 	}
 
 	public static boolean workOutside() { return WORK_OUTSIDE.get(); }

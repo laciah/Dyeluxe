@@ -12,13 +12,13 @@ final class LootFile {
 
 	private LootFile() {}
 
-	static Map<ChestKind, LootPool> read(String floor, int number) {
+	static Map<ChestKind, LootPool> read(String file, String run) {
 		Map<ChestKind, List<PoolDrop>> drops = new EnumMap<>(ChestKind.class);
 		List<PoolDrop> current = new ArrayList<>();
-		for (String line : ModFile.lines("loot/floor_" + number + ".txt")) {
+		for (String line : ModFile.lines("loot/" + file + ".txt")) {
 			if (line.startsWith(TITLE)) {
 				current = new ArrayList<>();
-				ChestKind kind = kindIn(line, floor);
+				ChestKind kind = kindIn(line, run);
 				if (kind != null) drops.put(kind, current);
 			} else if (!line.isBlank()) {
 				current.add(PoolDrop.read(line));
@@ -29,8 +29,8 @@ final class LootFile {
 		return pools;
 	}
 
-	private static ChestKind kindIn(String title, String floor) {
-		String start = TITLE + floor + " ";
+	private static ChestKind kindIn(String title, String run) {
+		String start = TITLE + run + " ";
 		return title.startsWith(start) ? ChestKind.named(title.substring(start.length())) : null;
 	}
 }

@@ -1,7 +1,9 @@
 package com.dyeluxe.dungeon.loot;
 
 public enum ChestKind {
-	OBSIDIAN("Obsidian"), BEDROCK("Bedrock");
+	OBSIDIAN("Obsidian"), BEDROCK("Bedrock"), PAID("Paid");
+
+	private static final String CHEST = " Chest";
 
 	private final String label;
 
@@ -13,10 +15,15 @@ public enum ChestKind {
 		return label;
 	}
 
+	public boolean isKuudra() {
+		return this == PAID;
+	}
+
 	public static ChestKind named(String text) {
 		String name = text.strip();
+		while (name.endsWith(CHEST)) name = name.substring(0, name.length() - CHEST.length());
 		for (ChestKind kind : values()) {
-			if (name.equals(kind.label) || name.equals(kind.label + " Chest")) return kind;
+			if (name.equals(kind.label)) return kind;
 		}
 		return null;
 	}

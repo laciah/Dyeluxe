@@ -12,10 +12,10 @@ import net.minecraft.world.scores.Scoreboard;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-final class SidebarFloor {
-	private static final Pattern FLOOR = Pattern.compile("The Catacombs \\((\\w+)\\)");
+final class SidebarRun {
+	private static final Pattern RUN = Pattern.compile("(?:The Catacombs|Kuudra's Hollow) \\((\\w+)\\)");
 
-	private SidebarFloor() {}
+	private SidebarRun() {}
 
 	static String shortName() {
 		ClientLevel level = Minecraft.getInstance().level;
@@ -26,8 +26,8 @@ final class SidebarFloor {
 		Objective sidebar = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
 		if (sidebar == null) return null;
 		for (PlayerScoreEntry entry : scoreboard.listPlayerScores(sidebar)) {
-			String floor = floorIn(lineOf(scoreboard, entry));
-			if (floor != null) return floor;
+			String run = runIn(lineOf(scoreboard, entry));
+			if (run != null) return run;
 		}
 		return null;
 	}
@@ -38,8 +38,8 @@ final class SidebarFloor {
 		return ChatText.plain(team.getPlayerPrefix()) + ChatText.plain(team.getPlayerSuffix());
 	}
 
-	static String floorIn(String line) {
-		Matcher floor = FLOOR.matcher(line);
-		return floor.find() ? floor.group(1) : null;
+	static String runIn(String line) {
+		Matcher run = RUN.matcher(line);
+		return run.find() ? run.group(1) : null;
 	}
 }

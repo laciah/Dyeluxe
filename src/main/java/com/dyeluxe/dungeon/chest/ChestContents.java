@@ -3,7 +3,7 @@ package com.dyeluxe.dungeon.chest;
 import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.dungeon.loot.ChestKind;
 import com.dyeluxe.dungeon.loot.Drop;
-import com.dyeluxe.dungeon.loot.Floor;
+import com.dyeluxe.dungeon.loot.ChestRun;
 import com.dyeluxe.dungeon.loot.LootPool;
 import com.dyeluxe.dungeon.loot.PoolDrop;
 import net.minecraft.core.component.DataComponents;
@@ -87,25 +87,25 @@ public record ChestContents(ChestMenu menu) {
 		return best == null ? null : new Winner(found.get(best.drop()), best);
 	}
 
-	public Floor floor(ChestKind kind) {
+	public ChestRun run(ChestKind kind) {
 		for (int slot = LOOT_SLOTS; slot < ALL_SLOTS; slot++) {
 			ItemStack stack = item(slot);
-			if (stack.is(Items.ARROW)) return floorBehind(stack, kind);
+			if (stack.is(Items.ARROW)) return runBehind(stack, kind);
 		}
-		return Floor.withShortName(SidebarFloor.shortName());
+		return ChestRun.withShortName(SidebarRun.shortName());
 	}
 
-	private Floor floorBehind(ItemStack backArrow, ChestKind kind) {
+	private ChestRun runBehind(ItemStack backArrow, ChestKind kind) {
 		for (Component line : backArrow.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()) {
 			String text = ChatText.plain(line);
-			if (text.startsWith(BACK_TO)) return floorOf(text.substring(BACK_TO.length()), kind);
+			if (text.startsWith(BACK_TO)) return runNamed(text.substring(BACK_TO.length()), kind);
 		}
 		return null;
 	}
 
-	private Floor floorOf(String croesusRun, ChestKind kind) {
-		Floor floor = Floor.withCroesusName(croesusRun);
-		if (floor != null || !Floor.isCroesusRun(croesusRun)) return floor;
-		return Floor.behindCutName(croesusRun, CroesusRun.lastClicked(), drops().keySet(), kind);
+	private ChestRun runNamed(String menuName, ChestKind kind) {
+		ChestRun run = ChestRun.withMenuName(menuName);
+		if (run != null || !ChestRun.isRunMenu(menuName)) return run;
+		return ChestRun.behindCutName(menuName, CroesusRun.lastClicked(), drops().keySet(), kind);
 	}
 }

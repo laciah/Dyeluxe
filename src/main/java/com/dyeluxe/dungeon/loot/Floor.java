@@ -1,12 +1,11 @@
 package com.dyeluxe.dungeon.loot;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-public enum Floor {
+public enum Floor implements ChestRun {
 	F1, F2, F3, F4, F5, F6, F7,
 	M1, M2, M3, M4, M5, M6, M7;
 
@@ -15,7 +14,7 @@ public enum Floor {
 	private static final String CROESUS_MASTER_MODE = "Master ";
 	private static final String CROESUS_RUN = "Catacombs - Flo";
 
-	private final Map<ChestKind, LootPool> pools = LootFile.read(name(), number());
+	private final Map<ChestKind, LootPool> pools = LootFile.read("floor_" + number(), name());
 
 	public static void init() {}
 
@@ -27,6 +26,7 @@ public enum Floor {
 		return name().startsWith(MASTER_MODE);
 	}
 
+	@Override
 	public LootPool pool(ChestKind kind) {
 		return pools.get(kind);
 	}
@@ -35,7 +35,8 @@ public enum Floor {
 		return "Floor " + ROMAN.get(number() - 1);
 	}
 
-	public String croesusName() {
+	@Override
+	public String menuName() {
 		return (isMasterMode() ? CROESUS_MASTER_MODE : "") + "Catacombs - " + fullName();
 	}
 
@@ -48,20 +49,15 @@ public enum Floor {
 	}
 
 	public static Floor withCroesusName(String name) {
-		return first(floor -> floor.croesusName().equals(name.strip()));
+		return first(floor -> floor.menuName().equals(name.strip()));
 	}
 
 	public static boolean isCroesusRun(String name) {
 		return name.contains(CROESUS_RUN);
 	}
 
-	public static Floor behindCutName(String croesusRun, Floor lastClicked, Collection<Drop> loot, ChestKind kind) {
-		List<Floor> possible = Stream.of(values())
-				.filter(floor -> floor.isMasterMode() == croesusRun.contains(CROESUS_MASTER_MODE))
-				.filter(floor -> floor.pool(kind) != null && floor.pool(kind).dropsAll(loot))
-				.toList();
-		if (possible.contains(lastClicked)) return lastClicked;
-		return possible.size() == 1 ? possible.getFirst() : null;
+	static boolean isMasterModeRun(String name) {
+		return name.contains(CROESUS_MASTER_MODE);
 	}
 
 	private static Floor first(Predicate<Floor> wanted) {

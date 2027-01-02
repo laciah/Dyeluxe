@@ -11,6 +11,7 @@ import com.dyeluxe.skill.SkillDrops;
 import com.dyeluxe.pirate.HeldChat;
 import com.dyeluxe.pirate.PiratePopup;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
+import com.dyeluxe.kuudra.KuudraDrops;
 import com.dyeluxe.slayer.SlayerDrops;
 import com.dyeluxe.totem.PopMode;
 import com.dyeluxe.totem.TotemPop;
@@ -27,6 +28,7 @@ public final class DyeDrops {
 		if (!Hypixel.featuresOn()) return true;
 		DyeCollection.onMessage(message);
 		DungeonDrops.onMessage(message);
+		KuudraDrops.onMessage(message);
 		if (!SlayerDrops.showInChat(message) || !SkillDrops.showInChat(message)) return false;
 		return showInChat(message, true);
 	}

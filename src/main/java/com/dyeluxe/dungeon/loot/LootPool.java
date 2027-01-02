@@ -2,25 +2,28 @@ package com.dyeluxe.dungeon.loot;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 public final class LootPool {
-	private static final double COMMON_FILLERS = .4;
+	private static final double PLAIN_FILLERS = .4;
+	private static final int FEWEST_PLAIN_FILLERS = 4;
 
 	private final List<PoolDrop> bestFirst;
-	private final List<PoolDrop> commonFillers;
+	private final List<PoolDrop> plainFillers;
 	private final List<PoolDrop> colourfulFillers;
 
 	LootPool(List<PoolDrop> bestFirst) {
 		this.bestFirst = List.copyOf(bestFirst);
-		commonFillers = fillers(true);
-		colourfulFillers = fillers(false);
+		List<PoolDrop> fillers = bestFirst.stream().filter(drop -> !drop.isJackpot()).toList();
+		Set<TileColour> plain = plainColours(fillers);
+		plainFillers = fillers.stream().filter(drop -> plain.contains(drop.tileColour())).toList();
+		colourfulFillers = fillers.stream().filter(drop -> !plain.contains(drop.tileColour())).toList();
 	}
 
-	private List<PoolDrop> fillers(boolean common) {
-		return bestFirst.stream()
-				.filter(drop -> !drop.isJackpot() && common == (drop.rarity() == TileColour.COMMON))
-				.toList();
+	private static Set<TileColour> plainColours(List<PoolDrop> fillers) {
+		long common = fillers.stream().filter(drop -> drop.tileColour() == TileColour.COMMON).count();
+		return common < FEWEST_PLAIN_FILLERS ? Set.of(TileColour.COMMON, TileColour.UNCOMMON) : Set.of(TileColour.COMMON);
 	}
 
 	public List<PoolDrop> bestFirst() {
@@ -28,7 +31,7 @@ public final class LootPool {
 	}
 
 	public PoolDrop randomFiller(RandomGenerator random) {
-		return randomByWeight(random.nextDouble() < COMMON_FILLERS ? commonFillers : colourfulFillers, random);
+		return randomByWeight(random.nextDouble() < PLAIN_FILLERS ? plainFillers : colourfulFillers, random);
 	}
 
 	private static PoolDrop randomByWeight(List<PoolDrop> choices, RandomGenerator random) {

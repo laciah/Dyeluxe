@@ -1,5 +1,6 @@
 package com.dyeluxe.dungeon.drop;
 
+import com.dyeluxe.rare.ChestFind;
 import com.dyeluxe.rare.RareDropLine;
 import net.minecraft.network.chat.Component;
 
@@ -14,7 +15,7 @@ final class MobDrops {
 	private boolean pickUpFollows;
 	private long droppedAt;
 
-	DungeonFind read(Component message, String line, String myName, long now) {
+	ChestFind<DungeonDrop> read(Component message, String line, String myName, long now) {
 		String text = line.strip();
 		RareDropLine rareDrop = RareDropLine.read(text);
 		if (rareDrop != null) {
@@ -22,7 +23,7 @@ final class MobDrops {
 			if (drop == null || !drop.fromMobs()) return null;
 			pickUpFollows = true;
 			droppedAt = now;
-			return new DungeonFind(drop, rareDrop.titleIn(message));
+			return new ChestFind<>(drop, rareDrop.titleIn(message));
 		}
 		Matcher pickedUp = PICKED_UP.matcher(text);
 		if (!pickedUp.matches() || !pickedUp.group("player").equals(myName)) return null;
@@ -30,6 +31,6 @@ final class MobDrops {
 		if (drop == null) return null;
 		boolean alreadyPlayed = pickUpFollows && now - droppedAt <= PICK_UP_FOLLOWS_FOR;
 		pickUpFollows = false;
-		return alreadyPlayed ? null : new DungeonFind(drop, null);
+		return alreadyPlayed ? null : new ChestFind<>(drop, null);
 	}
 }

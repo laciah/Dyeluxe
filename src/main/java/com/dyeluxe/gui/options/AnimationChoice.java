@@ -2,6 +2,7 @@ package com.dyeluxe.gui.options;
 
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
+import com.dyeluxe.kuudra.KuudraDrops;
 import com.dyeluxe.skill.Skill;
 import com.dyeluxe.skill.SkillDrops;
 import com.dyeluxe.slayer.SlayerDrops;
@@ -25,6 +26,10 @@ record AnimationChoice(Supplier<Settings.Animation> chosen, Consumer<Settings.An
 			"Plays the totem pop animation when you get a rare dungeon drop.",
 			"Plays the pirate token animation when you get a rare dungeon drop.",
 			"No animation gets played on dungeon drops."));
+	static final AnimationChoice KUUDRA = new AnimationChoice(Settings.KUUDRA::animation, AnimationChoice::setKuudra, hints(
+			"Plays the totem pop animation when you get a rare Kuudra drop.",
+			"Plays the pirate token animation when you get a rare Kuudra drop.",
+			"No animation gets played on Kuudra drops."));
 
 	static AnimationChoice of(Skill skill) {
 		return new AnimationChoice(skill.settings()::animation, animation -> set(skill, animation), hints(
@@ -48,6 +53,11 @@ record AnimationChoice(Supplier<Settings.Animation> chosen, Consumer<Settings.An
 	private static void setDungeons(Settings.Animation animation) {
 		Settings.setDungeonAnimation(animation);
 		if (Settings.dungeonsAnimated()) DungeonDrops.warmHeads();
+	}
+
+	private static void setKuudra(Settings.Animation animation) {
+		Settings.KUUDRA.setAnimation(animation);
+		if (Settings.KUUDRA.animated()) KuudraDrops.warmHeads();
 	}
 
 	private static void set(Skill skill, Settings.Animation animation) {

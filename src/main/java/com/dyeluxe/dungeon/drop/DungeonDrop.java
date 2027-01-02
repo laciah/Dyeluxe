@@ -140,6 +140,11 @@ public enum DungeonDrop implements RareDrop {
 		return null;
 	}
 
+	static DungeonDrop fromChestNamed(String shown) {
+		DungeonDrop drop = named(shown);
+		return drop == null || drop.fromMobs() ? null : drop;
+	}
+
 	static DungeonDrop named(String shown) {
 		String label = OTHER_NAMES.getOrDefault(shown, shown);
 		for (DungeonDrop drop : values()) {

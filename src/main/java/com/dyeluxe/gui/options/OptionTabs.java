@@ -59,6 +59,7 @@ public final class OptionTabs {
 				new AnimationDropdown(AnimationChoice.DYES, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.SLAYERS, draw, pointer, accent, popup),
 				new AnimationDropdown(AnimationChoice.DUNGEONS, draw, pointer, accent, popup),
+				new AnimationDropdown(AnimationChoice.KUUDRA, draw, pointer, accent, popup),
 				skillAnimations,
 				new AccentDropdown(draw, pointer, accent, popup, accents),
 				volume::open, disconnect::ask);
@@ -74,7 +75,7 @@ public final class OptionTabs {
 						Settings::understoodSlayers, Settings::understandSlayers, draw, pointer, clock)),
 				Tab.DUNGEONS, page(Tab.DUNGEONS, catalogue.dungeons(), null, new OtherModsWarning("Skyblocker, SkyOcean",
 						Settings::understoodDungeons, Settings::understandDungeons, draw, pointer, clock)),
-				Tab.KUUDRA, new ComingSoonPage(draw, opening),
+				Tab.KUUDRA, page(Tab.KUUDRA, catalogue.kuudra(), null, null),
 				Tab.COMBAT, page(Tab.COMBAT, catalogue.skill(Skill.COMBAT), combatDrops, null),
 				Tab.FARMING, new ComingSoonPage(draw, opening),
 				Tab.FISHING, page(Tab.FISHING, catalogue.skill(Skill.FISHING), fishingDrops, null),

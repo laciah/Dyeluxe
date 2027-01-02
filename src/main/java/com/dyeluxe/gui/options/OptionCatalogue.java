@@ -29,6 +29,7 @@ final class OptionCatalogue {
 	private final AnimationDropdown dyeAnimations;
 	private final AnimationDropdown slayerAnimations;
 	private final AnimationDropdown dungeonAnimations;
+	private final AnimationDropdown kuudraAnimations;
 	private final Map<Skill, AnimationDropdown> skillAnimations;
 	private final AccentDropdown accents;
 	private final Runnable openVolume;
@@ -37,11 +38,13 @@ final class OptionCatalogue {
 	private ChatFormatting boughtPurple;
 
 	OptionCatalogue(AnimationDropdown dyeAnimations, AnimationDropdown slayerAnimations,
-			AnimationDropdown dungeonAnimations, Map<Skill, AnimationDropdown> skillAnimations, AccentDropdown accents,
+			AnimationDropdown dungeonAnimations, AnimationDropdown kuudraAnimations,
+			Map<Skill, AnimationDropdown> skillAnimations, AccentDropdown accents,
 			Runnable openVolume, Runnable askToDisconnect) {
 		this.dyeAnimations = dyeAnimations;
 		this.slayerAnimations = slayerAnimations;
 		this.dungeonAnimations = dungeonAnimations;
+		this.kuudraAnimations = kuudraAnimations;
 		this.skillAnimations = skillAnimations;
 		this.accents = accents;
 		this.openVolume = openVolume;
@@ -111,6 +114,26 @@ final class OptionCatalogue {
 								.greyedOutUnless(Settings::caseOpening, NEEDS_CASE_OPENING)));
 	}
 
+	List<OptionGroup> kuudra() {
+		return List.of(
+				new OptionGroup("Animation", OptionGroup.LEFT,
+						new DropdownOption("Drop Animation", kuudraAnimations::hint, kuudraAnimations),
+						new SwitchOption("Show Item Name", "Shows the drop title and the item's name above it.",
+								Settings.KUUDRA::names, Settings.KUUDRA::setNames)
+								.greyedOutUnless(Settings.KUUDRA::animated, NEEDS_ANIMATION)
+								.greyedOutUnless(() -> !Settings.KUUDRA.usesPirateToken(), NEEDS_TOTEM),
+						new SwitchOption("High Class Archfiend Helmet",
+								"Plays a special animation when your helmet doubles or deletes a rare Kuudra drop.",
+								Settings.KUUDRA::helmet, Settings.KUUDRA::setHelmet)
+								.greyedOutUnless(Settings.KUUDRA::animated, NEEDS_ANIMATION)),
+				new OptionGroup("Reward Chests", OptionGroup.RIGHT,
+						new SwitchOption("Case Opening", "Opens Paid Chests from every Kuudra tier like a CS case.",
+								Settings::kuudraCaseOpening, OptionCatalogue::setKuudraCaseOpening),
+						new SwitchOption("Case Opening in Vesuvius", "Opens cases at Vesuvius and Croesus too, and hides what is inside until you open them.",
+								Settings::kuudraCaseInVesuvius, Settings::setKuudraCaseInVesuvius)
+								.greyedOutUnless(Settings::kuudraCaseOpening, NEEDS_CASE_OPENING)));
+	}
+
 	List<OptionGroup> skill(Skill skill) {
 		SkillSettings settings = skill.settings();
 		AnimationDropdown animations = skillAnimations.get(skill);
@@ -154,6 +177,11 @@ final class OptionCatalogue {
 
 	private static void setCaseOpening(boolean on) {
 		Settings.setCaseOpening(on);
+		CaseOpening.getReady();
+	}
+
+	private static void setKuudraCaseOpening(boolean on) {
+		Settings.setKuudraCaseOpening(on);
 		CaseOpening.getReady();
 	}
 

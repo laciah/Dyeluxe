@@ -2,7 +2,7 @@ package com.dyeluxe.dungeon.chest;
 
 import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.dungeon.loot.ChestKind;
-import com.dyeluxe.dungeon.loot.Floor;
+import com.dyeluxe.dungeon.loot.ChestRun;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,9 +15,9 @@ public final class CroesusTooltip {
 	private CroesusTooltip() {}
 
 	public static List<Component> hideLoot(Component screenTitle, ItemStack chest, List<Component> lines) {
-		if (!CaseOpening.onInCroesus() || !chest.is(Items.PLAYER_HEAD)) return lines;
-		if (ChestKind.named(ChatText.plain(chest.getHoverName())) == null) return lines;
-		if (!Floor.isCroesusRun(ChatText.plain(screenTitle))) return lines;
+		ChestKind kind = chest.is(Items.PLAYER_HEAD) ? ChestKind.named(ChatText.plain(chest.getHoverName())) : null;
+		if (kind == null || !CaseOpening.onInCroesus(kind)) return lines;
+		if (!ChestRun.isRunMenu(ChatText.plain(screenTitle))) return lines;
 		return withoutLoot(lines);
 	}
 
