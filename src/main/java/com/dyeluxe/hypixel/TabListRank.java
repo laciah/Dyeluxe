@@ -1,7 +1,7 @@
 package com.dyeluxe.hypixel;
 
 import com.dyeluxe.Dyeluxe;
-import com.dyeluxe.chat.ChatText;
+import com.dyeluxe.chat.ChatNotice;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -45,7 +45,7 @@ public final class TabListRank {
 		}
 		Dyeluxe.LOGGER.info("[Dyeluxe] No rank found after joining");
 		if (PlayerRank.isLearned() || client.player == null) return;
-		ChatText.send(ChatText.prefix().append(Component.literal("Rank not found!")));
+		ChatNotice.WARNING.show("Rank not found!");
 	}
 
 	private static boolean learned() {

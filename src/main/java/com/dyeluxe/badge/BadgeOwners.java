@@ -16,12 +16,13 @@ import java.util.concurrent.TimeUnit;
 public final class BadgeOwners {
 	private static final Duration BETWEEN_DOWNLOADS = Duration.ofMinutes(5);
 	private static final String PICTURE_LIST = "pictures";
+	private static final int TRIES_BEFORE_GIVING_UP = 3;
 	private static final Semaphore WAKE_UP = new Semaphore(0);
 
 	private static volatile Map<UUID, Badge> owners = Map.of();
 	private static Map<String, Badge> uploaded = Map.of();
 	private static int connection;
-	private static boolean lastOneFailed;
+	private static int failuresInARow;
 
 	private BadgeOwners() {}
 
@@ -32,6 +33,10 @@ public final class BadgeOwners {
 	public static void connectionChanged() {
 		forget();
 		WAKE_UP.release();
+	}
+
+	public static synchronized boolean unreachable() {
+		return failuresInARow >= TRIES_BEFORE_GIVING_UP;
 	}
 
 	static Map<UUID, Badge> all() {
@@ -63,14 +68,13 @@ public final class BadgeOwners {
 		try {
 			String list = DyeluxeServer.get(address, longestWait);
 			keep(BadgeListReader.read(list, uploaded), startedOn);
-			lastOneFailed = false;
+			reached();
 			updateUploaded(address.resolve(PICTURE_LIST), BadgeListReader.uploadedNames(list), longestWait);
 			keep(BadgeListReader.read(list, uploaded), startedOn);
 			return true;
 		} catch (IOException | RuntimeException error) {
 			if (!DyeluxeServer.connected()) return true;
-			if (!lastOneFailed) Dyeluxe.LOGGER.warn("[Dyeluxe] Could not reach the badge list, trying again every minute: {}", error.getMessage());
-			lastOneFailed = true;
+			if (failedAgain(startedOn) == 1) Dyeluxe.LOGGER.warn("[Dyeluxe] Could not reach the badge list, trying again every minute: {}", error.getMessage());
 			return false;
 		}
 	}
@@ -91,8 +95,18 @@ public final class BadgeOwners {
 		if (startedOn == connection) owners = downloaded;
 	}
 
+	private static synchronized void reached() {
+		failuresInARow = 0;
+	}
+
+	private static synchronized int failedAgain(int startedOn) {
+		if (startedOn == connection) failuresInARow++;
+		return failuresInARow;
+	}
+
 	private static synchronized void forget() {
 		connection++;
+		failuresInARow = 0;
 		owners = Map.of();
 	}
 }

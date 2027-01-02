@@ -43,7 +43,9 @@ public final class DyeCollection {
 	}
 
 	private static synchronized void switchTo(String profile) {
-		if (profiles.switchTo(profile)) save();
+		if (!profiles.switchTo(profile)) return;
+		save();
+		NewProfileHint.profileChanged(menuRead());
 	}
 
 	public static void onItems(List<ItemStack> items) {

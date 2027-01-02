@@ -12,6 +12,7 @@ import com.dyeluxe.dungeon.roll.RollPipelines;
 import com.dyeluxe.dye.DyeCollection;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.dye.DyeSources;
+import com.dyeluxe.dye.NewProfileHint;
 import com.dyeluxe.gui.DyeluxeScreen;
 import com.dyeluxe.hypixel.Hypixel;
 import com.dyeluxe.hypixel.PlayerRank;
@@ -38,6 +39,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		OldFiles.tidy();
 		Settings.load();
 		DyeCollection.load();
+		NewProfileHint.init();
 		DyeSources.load();
 		DyeLooks.init();
 		Hypixel.init();

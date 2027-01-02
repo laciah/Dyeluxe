@@ -10,11 +10,13 @@ public final class ServerConnection {
 	public static void init() {
 		DyeluxeServer.setConnected(Settings.dyeluxeServer());
 		BadgeOwners.init();
+		ServerNotices.init();
 	}
 
 	public static void set(boolean on) {
 		Settings.setDyeluxeServer(on);
 		DyeluxeServer.setConnected(on);
 		BadgeOwners.connectionChanged();
+		ServerNotices.forget();
 	}
 }

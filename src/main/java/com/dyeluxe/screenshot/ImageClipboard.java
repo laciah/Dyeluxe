@@ -19,7 +19,7 @@ final class ImageClipboard {
 
 	private ImageClipboard() {}
 
-	static void set(String type, byte[] bytes) {
+	static boolean set(String type, byte[] bytes) {
 		if (give == null) createCallbacks();
 		ByteBuffer data = MemoryUtil.memAlloc(bytes.length);
 		data.put(0, bytes);
@@ -28,6 +28,7 @@ final class ImageClipboard {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			boolean copied = SDLClipboard.SDL_SetClipboardData(give, drop, address, stack.pointers(stack.ASCII(type)));
 			if (!copied) Dyeluxe.LOGGER.warn("[Dyeluxe] Could not copy the screenshot: {}", SDLError.SDL_GetError());
+			return copied;
 		}
 	}
 

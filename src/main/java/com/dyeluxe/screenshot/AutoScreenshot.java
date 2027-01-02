@@ -1,6 +1,7 @@
 package com.dyeluxe.screenshot;
 
 import com.dyeluxe.Dyeluxe;
+import com.dyeluxe.chat.ChatNotice;
 import com.dyeluxe.chat.ChatText;
 import com.dyeluxe.config.Settings;
 import com.dyeluxe.dye.DyeLooks;
@@ -41,8 +42,7 @@ public final class AutoScreenshot {
 		try {
 			readFrame(frame, target.width, target.height, dye);
 		} catch (Exception error) {
-			Dyeluxe.LOGGER.error("[Dyeluxe] Auto screenshot failed", error);
-			busy = false;
+			notSaved(error);
 		}
 	}
 
@@ -56,8 +56,7 @@ public final class AutoScreenshot {
 			try (var view = buffer.map(true, false)) {
 				view.data().asIntBuffer().get(0, pixels);
 			} catch (Exception error) {
-				Dyeluxe.LOGGER.error("[Dyeluxe] Auto screenshot: couldn't read the frame", error);
-				busy = false;
+				notSaved(error);
 				return;
 			} finally {
 				buffer.close();
@@ -79,10 +78,16 @@ public final class AutoScreenshot {
 			image.writeToFile(file);
 			Minecraft.getInstance().execute(() -> announce(dye, file));
 		} catch (Exception error) {
-			Dyeluxe.LOGGER.error("[Dyeluxe] Auto screenshot: couldn't save it", error);
+			notSaved(error);
 		} finally {
 			busy = false;
 		}
+	}
+
+	private static void notSaved(Exception error) {
+		busy = false;
+		Dyeluxe.LOGGER.error("[Dyeluxe] Auto screenshot: couldn't save it", error);
+		Minecraft.getInstance().execute(() -> ChatNotice.WARNING.show("Couldn't save the screenshot!"));
 	}
 
 	private static void drawUpright(NativeImage image, int[] pixels, int width, int height) {
@@ -115,7 +120,7 @@ public final class AutoScreenshot {
 	public static boolean copy(File file) {
 		File saved = file.getAbsoluteFile();
 		if (!SAVED.contains(saved)) return false;
-		if (saved.isFile()) Util.ioPool().execute(() -> copyToClipboard(saved));
+		Util.ioPool().execute(() -> copyToClipboard(saved));
 		return true;
 	}
 
@@ -124,9 +129,15 @@ public final class AutoScreenshot {
 			byte[] png = Files.readAllBytes(file.toPath());
 			boolean windows = Util.getPlatform() == Util.OS.WINDOWS;
 			byte[] picture = windows ? Bitmap.fromPng(png) : png;
-			Minecraft.getInstance().execute(() -> ImageClipboard.set(windows ? "image/bmp" : "image/png", picture));
+			Minecraft.getInstance().execute(() -> copied(ImageClipboard.set(windows ? "image/bmp" : "image/png", picture)));
 		} catch (Exception error) {
 			Dyeluxe.LOGGER.error("[Dyeluxe] Auto screenshot: couldn't copy it to the clipboard", error);
+			Minecraft.getInstance().execute(() -> copied(false));
 		}
+	}
+
+	private static void copied(boolean worked) {
+		if (worked) ChatNotice.SUCCESS.show("Screenshot copied!");
+		else ChatNotice.WARNING.show("Couldn't copy the screenshot!");
 	}
 }
