@@ -5,6 +5,7 @@ import com.dyeluxe.badge.NameBadges;
 import com.dyeluxe.command.DyeluxeCommand;
 import com.dyeluxe.config.OldFiles;
 import com.dyeluxe.config.Settings;
+import com.dyeluxe.drop.DropPreview;
 import com.dyeluxe.drop.DyeJingle;
 import com.dyeluxe.drop.DyePurchases;
 import com.dyeluxe.dungeon.chest.CaseOpening;
@@ -49,6 +50,7 @@ public class DyeluxeClient implements ClientModInitializer {
 		Auras.init();
 		DyePurchases.init();
 		DyeJingle.init();
+		DropPreview.init();
 		DyeluxeCommand.init();
 		HeldChat.init();
 		HeldDropLines.init();

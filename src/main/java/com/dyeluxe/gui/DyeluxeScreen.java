@@ -1,6 +1,5 @@
 package com.dyeluxe.gui;
 
-import com.dyeluxe.aura.Auras;
 import com.dyeluxe.gui.compendium.CompendiumPage;
 import com.dyeluxe.gui.draw.Accent;
 import com.dyeluxe.gui.draw.Painter;
@@ -95,7 +94,7 @@ public final class DyeluxeScreen extends Screen {
 	@Override
 	public void removed() {
 		Minecraft.getInstance().textInputManager().stopTextInput(this);
-		Auras.stopPreview();
+		pointer.forget();
 		popup.letGo();
 		super.removed();
 	}

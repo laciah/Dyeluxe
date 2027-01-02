@@ -46,14 +46,19 @@ final class GlassShatter {
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.GLASS_BREAK, 1, 1));
 	}
 
+	boolean isFalling() {
+		return startedAt != 0 && seconds() <= BlockBreak.LIFE;
+	}
+
+	private double seconds() {
+		return (System.nanoTime() - startedAt) / NANOS_PER_SECOND;
+	}
+
 	void draw(GuiGraphicsExtractor graphics, DeltaTracker delta) {
-		long started = startedAt;
-		if (started == 0) return;
-		double seconds = (System.nanoTime() - started) / NANOS_PER_SECOND;
-		if (seconds > BlockBreak.LIFE) return;
+		if (!isFalling()) return;
 		if (pieces == null) pieces = breakBothHeads(graphics);
 		int colour = dye == null ? WHITE : DyeLooks.hexOf(dye);
-		BlockBreak.draw(graphics, pieces, seconds * TICKS_PER_SECOND, DyeHeads.faces(dye), colour, 0);
+		BlockBreak.draw(graphics, pieces, seconds() * TICKS_PER_SECOND, DyeHeads.faces(dye), colour, 0);
 	}
 
 	private List<BlockBreak.BrokenPiece> breakBothHeads(GuiGraphicsExtractor graphics) {

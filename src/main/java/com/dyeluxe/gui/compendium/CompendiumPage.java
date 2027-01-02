@@ -1,6 +1,5 @@
 package com.dyeluxe.gui.compendium;
 
-import com.dyeluxe.aura.Auras;
 import com.dyeluxe.gui.draw.Accent;
 import com.dyeluxe.gui.draw.Painter;
 import com.dyeluxe.gui.layout.Pointer;
@@ -11,6 +10,7 @@ import com.dyeluxe.gui.page.PageScroll;
 import com.dyeluxe.gui.tab.Tab;
 import com.dyeluxe.gui.tab.TabSwitch;
 import com.dyeluxe.gui.widget.DyeSearchText;
+import com.dyeluxe.gui.widget.HoverHint;
 import com.dyeluxe.gui.widget.SearchField;
 import com.dyeluxe.render.Easing;
 
@@ -32,6 +32,7 @@ public final class CompendiumPage implements MenuPage {
 	private final DyeListPage list;
 	private final DyePage page;
 	private final DyeTooltip tooltip;
+	private final HoverHint hint;
 	private String leavingDye;
 	private long turnStart;
 
@@ -49,6 +50,7 @@ public final class CompendiumPage implements MenuPage {
 		list = new DyeListPage(draw, pointer, clock, opening, accent, scroll, filter, dyeSearch, heads);
 		page = new DyePage(draw, pointer, clock, accent, dyeSearch.counts());
 		tooltip = new DyeTooltip(draw, pointer, accent, dyeSearch.counts(), heads);
+		hint = new HoverHint(draw, pointer, clock);
 		if (openDye == null) scroll.jumpToTop(Tab.COMPENDIUM);
 	}
 
@@ -104,6 +106,7 @@ public final class CompendiumPage implements MenuPage {
 
 	@Override
 	public void drawOverlay(boolean canHover) {
+		hint.draw(canHover && turnStart == 0 && openDye != null ? page.hint(openDye) : null);
 		DyeEntry hovered = list.hovered();
 		if (!canHover || turnStart != 0 || hovered == null) return;
 		draw.graphics().nextStratum();
@@ -128,7 +131,7 @@ public final class CompendiumPage implements MenuPage {
 
 	private void clickPage() {
 		if (page.overBack()) back();
-		else if (page.overPlay()) Auras.preview(openDye);
+		else page.clickPreview(openDye);
 	}
 
 	@Override

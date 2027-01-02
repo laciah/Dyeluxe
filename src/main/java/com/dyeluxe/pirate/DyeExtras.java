@@ -5,14 +5,15 @@ import com.dyeluxe.pirate.timeline.PopupClock;
 import com.dyeluxe.screenshot.AutoScreenshot;
 import net.minecraft.client.Minecraft;
 
-final class DyeExtras implements PopupExtras {
+public final class DyeExtras implements PopupExtras {
 	private final String dyeName;
 	private boolean auraPending;
-	private boolean screenshotPending = true;
+	private boolean screenshotPending;
 
-	DyeExtras(String dyeName, boolean aura) {
+	public DyeExtras(String dyeName, boolean aura, boolean screenshot) {
 		this.dyeName = dyeName;
 		auraPending = aura;
+		screenshotPending = screenshot;
 	}
 
 	@Override

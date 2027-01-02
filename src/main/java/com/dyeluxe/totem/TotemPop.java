@@ -44,8 +44,16 @@ public final class TotemPop {
 		SPARKLE.prepare(lootshared);
 		client.player.displayItemActivation(stack);
 		dye = dyeName;
-		SCREENSHOT.takeSoon(dyeName);
 		dyeWaitingForResult = mode == PopMode.NONE ? dyeName : null;
+	}
+
+	public static void takeScreenshotSoon() {
+		SCREENSHOT.takeSoon(dye);
+	}
+
+	public static boolean onScreen() {
+		Minecraft client = Minecraft.getInstance();
+		return client.player != null && client.player.itemActivation().isActive() || GLASS.isFalling();
 	}
 
 	public static void playSmall(Minecraft client, List<SmallItem> items) {

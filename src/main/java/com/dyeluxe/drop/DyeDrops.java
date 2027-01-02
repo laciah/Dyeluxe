@@ -8,6 +8,7 @@ import com.dyeluxe.dye.DyeCollection;
 import com.dyeluxe.dye.DyeLooks;
 import com.dyeluxe.hypixel.Hypixel;
 import com.dyeluxe.skill.SkillDrops;
+import com.dyeluxe.pirate.DyeExtras;
 import com.dyeluxe.pirate.HeldChat;
 import com.dyeluxe.pirate.PiratePopup;
 import com.dyeluxe.dungeon.drop.DungeonDrops;
@@ -136,20 +137,26 @@ public final class DyeDrops {
 		play(dye, PopMode.NONE, false);
 	}
 
-	private static void play(String dye, PopMode result, boolean lootshared) {
-		Minecraft client = Minecraft.getInstance();
-		if (client.isSameThread()) animate(client, dye, result, lootshared);
-		else client.execute(() -> animate(client, dye, result, lootshared));
+	static void preview(String dye, PopMode result) {
+		animate(Minecraft.getInstance(), dye, result, false, false);
 	}
 
-	private static void animate(Minecraft client, String dye, PopMode result, boolean lootshared) {
+	private static void play(String dye, PopMode result, boolean lootshared) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.isSameThread()) animate(client, dye, result, lootshared, true);
+		else client.execute(() -> animate(client, dye, result, lootshared, true));
+	}
+
+	private static void animate(Minecraft client, String dye, PopMode result, boolean lootshared, boolean screenshot) {
 		if (client.player == null) return;
 		switch (Settings.animation()) {
 			case TOTEM -> {
 				TotemPop.play(client, DyeLooks.stack(dye), dye, result, lootshared);
+				if (screenshot) TotemPop.takeScreenshotSoon();
 				startAura(dye);
 			}
-			case PIRATE -> PiratePopup.play(dye, DyeLooks.hexOf(dye), Settings.auraParticles(), result, lootshared);
+			case PIRATE -> PiratePopup.play(dye, DyeLooks.hexOf(dye), result, lootshared,
+					new DyeExtras(dye, Settings.auraParticles(), screenshot));
 			case NONE -> startAura(dye);
 		}
 	}

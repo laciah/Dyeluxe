@@ -26,9 +26,9 @@ public final class PiratePopup {
 		ClientTickEvents.END_CLIENT_TICK.register(PiratePopup::tick);
 	}
 
-	public static void play(String dyeName, int dyeColour, boolean aura, PopMode result, boolean lootshared) {
+	public static void play(String dyeName, int dyeColour, PopMode result, boolean lootshared, DyeExtras extras) {
 		WonItems dye = WonItems.one(PopupSubject.dye(dyeName, dyeColour), result);
-		show = new PopupShow(dye, lootshared, new DyeExtras(dyeName, aura));
+		show = new PopupShow(dye, lootshared, extras);
 		DyeHeads.whenReady(dyeName, () -> {
 			PopupShow current = show;
 			if (current == null || !current.isFor(dyeName)) return;

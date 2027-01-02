@@ -11,18 +11,6 @@ public interface SingleQuadParticleAccessor {
 	@Accessor("sprite")
 	TextureAtlasSprite dyeluxe$sprite();
 
-	@Accessor("rCol")
-	float dyeluxe$red();
-
-	@Accessor("gCol")
-	float dyeluxe$green();
-
-	@Accessor("bCol")
-	float dyeluxe$blue();
-
-	@Accessor("alpha")
-	float dyeluxe$alpha();
-
 	@Accessor("alpha")
 	void dyeluxe$setAlpha(float alpha);
 

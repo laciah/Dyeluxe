@@ -1,8 +1,10 @@
 package com.dyeluxe.gui.layout;
 
 public final class Pointer {
-	private double mouseX = -1;
-	private double mouseY = -1;
+	private static final int NOT_SEEN_YET = -1;
+
+	private double mouseX = NOT_SEEN_YET;
+	private double mouseY = NOT_SEEN_YET;
 
 	public double mouseX() {
 		return mouseX;
@@ -15,6 +17,10 @@ public final class Pointer {
 	public void moveTo(double newX, double newY) {
 		mouseX = newX;
 		mouseY = newY;
+	}
+
+	public void forget() {
+		moveTo(NOT_SEEN_YET, NOT_SEEN_YET);
 	}
 
 	public boolean in(int left, int top, int right, int bottom) {

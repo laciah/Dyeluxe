@@ -1,6 +1,6 @@
 package com.dyeluxe.gui.compendium;
 
-import com.dyeluxe.aura.Auras;
+import com.dyeluxe.dye.Dyes;
 import com.dyeluxe.gui.draw.Accent;
 import com.dyeluxe.gui.draw.Label;
 import com.dyeluxe.gui.draw.Painter;
@@ -11,6 +11,7 @@ import com.dyeluxe.gui.layout.Pointer;
 import com.dyeluxe.gui.layout.WindowLayout;
 import com.dyeluxe.gui.motion.FrameClock;
 import com.dyeluxe.gui.page.InWorld;
+import net.minecraft.network.chat.Component;
 
 final class DyePage {
 	private static final int SMALL_BELOW_WIDTH = 500;
@@ -22,26 +23,21 @@ final class DyePage {
 	private static final int BACK_SIZE = 16;
 	private static final int CORNER_RADIUS = 4;
 	private static final int HEADING_HEIGHT = 14;
-	private static final int PLAY_HEIGHT = 18;
-	private static final int PLAY_TEXT_TOP = 5;
 	private static final int GAP_UNDER_LINE = 12;
 	private static final int GAP_UNDER_HEADING = 9;
-	private static final int PLAY_WIDTH = 130;
 	private static final int SMALL_GAP_UNDER_LINE = 9;
 	private static final int SMALL_GAP_UNDER_HEADING = 6;
-	private static final int SMALL_PLAY_WIDTH = 92;
 
 	private final Painter draw;
 	private final Pointer pointer;
 	private final Accent accent;
 	private final DyeCounts counts;
 	private final OddsText odds;
-	private final AuraPreview preview;
+	private final PlayerPreview player;
+	private final PreviewButtons buttons;
 	private final HitBox back = new HitBox();
-	private final HitBox play = new HitBox();
 	private final Label howToGet = new Label("HOW TO GET");
 	private final Label previewTitle = new Label("PREVIEW");
-	private final Label playText = new Label("Play Aura");
 	private final Label noPreview = new Label("Join a world first");
 
 	DyePage(Painter draw, Pointer pointer, FrameClock clock, Accent accent, DyeCounts counts) {
@@ -50,12 +46,12 @@ final class DyePage {
 		this.accent = accent;
 		this.counts = counts;
 		odds = new OddsText(draw, clock);
-		preview = new AuraPreview(draw, pointer);
+		player = new PlayerPreview(draw, pointer);
+		buttons = new PreviewButtons(draw, pointer);
 	}
 
 	void reset() {
 		odds.jumpToTop();
-		Auras.stopPreview();
 	}
 
 	void draw(DyeEntry dye, boolean isCurrentPage, boolean canHover) {
@@ -78,24 +74,19 @@ final class DyePage {
 		odds.draw(dye.name(), left, oddsTop, oddsRight, bottom, isCurrentPage);
 
 		int previewLeft = oddsRight + gap;
-		int playTop = bottom - draw.pixels(PLAY_HEIGHT);
+		int previewBottom = bottom - draw.pixels(PreviewButtons.HEIGHT);
 		drawHeading(previewTitle, previewLeft, headingTop, right);
 		if (!InWorld.now()) {
 			drawNoPreview(previewLeft, headingBottom, right, bottom);
 			return;
 		}
-		preview.draw(dye, previewLeft, lineTop + 1, right, bottom, headingBottom, playTop - headingBottom, isCurrentPage);
-		if (Auras.has(dye.name())) {
-			int playWidth = draw.pixels(small ? SMALL_PLAY_WIDTH : PLAY_WIDTH);
-			int playLeft = previewLeft + (right - previewLeft - playWidth) / 2;
-			drawPlayButton(playLeft, playTop, playLeft + playWidth, bottom, canHover);
-		} else {
-			play.clear();
-		}
+		player.draw(dye, previewLeft, lineTop + 1, right, bottom, headingBottom, previewBottom - headingBottom);
+		if (Dyes.displayOnly(dye.name())) buttons.hide();
+		else buttons.draw(dye.name(), previewLeft, right, bottom, canHover);
 	}
 
 	private void drawNoPreview(int left, int top, int right, int bottom) {
-		play.clear();
+		buttons.hide();
 		Label text = noPreview.fitted(draw, right - left);
 		int textLeft = left + (right - left - draw.width(text)) / 2;
 		int textTop = top + (bottom - top - draw.pixels(Painter.TEXT_HEIGHT)) / 2;
@@ -134,14 +125,6 @@ final class DyePage {
 		draw.fill(left, bottom - draw.onePixel(), right, bottom, Palette.SECTION_LINE);
 	}
 
-	private void drawPlayButton(int left, int top, int right, int bottom, boolean canHover) {
-		play.set(left, top, right, bottom);
-		boolean hovered = canHover && pointer.in(play);
-		draw.round(left, top, right, bottom, draw.pixels(CORNER_RADIUS), hovered ? Palette.PLAY_HOVER : Palette.PLAY);
-		int textLeft = left + (right - left - draw.width(playText)) / 2;
-		draw.text(playText, textLeft, top + draw.pixels(PLAY_TEXT_TOP), Palette.NAME, true);
-	}
-
 	void scrollBy(double amount) {
 		odds.scrollBy(amount);
 	}
@@ -150,7 +133,11 @@ final class DyePage {
 		return pointer.in(back);
 	}
 
-	boolean overPlay() {
-		return pointer.in(play);
+	Component hint(String dye) {
+		return buttons.hint(dye);
+	}
+
+	void clickPreview(String dye) {
+		buttons.click(dye);
 	}
 }

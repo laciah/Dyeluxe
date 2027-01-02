@@ -64,11 +64,12 @@ public final class Palette {
 	public static final int NUMBER = 0xFFE8E8EA;
 	public static final int NUMBER_GONE = 0xFF4A4D55;
 	public static final int RULE = 0xFF2C2F35;
-	public static final int PLAY = 0xFF24272C;
-	public static final int PLAY_HOVER = 0xFF30343A;
+	public static final int PREVIEW_BUTTON = 0xFF24272C;
+	public static final int PREVIEW_BUTTON_HOVER = 0xFF30343A;
+	public static final int DOUBLED = 0xFF55FF55;
+	public static final int DELETED = 0xFFFF5555;
 
 	public static final int POPUP_SHADE = 0xAA000000;
-	public static final int POPUP = 0xFF121316;
 	public static final int BOSS_ROOM = 0xFF212429;
 
 	private Palette() {}

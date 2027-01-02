@@ -33,12 +33,4 @@ public final class Easing {
 	public static double follow(double seconds, double speed) {
 		return 1 - Math.exp(-seconds * speed);
 	}
-
-	public static double sample(double time, double start, double secondsPerValue, double[] values) {
-		double position = Math.max(0, Math.min(values.length - 1, (time - start) / secondsPerValue));
-		int before = (int) Math.floor(position);
-		int after = Math.min(values.length - 1, before + 1);
-		double howFarBetween = position - before;
-		return values[before] + (values[after] - values[before]) * howFarBetween;
-	}
 }
